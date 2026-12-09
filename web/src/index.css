@@ -32,6 +32,7 @@ h1 {
 .play-board {
   width: min(560px, 100%);
   aspect-ratio: 1;
+  container-type: inline-size;
 }
 
 /* chessground fills its container; the container needs a real size. */
