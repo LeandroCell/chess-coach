@@ -22,7 +22,7 @@ uv run alembic revision --autogenerate -m "..."   # neue Migration nach Modellä
 
 ## Aufbau
 
-- `importer/` – Chess.com-Import, lokaler Cache
+- `importer/` – Chess.com-Import: `chesscom.py` (Client, Monate nacheinander, Retry bei 429), `cache.py` (JSON pro Monat in `data/cache/chesscom/`, ETag-Revalidierung; abgeschlossene Monate werden nicht erneut geladen)
 - `analysis/` – Stockfish-Worker, Klassifikation, Tagging
 - `profile/` – Spielerprofil, Daily-Aufgaben
 - `api/` – FastAPI, liefert `openapi.json` für `contracts/`
@@ -33,7 +33,7 @@ Datenbank: SQLite über SQLAlchemy 2.0 (siehe `docs/decisions.md`); DB-Modelle g
 
 ## Datenquellen
 
-- **Chess.com Published-Data API:** öffentlich, nur lesend. Monatsarchive pro Spieler (PGN mit Uhrzeiten, Zeitkontrolle, Ergebnis, Ratings). Archive **nacheinander** abrufen, nie parallel. Einen aussagekräftigen User-Agent setzen. Alles lokal cachen.
+- **Chess.com Published-Data API:** öffentlich, nur lesend. Monatsarchive pro Spieler (PGN mit Uhrzeiten, Zeitkontrolle, Ergebnis, Ratings). Archive **nacheinander** abrufen, nie parallel. Einen aussagekräftigen User-Agent setzen (Kontakt optional über `CHESS_COACH_CONTACT`). Alles lokal cachen.
 - **Lichess Puzzle-DB** (CSV, CC0): FEN, Lösungszüge, Rating, Themen. Der erste Lösungszug ist der Gegnerzug. Download über `scripts/`.
 - **Lichess Opening Explorer, Tablebase (API), Eröffnungsliste (CC0)** für Eröffnungsnamen und Endspiele.
 
