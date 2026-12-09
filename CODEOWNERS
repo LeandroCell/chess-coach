@@ -1,5 +1,14 @@
-# Code owners: GitHub requires their approval on every PR (with "Require review from Code Owners").
-# Leandro (@LeandroCell) is the repo owner and approves every PR to main.
-# His own PRs are merged via the ruleset bypass (pull requests only), see README.
+# Code owners: with "Require review from Code Owners" in the ruleset, a PR that changes one of
+# these shared files needs Leandro's approval. Everything else (backend/, web/, engine/,
+# docs/roadmap.md, ...) has no code owner: its PRs can be merged by their author as soon as
+# the required checks (backend, web, engine) are green. See README "Branch-Protection".
+# Leandro's own PRs touching shared files are merged via the ruleset bypass (pull requests only).
 
-*                   @LeandroCell
+/contracts/             @LeandroCell
+/.github/               @LeandroCell
+/scripts/               @LeandroCell
+/CODEOWNERS             @LeandroCell
+/CLAUDE.md              @LeandroCell
+/README.md              @LeandroCell
+/docs/decisions.md      @LeandroCell
+/docs/git-workflow.md   @LeandroCell

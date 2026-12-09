@@ -80,36 +80,38 @@ Details: [`docs/git-workflow.md`](docs/git-workflow.md).
 
 - `main` ist geschützt. Alles läuft über Feature-Branches und Pull Requests.
 - Eine Aufgabe pro Branch, kleine PRs, Conventional Commits (`feat:`, `fix:`, `docs:` …) auf Englisch.
-- **Leandro (Repo-Owner) gibt jeden PR nach `main` frei.** `CODEOWNERS` fordert sein Review automatisch an.
+- Gemergt wird nur mit grünen CI-Checks (`backend`, `web`, `engine`).
+- PRs im eigenen Ordner merged die Person selbst. **PRs mit geteilten Dateien gibt Leandro (Repo-Owner) frei**: `CODEOWNERS` fordert sein Review dann automatisch an.
 - Änderungen an `contracts/`, `.github/` und Root-Dateien vorher inhaltlich mit Justin abstimmen.
 - Vor dem PR: Tests und Linter im eigenen Ordner grün. CI prüft das pro Ordner.
 - Täglich `git fetch origin && git rebase origin/main`.
 
 ## Branch-Protection einrichten (einmalig, durch den Repo-Owner)
 
-Damit niemand direkt auf `main` pushen kann und jede Änderung über einen PR mit Freigabe läuft:
+Damit niemand direkt auf `main` pushen kann, jede Änderung über einen PR mit grüner CI läuft und geteilte Dateien Leandros Freigabe brauchen:
 
 1. **Justin als Collaborator** hinzufügen (falls noch nicht geschehen): *Settings → Collaborators → Add people*, Rolle **Write**.
 2. *Settings → Rules → Rulesets → New ruleset → New branch ruleset*
    - **Name:** `protect-main`, **Enforcement status:** Active
-   - **Bypass list:** *Add bypass → Repository admin*, Modus **„For pull requests only“**. Damit kann Leandro seine eigenen PRs mergen (GitHub erlaubt kein Approval des eigenen PRs), aber auch er kann nicht direkt auf `main` pushen.
+   - **Bypass list:** *Add bypass → Repository admin*, Modus **„For pull requests only“**. Damit kann Leandro eigene PRs mit geteilten Dateien mergen (GitHub erlaubt kein Approval des eigenen PRs), aber auch er kann nicht direkt auf `main` pushen. Den Bypass nur nutzen, wenn die Checks grün sind.
    - **Target branches:** *Add target → Include default branch*
    - Haken setzen bei:
      - **Restrict deletions**
      - **Block force pushes**
      - **Require a pull request before merging**
-       - *Required approvals:* **1**
+       - *Required approvals:* **0** (Freigaben fordert nur `CODEOWNERS`, also nur bei geteilten Dateien)
        - **Require review from Code Owners**
        - **Dismiss stale pull request approvals when new commits are pushed**
        - **Require conversation resolution before merging** (optional)
    - Bei *Require a pull request before merging* bleibt „Require approval of the most recent reviewable push“ aus. Sonst blockiert es Leandros PRs unnötig.
-   - *Require status checks to pass* vorerst **nicht** aktivieren: Die CI-Jobs laufen nur bei Änderungen im jeweiligen Ordner. Ein Pflicht-Check würde PRs ohne passende Änderungen blockieren. Das kann später nachgezogen werden.
+     - **Require status checks to pass** → *Add checks*: `backend`, `web`, `engine` (sie erscheinen in der Liste, sobald sie einmal gelaufen sind). Die Workflows laufen bei jedem PR; ist der eigene Ordner nicht betroffen, wird der Job per `if:` übersprungen und zählt als grün. Ein per Pfadfilter übersprungener Workflow bliebe dagegen „Pending“ und würde den PR blockieren.
    - **Create** klicken.
 3. Optional unter *Settings → General → Pull Requests*: „Automatically delete head branches“ aktivieren.
 
 Ergebnis:
-- **Justins PRs** lassen sich erst mergen, wenn Leandro approved hat (Code Owner).
-- **Leandros PRs** laufen auch über einen PR, Leandro merged sie über den Bypass.
+- **Jeder PR** lässt sich erst mergen, wenn `backend`, `web` und `engine` grün sind.
+- **PRs nur im eigenen Bereich** (z. B. Justin in `web/`, Leandro in `backend/`) merged die Person selbst.
+- **PRs mit geteilten Dateien** brauchen Leandros Approval (Code Owner); Leandros eigene merged er über den Bypass.
 - **Direkte Pushes** auf `main` sind für beide gesperrt.
 
 ## Lizenzen und Daten

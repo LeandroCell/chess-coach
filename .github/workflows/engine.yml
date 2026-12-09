@@ -1,34 +1,52 @@
 name: engine
 
+# Runs on every PR so the "engine" check can be required in the ruleset.
+# Path filters under "pull_request" would leave the check "Pending" when engine/ is untouched;
+# a job skipped via "if:" reports success instead. Until engine/Cargo.toml exists the job
+# is skipped as well.
 on:
   pull_request:
-    paths: ["engine/**", ".github/workflows/engine.yml"]
   push:
     branches: [main]
     paths: ["engine/**", ".github/workflows/engine.yml"]
 
 jobs:
-  lint-test:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ ! -f engine/Cargo.toml ]; then
+            echo "No Cargo.toml yet - skipping."; echo "relevant=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$BASE" ] || git diff --name-only "$BASE" HEAD | grep -qE '^(engine/|\.github/workflows/engine\.yml$)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No engine changes - skipping."; echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  engine:
+    name: engine
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: engine
     steps:
       - uses: actions/checkout@v4
-      - name: Check for project
-        id: project
-        run: |
-          if [ -f Cargo.toml ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "No Cargo.toml yet - skipping."; fi
       - uses: dtolnay/rust-toolchain@stable
-        if: steps.project.outputs.exists == 'true'
         with:
           components: rustfmt, clippy
       - name: Format
-        if: steps.project.outputs.exists == 'true'
         run: cargo fmt --check
       - name: Clippy
-        if: steps.project.outputs.exists == 'true'
         run: cargo clippy --all-targets -- -D warnings
       - name: Test
-        if: steps.project.outputs.exists == 'true'
         run: cargo test

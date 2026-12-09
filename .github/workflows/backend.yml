@@ -1,32 +1,47 @@
 name: backend
 
+# Runs on every PR so the "backend" check can be required in the ruleset.
+# Path filters under "pull_request" would leave the check "Pending" when backend/ is untouched;
+# a job skipped via "if:" reports success instead.
 on:
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend.yml"]
   push:
     branches: [main]
     paths: ["backend/**", ".github/workflows/backend.yml"]
 
 jobs:
-  lint-test:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE" ] || git diff --name-only "$BASE" HEAD | grep -qE '^(backend/|\.github/workflows/backend\.yml$)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No backend changes - skipping."; echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  backend:
+    name: backend
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - name: Check for project
-        id: project
-        run: |
-          if [ -f pyproject.toml ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "No pyproject.toml yet - skipping."; fi
       - uses: astral-sh/setup-uv@v6
-        if: steps.project.outputs.exists == 'true'
       - name: Install
-        if: steps.project.outputs.exists == 'true'
         run: uv sync
       - name: Lint
-        if: steps.project.outputs.exists == 'true'
         run: uv run ruff check . && uv run ruff format --check .
       - name: Test
-        if: steps.project.outputs.exists == 'true'
         run: uv run pytest

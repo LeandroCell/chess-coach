@@ -5,7 +5,7 @@
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Rollen | Person A = Leandro (@LeandroCell, `backend/`), Person B = Justin (@Vae03, `web/`) | 2026-12-09 |
-| Reviews | Leandro ist Repo-Owner und gibt jeden PR nach `main` frei | 2026-12-09 |
+| Reviews | Pflicht-Checks `backend`, `web`, `engine` müssen grün sein. PRs im eigenen Ordner merged die Person selbst; PRs mit geteilten Dateien (`CODEOWNERS`) gibt Leandro als Repo-Owner frei | 2026-12-09 |
 | Backend | Python 3.12+, FastAPI, `uv` | 2026-12-09 |
 | Frontend | React + TypeScript + Vite | 2026-12-09 |
 | Eigene Engine | Rust, nur UCI | 2026-12-09 |

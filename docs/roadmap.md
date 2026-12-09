@@ -18,7 +18,7 @@
 - [x] AB: CI-Gerüst pro Ordner (`.github/workflows/`)
 - [x] AB: Download-Skripte in `scripts/` (Puzzle-DB, Stockfish, Maia) mit geprüften Quellen
 - [x] AB: Justins GitHub-Handle in `README.md` eintragen
-- [ ] AB: Branch-Protection auf GitHub einrichten (manuell, siehe README) – Ruleset „PRs“ angelegt, Enforcement noch auf Active stellen
+- [x] AB: Branch-Protection auf GitHub einrichten (manuell, siehe README) – Ruleset „PRs“ aktiv; Pflicht-Checks nach dem CI-Umbau eintragen
 - [x] AB: Vertrag v1 gemeinsam reviewen und mergen → **Phase 1 beginnt**
 
 ## Phase 1 – Import und Wiedergabe
