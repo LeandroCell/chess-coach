@@ -18,9 +18,10 @@ React + TypeScript + Vite, `chessground` (Brett), `chess.js` (Regeln), `vitest`,
 pnpm install          # Abhängigkeiten
 pnpm dev              # Vite-Dev-Server
 pnpm test             # vitest
-pnpm lint             # eslint
+pnpm lint             # eslint + gen:api:check
 pnpm format           # prettier
 pnpm gen:api          # TS-Typen aus ../contracts/openapi.json erzeugen (openapi-typescript)
+pnpm gen:api:check    # schlägt fehl, wenn src/api/schema.gen.ts nicht zum Vertrag passt
 pnpm build            # Typecheck + Build; muss vor dem PR grün sein
 ```
 
@@ -29,6 +30,10 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
 ## Vertrag und Fixtures
 
 - Typen werden **nur generiert** aus `contracts/openapi.json`, nie von Hand nachgebaut. Ein Vertragsbruch fällt dann beim Build auf.
+  - Ausgabe: `src/api/schema.gen.ts` (eingecheckt, damit Vertragsänderungen im Diff sichtbar sind; nicht von Hand ändern, von eslint/prettier ausgenommen).
+  - Schema-Typen direkt importieren: `import type { GameDetail } from './api/schema.gen.ts'`. Achtung: `Error` überdeckt das globale `Error`, daher `import type { Error as ApiError }`.
+  - Nach `git rebase` auf `main` meldet `pnpm lint`, wenn sich der Vertrag geändert hat: dann `pnpm gen:api` ausführen und committen.
+- `src/api/fixtures.ts` ordnet jede Fixture ihrer Vertrags-Antwort zu (Pfad, Methode, Status – vom Typsystem geprüft). `src/api/fixtures.test.ts` validiert jede Fixture **streng** gegen das Schema (auch keine undeklarierten Felder). Neue Fixture → Eintrag in `fixtures.ts`, sonst schlägt der Test fehl.
 - Solange ein Endpunkt im Backend fehlt, gegen `contracts/fixtures/` arbeiten (z. B. Mock-Schicht, die Fixture-JSON liefert). Umschalten auf die echte API per Env-Variable.
 - Fehlt ein Feld, zuerst eine Vertragsänderung vorschlagen, nicht im Frontend erfinden.
 
