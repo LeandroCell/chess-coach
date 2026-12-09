@@ -21,6 +21,10 @@ jobs:
           if [ -f package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "No package.json yet - skipping."; fi
       - uses: pnpm/action-setup@v4
         if: steps.project.outputs.exists == 'true'
+        with:
+          # The action reads "packageManager" from package.json at the repo root by default;
+          # working-directory only applies to run steps, so point it at web/ explicitly.
+          package_json_file: web/package.json
       - uses: actions/setup-node@v4
         if: steps.project.outputs.exists == 'true'
         with:
