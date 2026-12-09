@@ -1,49 +1,61 @@
 name: web
 
+# Runs on every PR so the "web" check can be required in the ruleset.
+# Path filters under "pull_request" would leave the check "Pending" when web/ is untouched;
+# a job skipped via "if:" reports success instead.
 on:
   pull_request:
-    paths: ["web/**", "contracts/**", ".github/workflows/web.yml"]
   push:
     branches: [main]
     paths: ["web/**", "contracts/**", ".github/workflows/web.yml"]
 
 jobs:
-  lint-test:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # contracts/ counts too: gen:api regenerates the types, so a contract break fails here.
+          if [ -z "$BASE" ] || git diff --name-only "$BASE" HEAD | grep -qE '^(web/|contracts/|\.github/workflows/web\.yml$)'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No web changes - skipping."; echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  web:
+    name: web
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
-      - name: Check for project
-        id: project
-        run: |
-          if [ -f package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "No package.json yet - skipping."; fi
       - uses: pnpm/action-setup@v4
-        if: steps.project.outputs.exists == 'true'
         with:
           # The action reads "packageManager" from package.json at the repo root by default;
           # working-directory only applies to run steps, so point it at web/ explicitly.
           package_json_file: web/package.json
       - uses: actions/setup-node@v4
-        if: steps.project.outputs.exists == 'true'
         with:
           node-version: lts/*
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - name: Install
-        if: steps.project.outputs.exists == 'true'
         run: pnpm install --frozen-lockfile
-      # gen:api regenerates types from contracts/openapi.json -> a contract break fails the build
       - name: Generate API types
-        if: steps.project.outputs.exists == 'true'
         run: pnpm gen:api
       - name: Lint
-        if: steps.project.outputs.exists == 'true'
         run: pnpm lint
       - name: Test
-        if: steps.project.outputs.exists == 'true'
         run: pnpm test -- --run
       - name: Build
-        if: steps.project.outputs.exists == 'true'
         run: pnpm build
