@@ -80,8 +80,8 @@ Details: [`docs/git-workflow.md`](docs/git-workflow.md).
 
 - `main` ist geschützt. Alles läuft über Feature-Branches und Pull Requests.
 - Eine Aufgabe pro Branch, kleine PRs, Conventional Commits (`feat:`, `fix:`, `docs:` …) auf Englisch.
-- **Die andere Person reviewt jeden PR.** `CODEOWNERS` fordert das Review automatisch an.
-- `contracts/`, `.github/`, `CODEOWNERS` und Root-Dateien brauchen beide.
+- **Leandro (Repo-Owner) gibt jeden PR nach `main` frei.** `CODEOWNERS` fordert sein Review automatisch an.
+- Änderungen an `contracts/`, `.github/` und Root-Dateien vorher inhaltlich mit Justin abstimmen.
 - Vor dem PR: Tests und Linter im eigenen Ordner grün. CI prüft das pro Ordner.
 - Täglich `git fetch origin && git rebase origin/main`.
 
@@ -90,10 +90,9 @@ Details: [`docs/git-workflow.md`](docs/git-workflow.md).
 Damit niemand direkt auf `main` pushen kann und jede Änderung über einen PR mit Freigabe läuft:
 
 1. **Justin als Collaborator** hinzufügen (falls noch nicht geschehen): *Settings → Collaborators → Add people*, Rolle **Write**.
-2. `CODEOWNERS`: `@PERSON_B_HANDLE` durch Justins GitHub-Handle ersetzen (per PR).
-3. *Settings → Rules → Rulesets → New ruleset → New branch ruleset*
+2. *Settings → Rules → Rulesets → New ruleset → New branch ruleset*
    - **Name:** `protect-main`, **Enforcement status:** Active
-   - **Bypass list:** leer lassen (dann gilt die Regel auch für den Owner)
+   - **Bypass list:** *Add bypass → Repository admin*, Modus **„For pull requests only“**. Damit kann Leandro seine eigenen PRs mergen (GitHub erlaubt kein Approval des eigenen PRs), aber auch er kann nicht direkt auf `main` pushen.
    - **Target branches:** *Add target → Include default branch*
    - Haken setzen bei:
      - **Restrict deletions**
@@ -103,11 +102,15 @@ Damit niemand direkt auf `main` pushen kann und jede Änderung über einen PR mi
        - **Require review from Code Owners**
        - **Dismiss stale pull request approvals when new commits are pushed**
        - **Require conversation resolution before merging** (optional)
+   - Bei *Require a pull request before merging* bleibt „Require approval of the most recent reviewable push“ aus. Sonst blockiert es Leandros PRs unnötig.
    - *Require status checks to pass* vorerst **nicht** aktivieren: Die CI-Jobs laufen nur bei Änderungen im jeweiligen Ordner. Ein Pflicht-Check würde PRs ohne passende Änderungen blockieren. Das kann später nachgezogen werden.
    - **Create** klicken.
-4. Optional unter *Settings → General → Pull Requests*: „Automatically delete head branches“ aktivieren.
+3. Optional unter *Settings → General → Pull Requests*: „Automatically delete head branches“ aktivieren.
 
-Wichtig: Auf GitHub kann niemand den eigenen PR freigeben. Mit „1 Approval“ muss also immer **die andere Person** zustimmen.
+Ergebnis:
+- **Justins PRs** lassen sich erst mergen, wenn Leandro approved hat (Code Owner).
+- **Leandros PRs** laufen auch über einen PR, Leandro merged sie über den Bypass.
+- **Direkte Pushes** auf `main` sind für beide gesperrt.
 
 ## Lizenzen und Daten
 

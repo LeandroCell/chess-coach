@@ -1,15 +1,5 @@
-# Code owners: GitHub requests a review from these users on every PR that touches the path.
-# The LAST matching pattern wins, so the general rule comes first.
-# TODO: replace @PERSON_B_HANDLE with Justin's GitHub handle.
-#
-# Person A = Leandro (backend), Person B = Justin (web)
+# Code owners: GitHub requires their approval on every PR (with "Require review from Code Owners").
+# Leandro (@LeandroCell) is the repo owner and approves every PR to main.
+# His own PRs are merged via the ruleset bypass (pull requests only), see README.
 
-# Default: root files (CLAUDE.md, README, .gitignore, CODEOWNERS ...), docs/, scripts/ -> both
-*                   @LeandroCell @PERSON_B_HANDLE
-
-/backend/           @LeandroCell
-/web/               @PERSON_B_HANDLE
-/engine/            @LeandroCell @PERSON_B_HANDLE
-/contracts/         @LeandroCell @PERSON_B_HANDLE
-/.github/           @LeandroCell @PERSON_B_HANDLE
-/CODEOWNERS         @LeandroCell @PERSON_B_HANDLE
+*                   @LeandroCell

@@ -1,6 +1,6 @@
 # contracts/ – Schnittstelle Backend ↔ Web
 
-Änderungen nur per PR, beide geben frei (siehe `CODEOWNERS`).
+Änderungen nur per PR: beide stimmen inhaltlich zu, Leandro gibt frei (siehe `CODEOWNERS`).
 
 - `openapi.json`: **Vertrag v1, Entwurf.** Er ist von Hand geschrieben, bis das Backend ihn aus FastAPI erzeugt. Ab dann wird er generiert, und Abweichungen zum Entwurf werden als Vertrags-PR besprochen.
 - `fixtures/`: Beispielantworten im Vertragsformat. Web arbeitet dagegen, solange das Backend fehlt. Backend-Tests können sie als erwartete Ausgabe nutzen.

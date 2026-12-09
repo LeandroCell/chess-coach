@@ -1,6 +1,6 @@
 # Roadmap
 
-> Lebendes Dokument, darf jederzeit angepasst werden (per PR, beide geben frei).
+> Lebendes Dokument, darf jederzeit angepasst werden (per PR, Leandro gibt frei).
 > **Ablauf für Claude:** Nimm die erste offene Aufgabe (`[ ]`) deiner Person in der **aktuellen Phase**. Ist sie blockiert (siehe „braucht“), nimm die nächste. Abhaken (`[x]`) passiert im PR, der die Aufgabe erledigt. Diese Datei ist geteilt: Claude hakt nur Aufgaben der eigenen Person ab und ändert sonst nichts daran.
 >
 > Kennungen: **A** = Leandro (`backend/`), **B** = Justin (`web/`), **AB** = gemeinsam, **E** = Engine (Besitzer offen).
@@ -17,7 +17,7 @@
 - [x] AB: `contracts/fixtures/`: Beispiel-PGN + passende Analyse-JSON + Puzzle-JSON
 - [x] AB: CI-Gerüst pro Ordner (`.github/workflows/`)
 - [x] AB: Download-Skripte in `scripts/` (Puzzle-DB, Stockfish, Maia) mit geprüften Quellen
-- [ ] AB: Justins GitHub-Handle in `CODEOWNERS` und `README.md` eintragen
+- [ ] AB: Justins GitHub-Handle in `README.md` eintragen
 - [ ] AB: Branch-Protection auf GitHub einrichten (manuell, siehe README)
 - [ ] AB: Vertrag v1 gemeinsam reviewen und mergen → **Phase 1 beginnt**
 

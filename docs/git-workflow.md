@@ -34,6 +34,8 @@ Conventional Commits auf Englisch, z. B. `feat(importer): fetch monthly archives
 
 ## Reviews
 
-- Die jeweils andere Person reviewt jeden PR (über `CODEOWNERS` erzwungen).
-- `contracts/`, CI, `CODEOWNERS` und Root-`CLAUDE.md` brauchen die Freigabe beider.
+- **Leandro ist Repo-Owner und gibt jeden PR nach `main` frei** (über `CODEOWNERS` und das Ruleset erzwungen).
+- Justins PRs: Leandro muss approven, erst dann ist der Merge möglich.
+- Leandros eigene PRs: Auf GitHub kann niemand den eigenen PR approven. Leandro merged sie über den Bypass im Ruleset (gilt nur für PRs, direkte Pushes auf `main` bleiben gesperrt). Justin kann trotzdem drüberschauen und kommentieren.
+- `contracts/`, CI und Root-`CLAUDE.md`: vorher inhaltlich mit Justin abstimmen.
 - Vor dem PR: Tests und Linter des eigenen Ordners lokal grün.

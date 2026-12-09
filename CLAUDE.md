@@ -35,10 +35,10 @@ Jeder Unterordner hat eine eigene `CLAUDE.md` mit Befehlen und Details.
 ## Regeln gegen Konflikte
 
 1. **Verzeichnis-Besitz:** Ändere nur den Ordner deiner Person. Änderungen an `contracts/` oder fremden Ordnern nur vorschlagen (Issue, PR-Kommentar, Entwurf), nicht selbst durchführen.
-2. **Vertrag zuerst:** Neue Felder/Endpunkte zuerst als kleiner PR in `contracts/` (beide geben frei). Dann implementiert A das Backend; B arbeitet bis dahin gegen `contracts/fixtures/`. Web-Typen werden aus `openapi.json` generiert.
+2. **Vertrag zuerst:** Neue Felder/Endpunkte zuerst als kleiner PR in `contracts/` (beide stimmen inhaltlich zu, Leandro gibt frei). Dann implementiert A das Backend; B arbeitet bis dahin gegen `contracts/fixtures/`. Web-Typen werden aus `openapi.json` generiert.
 3. **Git:**
    - `main` ist geschützt. Branches: `a/<thema>`, `b/<thema>`, `e/<thema>` (Engine), `docs/<thema>`.
-   - Kleine PRs, eine Aufgabe pro Branch, die andere Person reviewt.
+   - Kleine PRs, eine Aufgabe pro Branch. **Leandro (Repo-Owner) gibt jeden PR nach `main` frei**; Justin darf zusätzlich kommentieren.
    - Täglich auf `main` rebasen. Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
    - Jede Claude-Code-Session in einem eigenen `git worktree`, nie zwei Sessions im selben Ordner.
 4. **Geteilte Dateien** (Root-`CLAUDE.md`, `CODEOWNERS`, CI, `contracts/`) nur gemeinsam per PR ändern. Lockfiles liegen pro Ordner.
