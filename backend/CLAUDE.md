@@ -16,6 +16,8 @@ uv run pytest                             # Tests
 uv run ruff check . && uv run ruff format --check .   # Lint + Format prüfen
 uv run ruff format .                      # formatieren
 uv run uvicorn api.main:app --reload      # API lokal starten → http://localhost:8000/api/health
+uv run alembic upgrade head               # DB anlegen/aktualisieren (Standard: data/chess-coach.db)
+uv run alembic revision --autogenerate -m "..."   # neue Migration nach Modelländerung, danach prüfen
 ```
 
 ## Aufbau
@@ -24,8 +26,10 @@ uv run uvicorn api.main:app --reload      # API lokal starten → http://localho
 - `analysis/` – Stockfish-Worker, Klassifikation, Tagging
 - `profile/` – Spielerprofil, Daily-Aufgaben
 - `api/` – FastAPI, liefert `openapi.json` für `contracts/`
+- `db/` – SQLAlchemy-Modelle (`models.py`) und Engine/Session (`session.py`)
+- `migrations/` – Alembic-Migrationen; jede Modelländerung braucht eine (Test `test_migrations_match_models` prüft das)
 
-Datenbank: SQLite über SQLAlchemy 2.0 (siehe `docs/decisions.md`); DB-Modelle getrennt von den Pydantic-Schemas der API. Die DB-Datei liegt nicht im Repo.
+Datenbank: SQLite über SQLAlchemy 2.0 (siehe `docs/decisions.md`); DB-Modelle getrennt von den Pydantic-Schemas der API. Die DB-Datei liegt nicht im Repo (`backend/data/`, per `CHESS_COACH_DB_URL` änderbar). Zeiten werden als naive UTC gespeichert. Partien speichern Weiß/Schwarz als Username + Rating; `players` enthält nur die importierten Accounts.
 
 ## Datenquellen
 

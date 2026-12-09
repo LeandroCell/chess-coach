@@ -1,0 +1,14 @@
+import pytest
+from sqlalchemy.orm import Session
+
+from db.models import Base
+from db.session import make_engine, make_session_factory
+
+
+@pytest.fixture
+def session(tmp_path) -> Session:
+    engine = make_engine(f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
+    Base.metadata.create_all(engine)
+    with make_session_factory(engine)() as session:
+        yield session
+    engine.dispose()
