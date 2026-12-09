@@ -16,20 +16,25 @@ uv run pytest                             # Tests
 uv run ruff check . && uv run ruff format --check .   # Lint + Format prüfen
 uv run ruff format .                      # formatieren
 uv run uvicorn api.main:app --reload      # API lokal starten → http://localhost:8000/api/health
+uv run python -m api.export_openapi openapi.json   # generiertes OpenAPI-Schema schreiben (Abgleich: tests/test_contract.py)
+uv run alembic upgrade head               # DB anlegen/aktualisieren (Standard: data/chess-coach.db)
+uv run alembic revision --autogenerate --rev-id 0003 -m "..."   # neue Migration (fortlaufende Nummer), danach prüfen
 ```
 
 ## Aufbau
 
-- `importer/` – Chess.com-Import, lokaler Cache
+- `importer/` – Chess.com-Import: `chesscom.py` (Client, Monate nacheinander, Retry bei 429), `cache.py` (JSON pro Monat in `data/cache/chesscom/`, ETag-Revalidierung; abgeschlossene Monate werden nicht erneut geladen), `pgn.py` (PGN → Züge mit Uhr und Zugzeit, python-chess), `store.py` (Chess.com-Partie → `Game` + `GameMove`, Duplikate werden übersprungen, Varianten und kaputte PGNs ignoriert), `jobs.py` (Importlauf: Nutzer im Request prüfen, Monate im Hintergrund laden; immer nur ein Import und ein Chess.com-Request gleichzeitig)
 - `analysis/` – Stockfish-Worker, Klassifikation, Tagging
 - `profile/` – Spielerprofil, Daily-Aufgaben
-- `api/` – FastAPI, liefert `openapi.json` für `contracts/`
+- `api/` – FastAPI, liefert `openapi.json` für `contracts/`: `main.py` (`create_app`, migriert die DB beim Start), `schemas.py` (Pydantic-Modelle in Vertragsform, camelCase), `imports.py`, `games.py` (Endpunkte). Tests in `tests/test_api.py` vergleichen die Antworten mit `contracts/fixtures/`; `tests/test_contract.py` vergleicht das generierte Schema inhaltlich mit `contracts/openapi.json` (nur implementierte Endpunkte, Titel/Beschreibungen und `$ref`/`allOf`-Form werden ignoriert).
+- `db/` – SQLAlchemy-Modelle (`models.py`) und Engine/Session (`session.py`)
+- `migrations/` – Alembic-Migrationen; jede Modelländerung braucht eine (Test `test_migrations_match_models` prüft das)
 
-Datenbank: SQLite über SQLAlchemy 2.0 (siehe `docs/decisions.md`); DB-Modelle getrennt von den Pydantic-Schemas der API. Die DB-Datei liegt nicht im Repo.
+Datenbank: SQLite über SQLAlchemy 2.0 (siehe `docs/decisions.md`); DB-Modelle getrennt von den Pydantic-Schemas der API. Die DB-Datei liegt nicht im Repo (`backend/data/`, per `CHESS_COACH_DB_URL` änderbar). Zeiten werden als naive UTC gespeichert. Partien speichern Weiß/Schwarz als Username + Rating; `players` enthält nur die importierten Accounts.
 
 ## Datenquellen
 
-- **Chess.com Published-Data API:** öffentlich, nur lesend. Monatsarchive pro Spieler (PGN mit Uhrzeiten, Zeitkontrolle, Ergebnis, Ratings). Archive **nacheinander** abrufen, nie parallel. Einen aussagekräftigen User-Agent setzen. Alles lokal cachen.
+- **Chess.com Published-Data API:** öffentlich, nur lesend. Monatsarchive pro Spieler (PGN mit Uhrzeiten, Zeitkontrolle, Ergebnis, Ratings). Archive **nacheinander** abrufen, nie parallel. Einen aussagekräftigen User-Agent setzen (Kontakt optional über `CHESS_COACH_CONTACT`). Alles lokal cachen.
 - **Lichess Puzzle-DB** (CSV, CC0): FEN, Lösungszüge, Rating, Themen. Der erste Lösungszug ist der Gegnerzug. Download über `scripts/`.
 - **Lichess Opening Explorer, Tablebase (API), Eröffnungsliste (CC0)** für Eröffnungsnamen und Endspiele.
 

@@ -3,21 +3,68 @@
 Run locally from backend/: uv run uvicorn api.main:app --reload
 """
 
-from typing import Literal
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Literal
 
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, WithJsonSchema
+
+from api import games, imports
+from db.session import database_url, make_engine, make_session_factory
+from importer.chesscom import ChessComClient
 
 API_VERSION = "0.1.0"
-
-app = FastAPI(title="Chess Coach API", version=API_VERSION)
+BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 class Health(BaseModel):
-    status: Literal["ok"]
+    status: Annotated[Literal["ok"], WithJsonSchema({"type": "string", "enum": ["ok"]})]
     version: str
 
 
-@app.get("/api/health", tags=["meta"], operation_id="getHealth", summary="Health check")
-def get_health() -> Health:
-    return Health(status="ok", version=API_VERSION)
+def migrate(db_url: str) -> None:
+    """Bring the database to the latest schema, so a fresh checkout just works."""
+    config = Config(BACKEND_DIR / "alembic.ini")
+    config.set_main_option("sqlalchemy.url", db_url)
+    config.attributes["configure_logger"] = False  # keep uvicorn's logging setup
+    command.upgrade(config, "head")
+
+
+def create_app(
+    db_url: str | None = None,
+    client_factory: Callable[[], ChessComClient] = ChessComClient,
+) -> FastAPI:
+    """Tests pass their own database URL and a Chess.com client without network."""
+    db_url = db_url or database_url()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        migrate(db_url)
+        engine = make_engine(db_url)
+        app.state.session_factory = make_session_factory(engine)
+        app.state.client_factory = client_factory
+        yield
+        engine.dispose()
+
+    app = FastAPI(title="Chess Coach API", version=API_VERSION, lifespan=lifespan)
+
+    @app.get(
+        "/api/health",
+        tags=["meta"],
+        operation_id="getHealth",
+        summary="Health check",
+        response_description="OK",
+    )
+    def get_health() -> Health:
+        return Health(status="ok", version=API_VERSION)
+
+    app.include_router(imports.router)
+    app.include_router(games.router)
+    return app
+
+
+app = create_app()

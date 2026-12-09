@@ -1,0 +1,138 @@
+"""ORM models for players, import runs, games and their moves.
+
+Kept separate from the API's Pydantic schemas: the API shape follows contracts/openapi.json,
+the tables follow what the backend needs. All datetimes are stored as naive UTC.
+"""
+
+from datetime import UTC, datetime
+
+from sqlalchemy import Enum, ForeignKey, Index, Integer, MetaData, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+# Chess.com usernames are case-insensitive, but we keep the original spelling for display.
+USERNAME = String(64, collation="NOCASE")
+
+JOB_STATUSES = ("queued", "running", "done", "failed")
+TIME_CLASSES = ("bullet", "blitz", "rapid", "daily")
+RESULTS = ("1-0", "0-1", "1/2-1/2", "*")
+COLORS = ("white", "black")
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
+def _enum(values: tuple[str, ...], name: str) -> Enum:
+    # Stored as VARCHAR with a CHECK constraint (SQLite has no native enum type).
+    return Enum(*values, name=name, native_enum=False, create_constraint=True)
+
+
+class Base(DeclarativeBase):
+    # Stable constraint names, so Alembic migrations can refer to them (needed on SQLite).
+    metadata = MetaData(
+        naming_convention={
+            "ix": "ix_%(column_0_label)s",
+            "uq": "uq_%(table_name)s_%(column_0_name)s",
+            "ck": "ck_%(table_name)s_%(constraint_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+            "pk": "pk_%(table_name)s",
+        }
+    )
+
+
+class Player(Base):
+    """A Chess.com account whose games we import (not every opponent)."""
+
+    __tablename__ = "players"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(USERNAME, unique=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    import_runs: Mapped[list["ImportRun"]] = relationship(back_populates="player")
+
+
+class ImportRun(Base):
+    """One import job: fetches a player's monthly archives one after another."""
+
+    __tablename__ = "import_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(_enum(JOB_STATUSES, "job_status"), default="queued")
+    # First month to import (YYYY-MM); None means all archives.
+    since: Mapped[str | None] = mapped_column(String(7))
+    archives_total: Mapped[int | None]
+    archives_done: Mapped[int] = mapped_column(default=0)
+    games_imported: Mapped[int] = mapped_column(default=0)
+    error: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(default=utcnow)
+    finished_at: Mapped[datetime | None]
+
+    player: Mapped[Player] = relationship(back_populates="import_runs")
+    games: Mapped[list["Game"]] = relationship(back_populates="import_run")
+
+
+class Game(Base):
+    """A finished game. Players are stored by username and rating, as in the contract."""
+
+    __tablename__ = "games"
+    __table_args__ = (
+        Index("ix_games_white_username", "white_username"),
+        Index("ix_games_black_username", "black_username"),
+        Index("ix_games_played_at", "played_at"),
+    )
+
+    # Public id, e.g. "chesscom-123456789": source plus the source's own game id.
+    # Also the deduplication key: a game between two tracked players is stored once.
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source: Mapped[str] = mapped_column(_enum(("chesscom",), "game_source"))
+    url: Mapped[str | None] = mapped_column(String(255))
+    played_at: Mapped[datetime]
+    # Chess.com format, e.g. "300" or "180+2".
+    time_control: Mapped[str] = mapped_column(String(32))
+    time_class: Mapped[str] = mapped_column(_enum(TIME_CLASSES, "time_class"))
+    white_username: Mapped[str] = mapped_column(USERNAME)
+    white_rating: Mapped[int | None]
+    black_username: Mapped[str] = mapped_column(USERNAME)
+    black_rating: Mapped[int | None]
+    result: Mapped[str] = mapped_column(_enum(RESULTS, "game_result"))
+    # e.g. checkmate, resignation, timeout, agreement, stalemate.
+    termination: Mapped[str] = mapped_column(String(32))
+    eco: Mapped[str | None] = mapped_column(String(3))
+    opening_name: Mapped[str | None] = mapped_column(String(255))
+    ply_count: Mapped[int]
+    initial_fen: Mapped[str] = mapped_column(String(100))
+    # Original PGN as downloaded; moves and clocks are parsed from it.
+    pgn: Mapped[str] = mapped_column(Text)
+    import_run_id: Mapped[int | None] = mapped_column(
+        ForeignKey("import_runs.id", ondelete="SET NULL")
+    )
+    imported_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    import_run: Mapped[ImportRun | None] = relationship(back_populates="games")
+    moves: Mapped[list["GameMove"]] = relationship(
+        back_populates="game", order_by="GameMove.ply", cascade="all, delete-orphan"
+    )
+
+
+class GameMove(Base):
+    """One half-move of a game, parsed from its PGN, with the clock after the move."""
+
+    __tablename__ = "game_moves"
+
+    game_id: Mapped[str] = mapped_column(
+        ForeignKey("games.id", ondelete="CASCADE"), primary_key=True
+    )
+    ply: Mapped[int] = mapped_column(primary_key=True)  # 1-based half-move index
+    move_number: Mapped[int]
+    color: Mapped[str] = mapped_column(_enum(COLORS, "color"))
+    san: Mapped[str] = mapped_column(String(16))
+    uci: Mapped[str] = mapped_column(String(5))
+    fen_after: Mapped[str] = mapped_column(String(100))
+    # Remaining clock after the move (PGN %clk); None if the PGN has no clocks.
+    clock_seconds: Mapped[float | None]
+    # Thinking time for this move, increment not subtracted; None for daily games.
+    time_spent_seconds: Mapped[float | None]
+
+    game: Mapped[Game] = relationship(back_populates="moves")
