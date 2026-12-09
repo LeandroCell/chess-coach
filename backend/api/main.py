@@ -6,12 +6,12 @@ Run locally from backend/: uv run uvicorn api.main:app --reload
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, WithJsonSchema
 
 from api import games, imports
 from db.session import database_url, make_engine, make_session_factory
@@ -22,7 +22,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 class Health(BaseModel):
-    status: Literal["ok"]
+    status: Annotated[Literal["ok"], WithJsonSchema({"type": "string", "enum": ["ok"]})]
     version: str
 
 
@@ -52,7 +52,13 @@ def create_app(
 
     app = FastAPI(title="Chess Coach API", version=API_VERSION, lifespan=lifespan)
 
-    @app.get("/api/health", tags=["meta"], operation_id="getHealth", summary="Health check")
+    @app.get(
+        "/api/health",
+        tags=["meta"],
+        operation_id="getHealth",
+        summary="Health check",
+        response_description="OK",
+    )
     def get_health() -> Health:
         return Health(status="ok", version=API_VERSION)
 
