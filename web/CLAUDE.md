@@ -12,7 +12,7 @@ React + TypeScript + Vite, `chessground` (Brett), `chess.js` (Regeln), `vitest`,
 
 ## Befehle
 
-> Noch kein Code vorhanden. Befehle gelten, sobald `package.json` existiert. Alles aus `web/` heraus ausführen.
+> Alles aus `web/` heraus ausführen. TypeScript ist bewusst auf `~6.0` gepinnt: `typescript-eslint` unterstützt TS 7 noch nicht (Peer `<6.1.0`). Hochziehen, sobald es das tut.
 
 ```bash
 pnpm install          # Abhängigkeiten
