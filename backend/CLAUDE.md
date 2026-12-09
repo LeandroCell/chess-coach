@@ -25,7 +25,7 @@ uv run uvicorn api.main:app --reload      # API lokal starten → http://localho
 - `profile/` – Spielerprofil, Daily-Aufgaben
 - `api/` – FastAPI, liefert `openapi.json` für `contracts/`
 
-Datenbank: SQLite über SQLAlchemy oder SQLModel (noch festzulegen). Die DB-Datei liegt nicht im Repo.
+Datenbank: SQLite über SQLAlchemy 2.0 (siehe `docs/decisions.md`); DB-Modelle getrennt von den Pydantic-Schemas der API. Die DB-Datei liegt nicht im Repo.
 
 ## Datenquellen
 
