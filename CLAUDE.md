@@ -38,7 +38,7 @@ Jeder Unterordner hat eine eigene `CLAUDE.md` mit Befehlen und Details.
 2. **Vertrag zuerst:** Neue Felder/Endpunkte zuerst als kleiner PR in `contracts/` (beide stimmen inhaltlich zu, Leandro gibt frei). Dann implementiert A das Backend; B arbeitet bis dahin gegen `contracts/fixtures/`. Web-Typen werden aus `openapi.json` generiert.
 3. **Git:**
    - `main` ist geschützt. Branches: `a/<thema>`, `b/<thema>`, `e/<thema>` (Engine), `docs/<thema>`.
-   - Kleine PRs, eine Aufgabe pro Branch. **Leandro (Repo-Owner) gibt jeden PR nach `main` frei**; Justin darf zusätzlich kommentieren.
+   - Kleine PRs, eine Aufgabe pro Branch. Gemergt wird erst, wenn die CI-Checks (`backend`, `web`, `engine`) grün sind. PRs im eigenen Ordner merged die Person selbst; **PRs, die geteilte Dateien ändern (`contracts/`, CI, `scripts/`, Root-Dateien, `docs/decisions.md`), gibt Leandro (Repo-Owner) frei** (`CODEOWNERS`). Die andere Person darf jederzeit kommentieren.
    - Täglich auf `main` rebasen. Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
    - Jede Claude-Code-Session in einem eigenen `git worktree`, nie zwei Sessions im selben Ordner.
 4. **Geteilte Dateien** (Root-`CLAUDE.md`, `CODEOWNERS`, CI, `contracts/`) nur gemeinsam per PR ändern. Lockfiles liegen pro Ordner.

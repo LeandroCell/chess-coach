@@ -34,8 +34,8 @@ Conventional Commits auf Englisch, z. B. `feat(importer): fetch monthly archives
 
 ## Reviews
 
-- **Leandro ist Repo-Owner und gibt jeden PR nach `main` frei** (über `CODEOWNERS` und das Ruleset erzwungen).
-- Justins PRs: Leandro muss approven, erst dann ist der Merge möglich.
-- Leandros eigene PRs: Auf GitHub kann niemand den eigenen PR approven. Leandro merged sie über den Bypass im Ruleset (gilt nur für PRs, direkte Pushes auf `main` bleiben gesperrt). Justin kann trotzdem drüberschauen und kommentieren.
-- `contracts/`, CI und Root-`CLAUDE.md`: vorher inhaltlich mit Justin abstimmen.
+- **Jeder PR braucht grüne Pflicht-Checks** (`backend`, `web`, `engine`, vom Ruleset erzwungen). Ein Check, dessen Ordner der PR nicht berührt, ist nach wenigen Sekunden grün.
+- **PRs im eigenen Ordner** (`backend/` bzw. `web/`, dazu z. B. `docs/roadmap.md`) merged die Person selbst, sobald alles grün ist. Die andere Person kann vorher drüberschauen und kommentieren.
+- **PRs mit geteilten Dateien** (`contracts/`, `.github/`, `scripts/`, Root-Dateien, `docs/decisions.md`, siehe `CODEOWNERS`): Leandro muss approven. Leandros eigene PRs dieser Art merged er über den Bypass im Ruleset (GitHub erlaubt kein Approval des eigenen PRs), nachdem Justin inhaltlich zugestimmt hat und die Checks grün sind.
+- Direkte Pushes auf `main` sind für beide gesperrt.
 - Vor dem PR: Tests und Linter des eigenen Ordners lokal grün.
