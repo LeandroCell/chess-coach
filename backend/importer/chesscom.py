@@ -10,6 +10,7 @@ Rules from https://www.chess.com/news/view/published-data-api (checked 2026-12-0
 
 import os
 import re
+import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -28,6 +29,10 @@ CLIENT_VERSION = "0.1.0"
 FINAL_AFTER = timedelta(days=2)
 MAX_RETRIES = 3
 DEFAULT_RETRY_SECONDS = 5.0
+
+# Shared by all clients in this process: at most one request to Chess.com is in flight,
+# even when two imports run at the same time.
+_REQUEST_LOCK = threading.Lock()
 
 _ARCHIVE_URL = re.compile(r"/games/(\d{4})/(\d{2})$")
 
@@ -156,7 +161,8 @@ class ChessComClient:
 
     def _request(self, url: str, headers: dict[str, str]) -> httpx2.Response:
         for attempt in range(MAX_RETRIES + 1):
-            response = self.http.get(url, headers=headers)
+            with _REQUEST_LOCK:
+                response = self.http.get(url, headers=headers)
             if response.status_code != 429 or attempt == MAX_RETRIES:
                 return response
             self._sleep(_retry_seconds(response, attempt))

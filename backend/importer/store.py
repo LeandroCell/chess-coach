@@ -1,5 +1,6 @@
 """Turn raw Chess.com game objects into Game rows (with parsed moves) and store them."""
 
+import logging
 import re
 from datetime import UTC, datetime
 from typing import Any
@@ -8,7 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from db.models import Game, GameMove
-from importer.pgn import parse_pgn
+from importer.pgn import PgnError, parse_pgn
+
+log = logging.getLogger(__name__)
 
 # Result codes of the loser (decisive games) or of both players (draws), from the
 # "Game results codes" table of the Published-Data API docs, mapped to the contract's
@@ -104,10 +107,22 @@ def store_games(
 ) -> int:
     """Add games not stored yet; returns how many were new. The caller commits.
 
+    Games whose PGN cannot be parsed are logged and skipped.
+
     A game between two tracked players shows up in both archives but is stored once.
     """
     candidates = {game_id(raw): raw for raw in raw_games if is_supported(raw)}
     existing = set(session.scalars(select(Game.id).where(Game.id.in_(candidates))))
-    new = [raw for gid, raw in candidates.items() if gid not in existing]
-    session.add_all(game_from_chesscom(raw, import_run_id) for raw in new)
-    return len(new)
+    stored = 0
+    for gid, raw in candidates.items():
+        if gid in existing:
+            continue
+        try:
+            game = game_from_chesscom(raw, import_run_id)
+        except (PgnError, KeyError, ValueError) as error:
+            # One broken game must not stop the whole import.
+            log.warning("skipping game %s: %s", gid, error)
+            continue
+        session.add(game)
+        stored += 1
+    return stored
