@@ -1,4 +1,4 @@
-"""ORM models for players, import runs and games.
+"""ORM models for players, import runs, games and their moves.
 
 Kept separate from the API's Pydantic schemas: the API shape follows contracts/openapi.json,
 the tables follow what the backend needs. All datetimes are stored as naive UTC.
@@ -15,6 +15,7 @@ USERNAME = String(64, collation="NOCASE")
 JOB_STATUSES = ("queued", "running", "done", "failed")
 TIME_CLASSES = ("bullet", "blitz", "rapid", "daily")
 RESULTS = ("1-0", "0-1", "1/2-1/2", "*")
+COLORS = ("white", "black")
 
 
 def utcnow() -> datetime:
@@ -110,3 +111,28 @@ class Game(Base):
     imported_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     import_run: Mapped[ImportRun | None] = relationship(back_populates="games")
+    moves: Mapped[list["GameMove"]] = relationship(
+        back_populates="game", order_by="GameMove.ply", cascade="all, delete-orphan"
+    )
+
+
+class GameMove(Base):
+    """One half-move of a game, parsed from its PGN, with the clock after the move."""
+
+    __tablename__ = "game_moves"
+
+    game_id: Mapped[str] = mapped_column(
+        ForeignKey("games.id", ondelete="CASCADE"), primary_key=True
+    )
+    ply: Mapped[int] = mapped_column(primary_key=True)  # 1-based half-move index
+    move_number: Mapped[int]
+    color: Mapped[str] = mapped_column(_enum(COLORS, "color"))
+    san: Mapped[str] = mapped_column(String(16))
+    uci: Mapped[str] = mapped_column(String(5))
+    fen_after: Mapped[str] = mapped_column(String(100))
+    # Remaining clock after the move (PGN %clk); None if the PGN has no clocks.
+    clock_seconds: Mapped[float | None]
+    # Thinking time for this move, increment not subtracted; None for daily games.
+    time_spent_seconds: Mapped[float | None]
+
+    game: Mapped[Game] = relationship(back_populates="moves")
