@@ -9,7 +9,7 @@ Läuft nur lokal. Privates Hobbyprojekt, kein Cheating-Werkzeug: Es analysiert n
 | | Rolle | Ordner | Branch-Präfix |
 |---|---|---|---|
 | Leandro (@LeandroCell) | Person A – Daten & Analyse | `backend/` | `a/` |
-| Justin (@PERSON_B_HANDLE) | Person B – Spielen & Trainieren | `web/` | `b/` |
+| Justin (@Vae03) | Person B – Spielen & Trainieren | `web/` | `b/` |
 | offen | Engine | `engine/` | `e/` |
 
 Was als Nächstes dran ist, steht in [`docs/roadmap.md`](docs/roadmap.md). Entscheidungen stehen in [`docs/decisions.md`](docs/decisions.md).

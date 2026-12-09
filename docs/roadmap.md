@@ -17,7 +17,7 @@
 - [x] AB: `contracts/fixtures/`: Beispiel-PGN + passende Analyse-JSON + Puzzle-JSON
 - [x] AB: CI-Gerüst pro Ordner (`.github/workflows/`)
 - [x] AB: Download-Skripte in `scripts/` (Puzzle-DB, Stockfish, Maia) mit geprüften Quellen
-- [ ] AB: Justins GitHub-Handle in `README.md` eintragen
+- [x] AB: Justins GitHub-Handle in `README.md` eintragen
 - [ ] AB: Branch-Protection auf GitHub einrichten (manuell, siehe README)
 - [ ] AB: Vertrag v1 gemeinsam reviewen und mergen → **Phase 1 beginnt**
 
