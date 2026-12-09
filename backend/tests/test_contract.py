@@ -17,10 +17,6 @@ CONTRACT = json.loads(
 )
 GENERATED = app.openapi()
 
-# FastAPI answers invalid input with 422; the contract does not list that response yet.
-# Proposed as a contract change; remove this once the contract has it.
-NOT_IN_CONTRACT_YET = {"422"}
-
 IGNORED_KEYS = {"title", "description"}
 
 
@@ -45,7 +41,7 @@ def normalize(node, doc):
     return result
 
 
-def operation_view(operation: dict, doc: dict, skip_responses=frozenset()) -> dict:
+def operation_view(operation: dict, doc: dict) -> dict:
     return {
         "operationId": operation.get("operationId"),
         "tags": operation.get("tags"),
@@ -58,7 +54,6 @@ def operation_view(operation: dict, doc: dict, skip_responses=frozenset()) -> di
         "responses": {
             code: normalize(response, doc) | {"description": response.get("description")}
             for code, response in operation["responses"].items()
-            if code not in skip_responses
         },
     }
 
@@ -71,7 +66,7 @@ def test_operation_matches_contract(path, method):
     contract = CONTRACT["paths"].get(path, {}).get(method)
     assert contract is not None, f"{method.upper()} {path} is not in the contract"
 
-    generated = operation_view(GENERATED["paths"][path][method], GENERATED, NOT_IN_CONTRACT_YET)
+    generated = operation_view(GENERATED["paths"][path][method], GENERATED)
 
     assert generated == operation_view(contract, CONTRACT)
 
