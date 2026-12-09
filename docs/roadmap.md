@@ -26,7 +26,7 @@
 **A – Backend**
 - [x] A: Python-Projekt in `backend/` anlegen (`uv`, `ruff`, `pytest`, FastAPI-Grundgerüst, Health-Endpunkt)
 - [x] A: ORM festlegen (SQLAlchemy oder SQLModel) und in `docs/decisions.md` eintragen
-- [ ] A: DB-Schema für Spieler, Partien, Importläufe
+- [x] A: DB-Schema für Spieler, Partien, Importläufe
 - [ ] A: Chess.com-Importer: Archivliste holen, Monate nacheinander laden, lokal cachen, User-Agent setzen
 - [ ] A: PGN parsen (`python-chess`), Uhrzeiten pro Zug extrahieren, speichern
 - [ ] A: Endpunkte laut Vertrag: Import anstoßen, Partienliste, Partiedetails

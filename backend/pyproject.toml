@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Chess Coach backend: Chess.com import, Stockfish analysis, player profile, API"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.166.0",
+    "sqlalchemy>=2.1.10",
     "uvicorn[standard]>=0.56.0",
 ]
 
