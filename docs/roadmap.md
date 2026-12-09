@@ -29,7 +29,7 @@
 - [x] A: DB-Schema für Spieler, Partien, Importläufe
 - [x] A: Chess.com-Importer: Archivliste holen, Monate nacheinander laden, lokal cachen, User-Agent setzen
 - [x] A: PGN parsen (`python-chess`), Uhrzeiten pro Zug extrahieren, speichern
-- [ ] A: Endpunkte laut Vertrag: Import anstoßen, Partienliste, Partiedetails
+- [x] A: Endpunkte laut Vertrag: Import anstoßen, Partienliste, Partiedetails
 - [ ] A: `openapi.json` aus FastAPI generieren und mit dem Vertrag abgleichen (Abweichungen als Vertrags-PR)
 
 **B – Web**
@@ -49,7 +49,7 @@
 - [ ] A: Hintergrundjob mit Status (wartend, läuft, fertig, Fehler)
 - [ ] A: Klassifikation (Ungenauigkeit, Fehler, Patzer) und Genauigkeit pro Partie
 - [ ] A: Wendepunkte (3–5 pro Partie)
-- [ ] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis
+- [x] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis
 
 **B – Web**
 - [ ] B: Analyse-Ansicht: Zugliste mit Klassifikations-Symbolen (aus Fixture)
