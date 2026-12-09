@@ -9,6 +9,7 @@
 | Backend | Python 3.12+, FastAPI, `uv` | 2026-12-09 |
 | Frontend | React + TypeScript + Vite | 2026-12-09 |
 | Eigene Engine | Rust, nur UCI | 2026-12-09 |
+| Chess.com-Accounts | Leandro: `aicev2`, Justin: `JstnChessIl` (Standard-Usernamen für den Import) | 2026-12-09 |
 
 ## Offen
 
@@ -16,6 +17,6 @@
 |---|---|
 | Engine-Besitzer (wer `engine/` umsetzt; die andere Person reviewt) | frühestens nach Phase 2 |
 | Sprachmodell der Erklärungsschicht (API wie Claude oder lokal z. B. über Ollama) | Phase 5 |
-| Chess.com-Usernamen und ungefähre Spielstärke beider (für Maia-Stufen und Puzzle-Startrating) | Phase 1 (Import) |
+| Ungefähre Spielstärke beider (für Maia-Stufen und Puzzle-Startrating; lässt sich nach dem Import aus den Chess.com-Ratings ablesen) | Phase 3 |
 | ORM: SQLAlchemy oder SQLModel | Phase 1 |
 | Werkzeug für Engine-Matches (`cutechess-cli` oder `fastchess`) | Engine-Strang |
