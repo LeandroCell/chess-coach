@@ -1,0 +1,34 @@
+name: engine
+
+on:
+  pull_request:
+    paths: ["engine/**", ".github/workflows/engine.yml"]
+  push:
+    branches: [main]
+    paths: ["engine/**", ".github/workflows/engine.yml"]
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for project
+        id: project
+        run: |
+          if [ -f Cargo.toml ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "No Cargo.toml yet - skipping."; fi
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.project.outputs.exists == 'true'
+        with:
+          components: rustfmt, clippy
+      - name: Format
+        if: steps.project.outputs.exists == 'true'
+        run: cargo fmt --check
+      - name: Clippy
+        if: steps.project.outputs.exists == 'true'
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test
+        if: steps.project.outputs.exists == 'true'
+        run: cargo test

@@ -1,0 +1,168 @@
+{
+  "id": "chesscom-fixture-0001",
+  "source": "chesscom",
+  "url": "https://www.chess.com/game/live/0000000000",
+  "playedAt": "2026-11-28T19:43:05Z",
+  "timeControl": "300",
+  "timeClass": "blitz",
+  "white": {
+    "username": "player_a_example",
+    "rating": 1210
+  },
+  "black": {
+    "username": "opponent_example",
+    "rating": 1185
+  },
+  "result": "0-1",
+  "termination": "checkmate",
+  "opening": {
+    "eco": "C50",
+    "name": "Italian Game: Blackburne-Kostić Gambit"
+  },
+  "plyCount": 14,
+  "analysisStatus": "done",
+  "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.11.28\"]\n[Round \"-\"]\n[White \"player_a_example\"]\n[Black \"opponent_example\"]\n[Result \"0-1\"]\n[ECO \"C50\"]\n[WhiteElo \"1210\"]\n[BlackElo \"1185\"]\n[TimeControl \"300\"]\n[Termination \"opponent_example won by checkmate\"]\n[StartTime \"19:42:10\"]\n[EndDate \"2026.11.28\"]\n[EndTime \"19:43:05\"]\n[Link \"https://www.chess.com/game/live/0000000000\"]\n\n1. e4 {[%clk 0:04:59.1]} 1... e5 {[%clk 0:04:58.4]} 2. Nf3 {[%clk 0:04:57.0]} 2... Nc6 {[%clk 0:04:56.9]} 3. Bc4 {[%clk 0:04:54.2]} 3... Nd4 {[%clk 0:04:51.3]} 4. Nxe5 {[%clk 0:04:48.5]} 4... Qg5 {[%clk 0:04:45.0]} 5. Nxf7 {[%clk 0:04:36.9]} 5... Qxg2 {[%clk 0:04:41.7]} 6. Rf1 {[%clk 0:04:31.2]} 6... Qxe4+ {[%clk 0:04:39.9]} 7. Be2 {[%clk 0:04:28.4]} 7... Nf3# {[%clk 0:04:38.6]} 0-1\n",
+  "moves": [
+    {
+      "ply": 1,
+      "moveNumber": 1,
+      "color": "white",
+      "san": "e4",
+      "uci": "e2e4",
+      "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "clockSeconds": 299.1,
+      "timeSpentSeconds": 0.9
+    },
+    {
+      "ply": 2,
+      "moveNumber": 1,
+      "color": "black",
+      "san": "e5",
+      "uci": "e7e5",
+      "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "clockSeconds": 298.4,
+      "timeSpentSeconds": 1.6
+    },
+    {
+      "ply": 3,
+      "moveNumber": 2,
+      "color": "white",
+      "san": "Nf3",
+      "uci": "g1f3",
+      "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "clockSeconds": 297,
+      "timeSpentSeconds": 2.1
+    },
+    {
+      "ply": 4,
+      "moveNumber": 2,
+      "color": "black",
+      "san": "Nc6",
+      "uci": "b8c6",
+      "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "clockSeconds": 296.9,
+      "timeSpentSeconds": 1.5
+    },
+    {
+      "ply": 5,
+      "moveNumber": 3,
+      "color": "white",
+      "san": "Bc4",
+      "uci": "f1c4",
+      "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "clockSeconds": 294.2,
+      "timeSpentSeconds": 2.8
+    },
+    {
+      "ply": 6,
+      "moveNumber": 3,
+      "color": "black",
+      "san": "Nd4",
+      "uci": "c6d4",
+      "fenAfter": "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "clockSeconds": 291.3,
+      "timeSpentSeconds": 5.6
+    },
+    {
+      "ply": 7,
+      "moveNumber": 4,
+      "color": "white",
+      "san": "Nxe5",
+      "uci": "f3e5",
+      "fenAfter": "r1bqkbnr/pppp1ppp/8/4N3/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 4",
+      "clockSeconds": 288.5,
+      "timeSpentSeconds": 5.7
+    },
+    {
+      "ply": 8,
+      "moveNumber": 4,
+      "color": "black",
+      "san": "Qg5",
+      "uci": "d8g5",
+      "fenAfter": "r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq - 1 5",
+      "clockSeconds": 285,
+      "timeSpentSeconds": 6.3
+    },
+    {
+      "ply": 9,
+      "moveNumber": 5,
+      "color": "white",
+      "san": "Nxf7",
+      "uci": "e5f7",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/6q1/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+      "clockSeconds": 276.9,
+      "timeSpentSeconds": 11.6
+    },
+    {
+      "ply": 10,
+      "moveNumber": 5,
+      "color": "black",
+      "san": "Qxg2",
+      "uci": "g5g2",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/2BnP3/8/PPPP1PqP/RNBQK2R w KQkq - 0 6",
+      "clockSeconds": 281.7,
+      "timeSpentSeconds": 3.3
+    },
+    {
+      "ply": 11,
+      "moveNumber": 6,
+      "color": "white",
+      "san": "Rf1",
+      "uci": "h1f1",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/2BnP3/8/PPPP1PqP/RNBQKR2 b Qkq - 1 6",
+      "clockSeconds": 271.2,
+      "timeSpentSeconds": 5.7
+    },
+    {
+      "ply": 12,
+      "moveNumber": 6,
+      "color": "black",
+      "san": "Qxe4+",
+      "uci": "g2e4",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/2Bnq3/8/PPPP1P1P/RNBQKR2 w Qkq - 0 7",
+      "clockSeconds": 279.9,
+      "timeSpentSeconds": 1.8
+    },
+    {
+      "ply": 13,
+      "moveNumber": 7,
+      "color": "white",
+      "san": "Be2",
+      "uci": "c4e2",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 1 7",
+      "clockSeconds": 268.4,
+      "timeSpentSeconds": 2.8
+    },
+    {
+      "ply": 14,
+      "moveNumber": 7,
+      "color": "black",
+      "san": "Nf3#",
+      "uci": "d4f3",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/4q3/5n2/PPPPBP1P/RNBQKR2 w Qkq - 2 8",
+      "clockSeconds": 278.6,
+      "timeSpentSeconds": 1.3
+    }
+  ]
+}

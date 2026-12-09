@@ -1,0 +1,100 @@
+# Roadmap
+
+> Lebendes Dokument, darf jederzeit angepasst werden (per PR, beide geben frei).
+> **Ablauf für Claude:** Nimm die erste offene Aufgabe (`[ ]`) deiner Person in der **aktuellen Phase**. Ist sie blockiert (siehe „braucht“), nimm die nächste. Abhaken (`[x]`) passiert im PR, der die Aufgabe erledigt. Diese Datei ist geteilt: Claude hakt nur Aufgaben der eigenen Person ab und ändert sonst nichts daran.
+>
+> Kennungen: **A** = Leandro (`backend/`), **B** = Justin (`web/`), **AB** = gemeinsam, **E** = Engine (Besitzer offen).
+
+**Aktuelle Phase: 0**
+
+---
+
+## Phase 0 – Gerüst und Vertrag v1 (gemeinsam)
+
+- [x] AB: CLAUDE.md-Dateien und `docs/` anlegen
+- [x] AB: `CODEOWNERS`, `README.md`, `.gitignore`
+- [x] AB: `contracts/openapi.json` Entwurf v1 (Partien, Analyse, Puzzles)
+- [x] AB: `contracts/fixtures/`: Beispiel-PGN + passende Analyse-JSON + Puzzle-JSON
+- [x] AB: CI-Gerüst pro Ordner (`.github/workflows/`)
+- [x] AB: Download-Skripte in `scripts/` (Puzzle-DB, Stockfish, Maia) mit geprüften Quellen
+- [ ] AB: Justins GitHub-Handle in `CODEOWNERS` und `README.md` eintragen
+- [ ] AB: Branch-Protection auf GitHub einrichten (manuell, siehe README)
+- [ ] AB: Vertrag v1 gemeinsam reviewen und mergen → **Phase 1 beginnt**
+
+## Phase 1 – Import und Wiedergabe
+
+**A – Backend**
+- [ ] A: Python-Projekt in `backend/` anlegen (`uv`, `ruff`, `pytest`, FastAPI-Grundgerüst, Health-Endpunkt)
+- [ ] A: ORM festlegen (SQLAlchemy oder SQLModel) und in `docs/decisions.md` eintragen
+- [ ] A: DB-Schema für Spieler, Partien, Importläufe
+- [ ] A: Chess.com-Importer: Archivliste holen, Monate nacheinander laden, lokal cachen, User-Agent setzen
+- [ ] A: PGN parsen (`python-chess`), Uhrzeiten pro Zug extrahieren, speichern
+- [ ] A: Endpunkte laut Vertrag: Import anstoßen, Partienliste, Partiedetails
+- [ ] A: `openapi.json` aus FastAPI generieren und mit dem Vertrag abgleichen (Abweichungen als Vertrags-PR)
+
+**B – Web**
+- [ ] B: React + Vite + TS-Projekt in `web/` (`pnpm`, `eslint`, `prettier`, `vitest`)
+- [ ] B: `gen:api`-Skript: Typen aus `contracts/openapi.json` (openapi-typescript)
+- [ ] B: Datenschicht mit Umschalter Fixtures ↔ echte API (Env-Variable)
+- [ ] B: Brett-Komponente mit `chessground` + `chess.js`
+- [ ] B: Partienliste (aus Fixture)
+- [ ] B: PGN-Wiedergabe: vor/zurück, Tastatur, Zugliste, Uhrzeiten anzeigen
+
+## Phase 2 – Analyse (erster täglich nutzbarer Stand)
+
+**A – Backend**
+- [ ] A: Formeln und Schwellen in `docs/analysis-notes.md` gegen die Lichess-Quelle prüfen und festschreiben
+- [ ] A: Stockfish-Worker (UCI über `python-chess`), Einstellungen konfigurierbar, Pfad aus `.env`
+- [ ] A: Bewertungs-Cache pro FEN + Einstellungen
+- [ ] A: Hintergrundjob mit Status (wartend, läuft, fertig, Fehler)
+- [ ] A: Klassifikation (Ungenauigkeit, Fehler, Patzer) und Genauigkeit pro Partie
+- [ ] A: Wendepunkte (3–5 pro Partie)
+- [ ] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis
+
+**B – Web**
+- [ ] B: Analyse-Ansicht: Zugliste mit Klassifikations-Symbolen (aus Fixture)
+- [ ] B: Bewertungskurve, Klick springt zur Stellung
+- [ ] B: Wendepunkte hervorheben, bester Zug als Pfeil
+- [ ] B: Analysestatus anzeigen und abfragen (Polling)
+
+**AB – Sync**
+- [ ] AB: Erste Integration: echte Analyse im Frontend, Fixtures bei Bedarf nachziehen
+
+## Phase 3 – Puzzles (grob)
+
+- [ ] A: Lichess-Puzzle-CSV importieren (Skript lädt, Backend liest ein), Themen-Index
+- [ ] A: Puzzle-Endpunkte: nächste Aufgabe, Lösung prüfen, Rating-Update (Glicko o. ä.)
+- [ ] B: Puzzle-Modus: erster Lösungszug automatisch (Gegnerzug), Eingabe prüfen, Rating anzeigen
+
+## Phase 4 – Profil und Bots (grob, Vertrag v2)
+
+- [ ] A: Motiv-Tags, Spielphase, Zeitnot-Auswertung
+- [ ] A: Spielerprofil aggregieren und per API liefern
+- [ ] B: Bot-Spiel: Stockfish mit Stärkeregler, Maia-Stufen
+- [ ] AB: Vertrag v2
+
+## Phase 5 – Daily, Retry, Erklärungen (grob)
+
+- [ ] A: Daily-Aufgaben, eigene Patzer als Puzzles mit Spaced Repetition
+- [ ] A: Erklärungsschicht (Modell vorher festlegen, siehe `docs/decisions.md`)
+- [ ] B: Dashboard mit Profil und Daily-Aufgaben
+- [ ] B: Retry-Modus an Fehlerstellen
+
+## Phase 6 – Eigene Engine einbinden
+
+- [ ] A: Eigene Engine als UCI-Gegner im Backend konfigurierbar
+- [ ] B: Eigene Engine im Bot-Menü auswählbar
+
+---
+
+## Engine-Strang (unabhängig, Besitzer offen)
+
+Kann parallel laufen, sobald ein Besitzer feststeht (`docs/decisions.md`). Empfohlen frühestens nach Phase 2. Nur eine Person arbeitet daran, die andere reviewt.
+
+- [ ] E: Cargo-Projekt in `engine/`, `rustfmt`, `clippy`, CI-Job
+- [ ] E: Brettdarstellung und FEN-Parser
+- [ ] E: Legale Zuggenerierung, Perft-Tests grün
+- [ ] E: UCI-Grundgerüst (`uci`, `isready`, `position`, `go`, `stop`, `quit`)
+- [ ] E: Alpha-Beta mit Quiescence-Suche, einfache Bewertung (Material + Feldtabellen)
+- [ ] E: Iterative Deepening, Zeitmanagement, Zugsortierung, Transposition Table
+- [ ] E: Matches gegen gedrosseltes Stockfish, Elo-Schätzung dokumentieren

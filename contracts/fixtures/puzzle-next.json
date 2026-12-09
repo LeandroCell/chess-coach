@@ -1,0 +1,14 @@
+{
+  "id": "own-0001",
+  "source": "own-game",
+  "fen": "r1b1kbnr/pppp1Npp/8/8/2BnP3/8/PPPP1PqP/RNBQK2R w KQkq - 0 6",
+  "opponentMove": "h1f1",
+  "playerColor": "black",
+  "rating": 1350,
+  "themes": [
+    "mateIn2",
+    "opening",
+    "short"
+  ],
+  "gameUrl": "https://www.chess.com/game/live/0000000000"
+}

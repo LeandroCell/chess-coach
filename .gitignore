@@ -1,0 +1,66 @@
+# --- Secrets / local config ---
+.env
+.env.*
+!.env.example
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# --- Claude Code (local per developer) ---
+.claude/settings.local.json
+
+# --- Python (backend) ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# --- Node (web) ---
+node_modules/
+web/dist/
+*.tsbuildinfo
+.vite/
+coverage/
+npm-debug.log*
+pnpm-debug.log*
+
+# --- Rust (engine) ---
+engine/target/
+
+# --- Databases ---
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# --- Downloaded data (via scripts/) ---
+data/
+*.csv
+*.csv.zst
+*.pgn.zst
+*.pgn.bz2
+# but keep the small example games used as fixtures
+!contracts/fixtures/*.pgn
+
+# --- Engine binaries and network weights ---
+engines/
+*.exe
+*.nnue
+*.pb.gz
+stockfish*
+!scripts/*stockfish*
+lc0*
+!scripts/*lc0*

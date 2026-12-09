@@ -1,0 +1,55 @@
+# backend/ – Person A (Leandro): Daten & Analyse
+
+Ergänzt die Root-`CLAUDE.md`. Diese Session ändert **nur Dateien in `backend/`**. Änderungen an `contracts/`, `web/`, `engine/` oder Root-Dateien nur vorschlagen.
+
+Branches: `a/<thema>`.
+
+**Nächste Aufgabe:** erste offene `A:`-Aufgabe der aktuellen Phase in `docs/roadmap.md`.
+
+## Befehle
+
+> Noch kein Code vorhanden. Befehle gelten, sobald `pyproject.toml` existiert. Alles aus `backend/` heraus ausführen.
+
+```bash
+uv sync                                   # Abhängigkeiten installieren
+uv run pytest                             # Tests
+uv run ruff check . && uv run ruff format --check .   # Lint + Format prüfen
+uv run ruff format .                      # formatieren
+uv run uvicorn api.main:app --reload      # API lokal starten (Pfad zu prüfen, sobald es die App gibt)
+```
+
+## Aufbau
+
+- `importer/` – Chess.com-Import, lokaler Cache
+- `analysis/` – Stockfish-Worker, Klassifikation, Tagging
+- `profile/` – Spielerprofil, Daily-Aufgaben
+- `api/` – FastAPI, liefert `openapi.json` für `contracts/`
+
+Datenbank: SQLite über SQLAlchemy oder SQLModel (noch festzulegen). Die DB-Datei liegt nicht im Repo.
+
+## Datenquellen
+
+- **Chess.com Published-Data API:** öffentlich, nur lesend. Monatsarchive pro Spieler (PGN mit Uhrzeiten, Zeitkontrolle, Ergebnis, Ratings). Archive **nacheinander** abrufen, nie parallel. Einen aussagekräftigen User-Agent setzen. Alles lokal cachen.
+- **Lichess Puzzle-DB** (CSV, CC0): FEN, Lösungszüge, Rating, Themen. Der erste Lösungszug ist der Gegnerzug. Download über `scripts/`.
+- **Lichess Opening Explorer, Tablebase (API), Eröffnungsliste (CC0)** für Eröffnungsnamen und Endspiele.
+
+## Analyse-Pipeline
+
+1. **Bewertung:** jede Stellung mit Stockfish über UCI (`python-chess`), feste Tiefe oder Knotenzahl, MultiPV 2–3. Cache pro (FEN + Einstellungen) in der DB. Läuft als Hintergrundjob.
+2. **Klassifikation:** über den Verlust an Gewinnwahrscheinlichkeit (Centipawns → logistische Kurve), nicht über rohe Centipawns. Stufen: Ungenauigkeit, Fehler, Patzer. Dazu ein Genauigkeitswert pro Partie. Formeln und Schwellen: `docs/analysis-notes.md` (vor der Umsetzung gegen den Lichess-Quellcode prüfen).
+3. **Tagging:** Spielphase, Taktikmotiv (Vorlage: `lichess-puzzler`), übersehene Taktik, Abweichung vom Eröffnungsbaum, Zeitverbrauch pro Zug.
+4. **Kritische Momente:** 3–5 Wendepunkte pro Partie und eine Bewertungskurve.
+5. **Spielerprofil:** Fehlerquote nach Phase, häufige Motive, schwache Eröffnungen, Zeitnot, Genauigkeit über die Zeit.
+6. **Training:** Daily-Aufgaben, eigene Patzer als Puzzles mit Spaced Repetition, Puzzle-Rating (Glicko o. ä.).
+7. **Erklärungsschicht (zuletzt):** LLM formuliert nur. Eingabe sind strukturierte Fakten, jeder genannte Zug wird gegen Regeln und Engine-Linien geprüft. Welches Modell genutzt wird, ist **noch offen** (`docs/decisions.md`).
+
+## Vertrag
+
+- Die API-Form ist in `contracts/openapi.json` festgelegt. Neue Felder oder Endpunkte zuerst als PR in `contracts/`, erst danach implementieren.
+- `openapi.json` wird aus FastAPI generiert. Die Antworten müssen zu `contracts/fixtures/` passen, denn Web arbeitet damit.
+
+## Regeln
+
+- Engine-Binaries und Netze nie ins Repo; Pfade kommen aus `.env` bzw. der Konfiguration.
+- Engine-Prozesse sauber beenden (Context Manager), keine Zombie-Prozesse.
+- Tests ohne echte Netzaufrufe: Chess.com und Lichess mocken, gespeicherte PGNs aus `contracts/fixtures/` nutzen.

@@ -1,0 +1,3 @@
+# Normalize line endings (Windows + Linux devs, shell scripts must stay LF)
+* text=auto eol=lf
+*.pgn text eol=lf

@@ -1,0 +1,15 @@
+# Code owners: GitHub requests a review from these users on every PR that touches the path.
+# The LAST matching pattern wins, so the general rule comes first.
+# TODO: replace @PERSON_B_HANDLE with Justin's GitHub handle.
+#
+# Person A = Leandro (backend), Person B = Justin (web)
+
+# Default: root files (CLAUDE.md, README, .gitignore, CODEOWNERS ...), docs/, scripts/ -> both
+*                   @LeandroCell @PERSON_B_HANDLE
+
+/backend/           @LeandroCell
+/web/               @PERSON_B_HANDLE
+/engine/            @LeandroCell @PERSON_B_HANDLE
+/contracts/         @LeandroCell @PERSON_B_HANDLE
+/.github/           @LeandroCell @PERSON_B_HANDLE
+/CODEOWNERS         @LeandroCell @PERSON_B_HANDLE
