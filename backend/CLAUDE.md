@@ -8,14 +8,14 @@ Branches: `a/<thema>`.
 
 ## Befehle
 
-> Noch kein Code vorhanden. Befehle gelten, sobald `pyproject.toml` existiert. Alles aus `backend/` heraus ausführen.
+> Alles aus `backend/` heraus ausführen. Python 3.12 (`.python-version`), Abhängigkeiten in `pyproject.toml`, Lockfile `uv.lock`.
 
 ```bash
 uv sync                                   # Abhängigkeiten installieren
 uv run pytest                             # Tests
 uv run ruff check . && uv run ruff format --check .   # Lint + Format prüfen
 uv run ruff format .                      # formatieren
-uv run uvicorn api.main:app --reload      # API lokal starten (Pfad zu prüfen, sobald es die App gibt)
+uv run uvicorn api.main:app --reload      # API lokal starten → http://localhost:8000/api/health
 ```
 
 ## Aufbau

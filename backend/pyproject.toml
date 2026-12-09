@@ -1,0 +1,32 @@
+[project]
+name = "chess-coach-backend"
+version = "0.1.0"
+description = "Chess Coach backend: Chess.com import, Stockfish analysis, player profile, API"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.166.0",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[tool.uv]
+# Application, not a library: no build step, modules are imported from this folder.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: pycodestyle + pyflakes, I: import sorting, B: bugbear, UP: pyupgrade
+select = ["E", "F", "I", "B", "UP"]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
