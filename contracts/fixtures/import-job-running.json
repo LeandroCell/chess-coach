@@ -1,0 +1,11 @@
+{
+  "id": "import-0001",
+  "username": "player_a_example",
+  "status": "running",
+  "archivesTotal": 12,
+  "archivesDone": 5,
+  "gamesImported": 143,
+  "error": null,
+  "startedAt": "2026-12-01T18:00:00Z",
+  "finishedAt": null
+}

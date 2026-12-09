@@ -1,0 +1,1378 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Chess Coach API",
+    "version": "1.0.0-draft",
+    "description": "Contract v1 (draft). Hand-written until the backend generates it from FastAPI. Changes only via PR approved by both developers. Examples: contracts/fixtures/."
+  },
+  "security": [],
+  "servers": [
+    {
+      "url": "http://localhost:8000"
+    }
+  ],
+  "tags": [
+    {
+      "name": "games"
+    },
+    {
+      "name": "imports"
+    },
+    {
+      "name": "analysis"
+    },
+    {
+      "name": "puzzles"
+    },
+    {
+      "name": "meta"
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "operationId": "getHealth",
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "operationId": "startImport",
+        "summary": "Start a Chess.com import (archives fetched sequentially in the background)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chess.com user not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{importId}": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "operationId": "getImport",
+        "summary": "Get import job status",
+        "parameters": [
+          {
+            "name": "importId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games": {
+      "get": {
+        "tags": [
+          "games"
+        ],
+        "operationId": "listGames",
+        "summary": "List imported games, newest first",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{gameId}": {
+      "get": {
+        "tags": [
+          "games"
+        ],
+        "operationId": "getGame",
+        "summary": "Get game with moves",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{gameId}/analysis": {
+      "post": {
+        "tags": [
+          "analysis"
+        ],
+        "operationId": "requestAnalysis",
+        "summary": "Queue analysis (idempotent; returns current status if already queued/done)",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "analysis"
+        ],
+        "operationId": "getAnalysis",
+        "summary": "Get finished analysis",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameAnalysis"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Analysis not finished; see /status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{gameId}/analysis/status": {
+      "get": {
+        "tags": [
+          "analysis"
+        ],
+        "operationId": "getAnalysisStatus",
+        "summary": "Get analysis progress",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/puzzles/next": {
+      "get": {
+        "tags": [
+          "puzzles"
+        ],
+        "operationId": "getNextPuzzle",
+        "summary": "Next puzzle near the current puzzle rating",
+        "parameters": [
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lichess",
+                "own-game"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Puzzle"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No matching puzzle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/puzzles/{puzzleId}/attempt": {
+      "post": {
+        "tags": [
+          "puzzles"
+        ],
+        "operationId": "attemptPuzzle",
+        "summary": "Check the player's moves so far; finishing (solved/failed) updates the rating once",
+        "parameters": [
+          {
+            "name": "puzzleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PuzzleAttemptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PuzzleAttemptResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Illegal move",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/puzzles/rating": {
+      "get": {
+        "tags": [
+          "puzzles"
+        ],
+        "operationId": "getPuzzleRating",
+        "summary": "Get current puzzle rating",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PuzzleRating"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Human-readable error message"
+          }
+        },
+        "required": [
+          "detail"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ]
+      },
+      "Color": {
+        "type": "string",
+        "enum": [
+          "white",
+          "black"
+        ]
+      },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "done",
+          "failed"
+        ]
+      },
+      "AnalysisState": {
+        "type": "string",
+        "description": "none = never requested",
+        "enum": [
+          "none",
+          "queued",
+          "running",
+          "done",
+          "failed"
+        ]
+      },
+      "Classification": {
+        "type": "string",
+        "description": "Move quality, based on loss of win probability for the mover",
+        "enum": [
+          "none",
+          "inaccuracy",
+          "mistake",
+          "blunder"
+        ]
+      },
+      "Eval": {
+        "type": "object",
+        "description": "Engine score from White's point of view. Exactly one of cp or mate. mate > 0: White mates in n; mate < 0: Black mates in n; mate = 0: side to move is checkmated.",
+        "properties": {
+          "cp": {
+            "type": "integer",
+            "description": "Centipawns"
+          },
+          "mate": {
+            "type": "integer",
+            "description": "Moves to mate"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "cp"
+            ]
+          },
+          {
+            "required": [
+              "mate"
+            ]
+          }
+        ]
+      },
+      "Player": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "username",
+          "rating"
+        ]
+      },
+      "Opening": {
+        "type": "object",
+        "properties": {
+          "eco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "eco",
+          "name"
+        ]
+      },
+      "ImportRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "Chess.com username"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Optional first month to import, YYYY-MM",
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "username"
+        ]
+      },
+      "ImportJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "archivesTotal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "Monthly archives to fetch; null until known"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archivesDone": {
+            "type": "integer"
+          },
+          "gamesImported": {
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "status",
+          "archivesTotal",
+          "archivesDone",
+          "gamesImported",
+          "error",
+          "startedAt",
+          "finishedAt"
+        ]
+      },
+      "GameSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "chesscom"
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "playedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeControl": {
+            "type": "string",
+            "description": "Chess.com format, e.g. '300' or '180+2'"
+          },
+          "timeClass": {
+            "type": "string",
+            "enum": [
+              "bullet",
+              "blitz",
+              "rapid",
+              "daily"
+            ]
+          },
+          "white": {
+            "$ref": "#/components/schemas/Player"
+          },
+          "black": {
+            "$ref": "#/components/schemas/Player"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "1-0",
+              "0-1",
+              "1/2-1/2",
+              "*"
+            ]
+          },
+          "termination": {
+            "type": "string",
+            "description": "e.g. checkmate, resignation, timeout, agreement, stalemate"
+          },
+          "opening": {
+            "$ref": "#/components/schemas/Opening"
+          },
+          "plyCount": {
+            "type": "integer"
+          },
+          "analysisStatus": {
+            "$ref": "#/components/schemas/AnalysisState"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "url",
+          "playedAt",
+          "timeControl",
+          "timeClass",
+          "white",
+          "black",
+          "result",
+          "termination",
+          "opening",
+          "plyCount",
+          "analysisStatus"
+        ]
+      },
+      "GameList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GameSummary"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ]
+      },
+      "GameMove": {
+        "type": "object",
+        "properties": {
+          "ply": {
+            "type": "integer",
+            "description": "1-based half-move index"
+          },
+          "moveNumber": {
+            "type": "integer"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "san": {
+            "type": "string"
+          },
+          "uci": {
+            "type": "string"
+          },
+          "fenAfter": {
+            "type": "string"
+          },
+          "clockSeconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Remaining clock after the move, from PGN %clk"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timeSpentSeconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Time used for this move (increment not subtracted)"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ply",
+          "moveNumber",
+          "color",
+          "san",
+          "uci",
+          "fenAfter",
+          "clockSeconds",
+          "timeSpentSeconds"
+        ]
+      },
+      "GameDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GameSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "initialFen": {
+                "type": "string"
+              },
+              "pgn": {
+                "type": "string",
+                "description": "Original PGN"
+              },
+              "moves": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GameMove"
+                }
+              }
+            },
+            "required": [
+              "initialFen",
+              "pgn",
+              "moves"
+            ]
+          }
+        ]
+      },
+      "AnalysisStatus": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnalysisState"
+          },
+          "pliesTotal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pliesDone": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "gameId",
+          "status",
+          "pliesTotal",
+          "pliesDone",
+          "error"
+        ]
+      },
+      "EngineSettings": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Engine name and version"
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nodes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "multiPv": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "depth",
+          "nodes",
+          "multiPv"
+        ]
+      },
+      "EngineLine": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "description": "1 = best"
+          },
+          "eval": {
+            "$ref": "#/components/schemas/Eval"
+          },
+          "pv": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Principal variation in UCI"
+          },
+          "pvSan": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "rank",
+          "eval",
+          "pv",
+          "pvSan"
+        ]
+      },
+      "MoveRef": {
+        "type": "object",
+        "properties": {
+          "uci": {
+            "type": "string"
+          },
+          "san": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "uci",
+          "san"
+        ]
+      },
+      "AnalyzedMove": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GameMove"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "eval": {
+                "$ref": "#/components/schemas/Eval"
+              },
+              "winPercent": {
+                "type": "number",
+                "description": "White's win probability after the move, 0-100"
+              },
+              "winPercentLoss": {
+                "type": "number",
+                "description": "Loss of win probability for the mover, >= 0"
+              },
+              "classification": {
+                "$ref": "#/components/schemas/Classification"
+              },
+              "bestMove": {
+                "$ref": "#/components/schemas/MoveRef"
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EngineLine"
+                },
+                "description": "MultiPV lines for the position BEFORE this move"
+              }
+            },
+            "required": [
+              "eval",
+              "winPercent",
+              "winPercentLoss",
+              "classification",
+              "bestMove",
+              "lines"
+            ]
+          }
+        ]
+      },
+      "CriticalMoment": {
+        "type": "object",
+        "properties": {
+          "ply": {
+            "type": "integer"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "classification": {
+            "$ref": "#/components/schemas/Classification"
+          },
+          "winPercentBefore": {
+            "type": "number"
+          },
+          "winPercentAfter": {
+            "type": "number"
+          },
+          "playedSan": {
+            "type": "string"
+          },
+          "bestMoveSan": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ply",
+          "color",
+          "classification",
+          "winPercentBefore",
+          "winPercentAfter",
+          "playedSan",
+          "bestMoveSan"
+        ]
+      },
+      "GameAnalysis": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done"
+            ]
+          },
+          "engine": {
+            "$ref": "#/components/schemas/EngineSettings"
+          },
+          "analyzedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "initialFen": {
+            "type": "string"
+          },
+          "initialEval": {
+            "$ref": "#/components/schemas/Eval"
+          },
+          "initialWinPercent": {
+            "type": "number"
+          },
+          "accuracy": {
+            "type": "object",
+            "properties": {
+              "white": {
+                "type": "number"
+              },
+              "black": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "white",
+              "black"
+            ]
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyzedMove"
+            }
+          },
+          "criticalMoments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriticalMoment"
+            },
+            "description": "3-5 turning points, ordered by ply"
+          }
+        },
+        "required": [
+          "gameId",
+          "status",
+          "engine",
+          "analyzedAt",
+          "initialFen",
+          "initialEval",
+          "initialWinPercent",
+          "accuracy",
+          "moves",
+          "criticalMoments"
+        ]
+      },
+      "Puzzle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "lichess",
+              "own-game"
+            ]
+          },
+          "fen": {
+            "type": "string",
+            "description": "Position BEFORE the opponent's triggering move"
+          },
+          "opponentMove": {
+            "type": "string",
+            "description": "UCI move the frontend plays automatically before the player moves"
+          },
+          "playerColor": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "rating": {
+            "type": "integer"
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gameUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "fen",
+          "opponentMove",
+          "playerColor",
+          "rating",
+          "themes",
+          "gameUrl"
+        ]
+      },
+      "PuzzleAttemptRequest": {
+        "type": "object",
+        "properties": {
+          "moves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "All player moves so far (UCI), not including opponent moves"
+          }
+        },
+        "required": [
+          "moves"
+        ]
+      },
+      "RatingUpdate": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "number"
+          },
+          "after": {
+            "type": "number"
+          },
+          "deviation": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "before",
+          "after",
+          "deviation"
+        ]
+      },
+      "PuzzleAttemptResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "continue: last move correct, play opponentReply next; solved; failed",
+            "enum": [
+              "continue",
+              "solved",
+              "failed"
+            ]
+          },
+          "opponentReply": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "UCI, only with status continue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "solution": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Full player+opponent solution after opponentMove (UCI); only when finished"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ratingUpdate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatingUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "opponentReply",
+          "solution",
+          "ratingUpdate"
+        ]
+      },
+      "PuzzleRating": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "number"
+          },
+          "deviation": {
+            "type": "number"
+          },
+          "volatility": {
+            "type": "number"
+          },
+          "attempts": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rating",
+          "deviation",
+          "volatility",
+          "attempts"
+        ]
+      }
+    }
+  }
+}

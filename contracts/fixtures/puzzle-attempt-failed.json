@@ -1,0 +1,14 @@
+{
+  "status": "failed",
+  "opponentReply": null,
+  "solution": [
+    "g2e4",
+    "c4e2",
+    "d4f3"
+  ],
+  "ratingUpdate": {
+    "before": 1500,
+    "after": 1488.1,
+    "deviation": 180.2
+  }
+}

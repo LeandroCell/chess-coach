@@ -1,0 +1,5 @@
+# Code owners: GitHub requires their approval on every PR (with "Require review from Code Owners").
+# Leandro (@LeandroCell) is the repo owner and approves every PR to main.
+# His own PRs are merged via the ruleset bypass (pull requests only), see README.
+
+*                   @LeandroCell

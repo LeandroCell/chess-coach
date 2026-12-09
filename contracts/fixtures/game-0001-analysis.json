@@ -1,0 +1,757 @@
+{
+  "gameId": "chesscom-fixture-0001",
+  "status": "done",
+  "engine": {
+    "name": "Stockfish 19",
+    "depth": 18,
+    "nodes": null,
+    "multiPv": 2
+  },
+  "analyzedAt": "2026-11-28T20:01:12Z",
+  "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "initialEval": {
+    "cp": 30
+  },
+  "initialWinPercent": 52.8,
+  "accuracy": {
+    "white": 79.8,
+    "black": 96.6
+  },
+  "moves": [
+    {
+      "ply": 1,
+      "moveNumber": 1,
+      "color": "white",
+      "san": "e4",
+      "uci": "e2e4",
+      "fenAfter": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "clockSeconds": 299.1,
+      "timeSpentSeconds": 0.9,
+      "eval": {
+        "cp": 30
+      },
+      "winPercent": 52.8,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "e2e4",
+        "san": "e4"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "cp": 30
+          },
+          "pv": [
+            "e2e4",
+            "e7e5",
+            "g1f3"
+          ],
+          "pvSan": [
+            "e4",
+            "e5",
+            "Nf3"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "cp": 25
+          },
+          "pv": [
+            "d2d4",
+            "d7d5",
+            "c2c4"
+          ],
+          "pvSan": [
+            "d4",
+            "d5",
+            "c4"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 2,
+      "moveNumber": 1,
+      "color": "black",
+      "san": "e5",
+      "uci": "e7e5",
+      "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "clockSeconds": 298.4,
+      "timeSpentSeconds": 1.6,
+      "eval": {
+        "cp": 30
+      },
+      "winPercent": 52.8,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "e7e5",
+        "san": "e5"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "cp": 30
+          },
+          "pv": [
+            "e7e5",
+            "g1f3",
+            "b8c6"
+          ],
+          "pvSan": [
+            "e5",
+            "Nf3",
+            "Nc6"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "cp": 35
+          },
+          "pv": [
+            "c7c5",
+            "g1f3",
+            "d7d6"
+          ],
+          "pvSan": [
+            "c5",
+            "Nf3",
+            "d6"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 3,
+      "moveNumber": 2,
+      "color": "white",
+      "san": "Nf3",
+      "uci": "g1f3",
+      "fenAfter": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "clockSeconds": 297,
+      "timeSpentSeconds": 2.1,
+      "eval": {
+        "cp": 30
+      },
+      "winPercent": 52.8,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "g1f3",
+        "san": "Nf3"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "cp": 30
+          },
+          "pv": [
+            "g1f3",
+            "b8c6",
+            "f1b5"
+          ],
+          "pvSan": [
+            "Nf3",
+            "Nc6",
+            "Bb5"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "cp": 20
+          },
+          "pv": [
+            "b1c3",
+            "g8f6",
+            "g1f3"
+          ],
+          "pvSan": [
+            "Nc3",
+            "Nf6",
+            "Nf3"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 4,
+      "moveNumber": 2,
+      "color": "black",
+      "san": "Nc6",
+      "uci": "b8c6",
+      "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "clockSeconds": 296.9,
+      "timeSpentSeconds": 1.5,
+      "eval": {
+        "cp": 30
+      },
+      "winPercent": 52.8,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "b8c6",
+        "san": "Nc6"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "cp": 30
+          },
+          "pv": [
+            "b8c6",
+            "f1b5",
+            "a7a6"
+          ],
+          "pvSan": [
+            "Nc6",
+            "Bb5",
+            "a6"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "cp": 35
+          },
+          "pv": [
+            "g8f6",
+            "f3e5",
+            "d7d6"
+          ],
+          "pvSan": [
+            "Nf6",
+            "Nxe5",
+            "d6"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 5,
+      "moveNumber": 3,
+      "color": "white",
+      "san": "Bc4",
+      "uci": "f1c4",
+      "fenAfter": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "clockSeconds": 294.2,
+      "timeSpentSeconds": 2.8,
+      "eval": {
+        "cp": 25
+      },
+      "winPercent": 52.3,
+      "winPercentLoss": 0.5,
+      "classification": "none",
+      "bestMove": {
+        "uci": "f1b5",
+        "san": "Bb5"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "cp": 30
+          },
+          "pv": [
+            "f1b5",
+            "a7a6",
+            "b5a4"
+          ],
+          "pvSan": [
+            "Bb5",
+            "a6",
+            "Ba4"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "cp": 25
+          },
+          "pv": [
+            "f1c4",
+            "g8f6",
+            "d2d3"
+          ],
+          "pvSan": [
+            "Bc4",
+            "Nf6",
+            "d3"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 6,
+      "moveNumber": 3,
+      "color": "black",
+      "san": "Nd4",
+      "uci": "c6d4",
+      "fenAfter": "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "clockSeconds": 291.3,
+      "timeSpentSeconds": 5.6,
+      "eval": {
+        "cp": 95
+      },
+      "winPercent": 58.7,
+      "winPercentLoss": 6.4,
+      "classification": "inaccuracy",
+      "bestMove": {
+        "uci": "g8f6",
+        "san": "Nf6"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "cp": 25
+          },
+          "pv": [
+            "g8f6",
+            "d2d3",
+            "f8c5"
+          ],
+          "pvSan": [
+            "Nf6",
+            "d3",
+            "Bc5"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "cp": 30
+          },
+          "pv": [
+            "f8c5",
+            "c2c3",
+            "g8f6"
+          ],
+          "pvSan": [
+            "Bc5",
+            "c3",
+            "Nf6"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 7,
+      "moveNumber": 4,
+      "color": "white",
+      "san": "Nxe5",
+      "uci": "f3e5",
+      "fenAfter": "r1bqkbnr/pppp1ppp/8/4N3/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 4",
+      "clockSeconds": 288.5,
+      "timeSpentSeconds": 5.7,
+      "eval": {
+        "cp": -110
+      },
+      "winPercent": 40,
+      "winPercentLoss": 18.6,
+      "classification": "mistake",
+      "bestMove": {
+        "uci": "f3d4",
+        "san": "Nxd4"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "cp": 90
+          },
+          "pv": [
+            "f3d4",
+            "e5d4",
+            "c2c3"
+          ],
+          "pvSan": [
+            "Nxd4",
+            "exd4",
+            "c3"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "cp": 80
+          },
+          "pv": [
+            "c2c3",
+            "d4f3",
+            "d1f3"
+          ],
+          "pvSan": [
+            "c3",
+            "Nxf3+",
+            "Qxf3"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 8,
+      "moveNumber": 4,
+      "color": "black",
+      "san": "Qg5",
+      "uci": "d8g5",
+      "fenAfter": "r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq - 1 5",
+      "clockSeconds": 285,
+      "timeSpentSeconds": 6.3,
+      "eval": {
+        "cp": -110
+      },
+      "winPercent": 40,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "d8g5",
+        "san": "Qg5"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "cp": -110
+          },
+          "pv": [
+            "d8g5",
+            "e5f7",
+            "g5g2"
+          ],
+          "pvSan": [
+            "Qg5",
+            "Nxf7",
+            "Qxg2"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "cp": -60
+          },
+          "pv": [
+            "d8e7",
+            "e5f7",
+            "e7e4"
+          ],
+          "pvSan": [
+            "Qe7",
+            "Nxf7",
+            "Qxe4+"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 9,
+      "moveNumber": 5,
+      "color": "white",
+      "san": "Nxf7",
+      "uci": "e5f7",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/6q1/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+      "clockSeconds": 276.9,
+      "timeSpentSeconds": 11.6,
+      "eval": {
+        "mate": -3
+      },
+      "winPercent": 0,
+      "winPercentLoss": 40,
+      "classification": "blunder",
+      "bestMove": {
+        "uci": "c4f7",
+        "san": "Bxf7+"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "cp": -150
+          },
+          "pv": [
+            "c4f7",
+            "e8e7",
+            "e5g4"
+          ],
+          "pvSan": [
+            "Bxf7+",
+            "Ke7",
+            "Ng4"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "mate": -3
+          },
+          "pv": [
+            "e5f7",
+            "g5g2",
+            "h1f1"
+          ],
+          "pvSan": [
+            "Nxf7",
+            "Qxg2",
+            "Rf1"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 10,
+      "moveNumber": 5,
+      "color": "black",
+      "san": "Qxg2",
+      "uci": "g5g2",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/2BnP3/8/PPPP1PqP/RNBQK2R w KQkq - 0 6",
+      "clockSeconds": 281.7,
+      "timeSpentSeconds": 3.3,
+      "eval": {
+        "mate": -2
+      },
+      "winPercent": 0,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "g5g2",
+        "san": "Qxg2"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "mate": -3
+          },
+          "pv": [
+            "g5g2",
+            "h1f1",
+            "g2e4",
+            "c4e2",
+            "d4f3"
+          ],
+          "pvSan": [
+            "Qxg2",
+            "Rf1",
+            "Qxe4+",
+            "Be2",
+            "Nf3#"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "cp": -500
+          },
+          "pv": [
+            "d4c2",
+            "d1c2",
+            "g5g2"
+          ],
+          "pvSan": [
+            "Nxc2+",
+            "Qxc2",
+            "Qxg2"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 11,
+      "moveNumber": 6,
+      "color": "white",
+      "san": "Rf1",
+      "uci": "h1f1",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/2BnP3/8/PPPP1PqP/RNBQKR2 b Qkq - 1 6",
+      "clockSeconds": 271.2,
+      "timeSpentSeconds": 5.7,
+      "eval": {
+        "mate": -2
+      },
+      "winPercent": 0,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "h1f1",
+        "san": "Rf1"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "mate": -2
+          },
+          "pv": [
+            "h1f1",
+            "g2e4",
+            "c4e2",
+            "d4f3"
+          ],
+          "pvSan": [
+            "Rf1",
+            "Qxe4+",
+            "Be2",
+            "Nf3#"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 12,
+      "moveNumber": 6,
+      "color": "black",
+      "san": "Qxe4+",
+      "uci": "g2e4",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/2Bnq3/8/PPPP1P1P/RNBQKR2 w Qkq - 0 7",
+      "clockSeconds": 279.9,
+      "timeSpentSeconds": 1.8,
+      "eval": {
+        "mate": -1
+      },
+      "winPercent": 0,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "g2e4",
+        "san": "Qxe4+"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "mate": -2
+          },
+          "pv": [
+            "g2e4",
+            "c4e2",
+            "d4f3"
+          ],
+          "pvSan": [
+            "Qxe4+",
+            "Be2",
+            "Nf3#"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 13,
+      "moveNumber": 7,
+      "color": "white",
+      "san": "Be2",
+      "uci": "c4e2",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 1 7",
+      "clockSeconds": 268.4,
+      "timeSpentSeconds": 2.8,
+      "eval": {
+        "mate": -1
+      },
+      "winPercent": 0,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "c4e2",
+        "san": "Be2"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "mate": -1
+          },
+          "pv": [
+            "c4e2",
+            "d4f3"
+          ],
+          "pvSan": [
+            "Be2",
+            "Nf3#"
+          ]
+        },
+        {
+          "rank": 2,
+          "eval": {
+            "mate": -1
+          },
+          "pv": [
+            "d1e2",
+            "e4e2"
+          ],
+          "pvSan": [
+            "Qe2",
+            "Qxe2+"
+          ]
+        }
+      ]
+    },
+    {
+      "ply": 14,
+      "moveNumber": 7,
+      "color": "black",
+      "san": "Nf3#",
+      "uci": "d4f3",
+      "fenAfter": "r1b1kbnr/pppp1Npp/8/8/4q3/5n2/PPPPBP1P/RNBQKR2 w Qkq - 2 8",
+      "clockSeconds": 278.6,
+      "timeSpentSeconds": 1.3,
+      "eval": {
+        "mate": 0
+      },
+      "winPercent": 0,
+      "winPercentLoss": 0,
+      "classification": "none",
+      "bestMove": {
+        "uci": "d4f3",
+        "san": "Nf3#"
+      },
+      "lines": [
+        {
+          "rank": 1,
+          "eval": {
+            "mate": -1
+          },
+          "pv": [
+            "d4f3"
+          ],
+          "pvSan": [
+            "Nf3#"
+          ]
+        }
+      ]
+    }
+  ],
+  "criticalMoments": [
+    {
+      "ply": 6,
+      "color": "black",
+      "classification": "inaccuracy",
+      "winPercentBefore": 52.3,
+      "winPercentAfter": 58.7,
+      "playedSan": "Nd4",
+      "bestMoveSan": "Nf6"
+    },
+    {
+      "ply": 7,
+      "color": "white",
+      "classification": "mistake",
+      "winPercentBefore": 58.7,
+      "winPercentAfter": 40,
+      "playedSan": "Nxe5",
+      "bestMoveSan": "Nxd4"
+    },
+    {
+      "ply": 9,
+      "color": "white",
+      "classification": "blunder",
+      "winPercentBefore": 40,
+      "winPercentAfter": 0,
+      "playedSan": "Nxf7",
+      "bestMoveSan": "Bxf7+"
+    }
+  ]
+}

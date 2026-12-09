@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "chesscom-fixture-0001",
+      "source": "chesscom",
+      "url": "https://www.chess.com/game/live/0000000000",
+      "playedAt": "2026-11-28T19:43:05Z",
+      "timeControl": "300",
+      "timeClass": "blitz",
+      "white": {
+        "username": "player_a_example",
+        "rating": 1210
+      },
+      "black": {
+        "username": "opponent_example",
+        "rating": 1185
+      },
+      "result": "0-1",
+      "termination": "checkmate",
+      "opening": {
+        "eco": "C50",
+        "name": "Italian Game: Blackburne-Kostić Gambit"
+      },
+      "plyCount": 14,
+      "analysisStatus": "done"
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0
+}

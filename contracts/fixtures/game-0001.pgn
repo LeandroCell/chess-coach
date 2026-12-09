@@ -1,0 +1,18 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.11.28"]
+[Round "-"]
+[White "player_a_example"]
+[Black "opponent_example"]
+[Result "0-1"]
+[ECO "C50"]
+[WhiteElo "1210"]
+[BlackElo "1185"]
+[TimeControl "300"]
+[Termination "opponent_example won by checkmate"]
+[StartTime "19:42:10"]
+[EndDate "2026.11.28"]
+[EndTime "19:43:05"]
+[Link "https://www.chess.com/game/live/0000000000"]
+
+1. e4 {[%clk 0:04:59.1]} 1... e5 {[%clk 0:04:58.4]} 2. Nf3 {[%clk 0:04:57.0]} 2... Nc6 {[%clk 0:04:56.9]} 3. Bc4 {[%clk 0:04:54.2]} 3... Nd4 {[%clk 0:04:51.3]} 4. Nxe5 {[%clk 0:04:48.5]} 4... Qg5 {[%clk 0:04:45.0]} 5. Nxf7 {[%clk 0:04:36.9]} 5... Qxg2 {[%clk 0:04:41.7]} 6. Rf1 {[%clk 0:04:31.2]} 6... Qxe4+ {[%clk 0:04:39.9]} 7. Be2 {[%clk 0:04:28.4]} 7... Nf3# {[%clk 0:04:38.6]} 0-1
