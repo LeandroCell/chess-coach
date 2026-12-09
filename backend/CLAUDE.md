@@ -17,12 +17,12 @@ uv run ruff check . && uv run ruff format --check .   # Lint + Format prüfen
 uv run ruff format .                      # formatieren
 uv run uvicorn api.main:app --reload      # API lokal starten → http://localhost:8000/api/health
 uv run alembic upgrade head               # DB anlegen/aktualisieren (Standard: data/chess-coach.db)
-uv run alembic revision --autogenerate -m "..."   # neue Migration nach Modelländerung, danach prüfen
+uv run alembic revision --autogenerate --rev-id 0003 -m "..."   # neue Migration (fortlaufende Nummer), danach prüfen
 ```
 
 ## Aufbau
 
-- `importer/` – Chess.com-Import: `chesscom.py` (Client, Monate nacheinander, Retry bei 429), `cache.py` (JSON pro Monat in `data/cache/chesscom/`, ETag-Revalidierung; abgeschlossene Monate werden nicht erneut geladen)
+- `importer/` – Chess.com-Import: `chesscom.py` (Client, Monate nacheinander, Retry bei 429), `cache.py` (JSON pro Monat in `data/cache/chesscom/`, ETag-Revalidierung; abgeschlossene Monate werden nicht erneut geladen), `pgn.py` (PGN → Züge mit Uhr und Zugzeit, python-chess), `store.py` (Chess.com-Partie → `Game` + `GameMove`, Duplikate werden übersprungen, Varianten ignoriert)
 - `analysis/` – Stockfish-Worker, Klassifikation, Tagging
 - `profile/` – Spielerprofil, Daily-Aufgaben
 - `api/` – FastAPI, liefert `openapi.json` für `contracts/`
