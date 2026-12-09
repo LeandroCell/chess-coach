@@ -4,13 +4,38 @@ They are separate from the ORM models in db/models.py (see docs/decisions.md).
 """
 
 from datetime import datetime
-from typing import Literal
+from enum import StrEnum
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
 from pydantic.alias_generators import to_camel
 
-JobStatus = Literal["queued", "running", "done", "failed"]
-AnalysisState = Literal["none", "queued", "running", "done", "failed"]
+
+# Named enums become their own schemas ($ref), as in the contract.
+class JobStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class AnalysisState(StrEnum):
+    """none = never requested"""
+
+    NONE = "none"
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class Color(StrEnum):
+    WHITE = "white"
+    BLACK = "black"
+
+
+# Pydantic renders a one-value Literal as "const"; the contract uses a one-value "enum".
+Source = Annotated[Literal["chesscom"], WithJsonSchema({"type": "string", "enum": ["chesscom"]})]
 
 
 class ApiModel(BaseModel):
@@ -54,7 +79,7 @@ class ImportJob(ApiModel):
 
 class GameSummary(ApiModel):
     id: str
-    source: Literal["chesscom"]
+    source: Source
     url: str | None
     played_at: datetime
     time_control: str = Field(description="Chess.com format, e.g. '300' or '180+2'")
@@ -80,7 +105,7 @@ class GameList(ApiModel):
 class GameMove(ApiModel):
     ply: int = Field(description="1-based half-move index")
     move_number: int
-    color: Literal["white", "black"]
+    color: Color
     san: str
     uci: str
     fen_after: str

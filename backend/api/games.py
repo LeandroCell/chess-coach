@@ -2,6 +2,7 @@ from datetime import UTC
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
+from pydantic import WithJsonSchema
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
@@ -31,10 +32,16 @@ def summary_fields(game: Game) -> dict:
     )
 
 
-@router.get("", operation_id="listGames", summary="List imported games, newest first")
+@router.get(
+    "",
+    operation_id="listGames",
+    summary="List imported games, newest first",
+    response_description="OK",
+)
 def list_games(
     session: SessionDep,
-    username: str | None = None,
+    # Optional, but documented as a plain string like in the contract (not "string or null").
+    username: Annotated[str | None, WithJsonSchema({"type": "string"})] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> GameList:
@@ -54,6 +61,7 @@ def list_games(
     "/{gameId}",
     operation_id="getGame",
     summary="Get game with moves",
+    response_description="OK",
     responses={404: {"model": Error, "description": "Not found"}},
 )
 def get_game(session: SessionDep, game_id: Annotated[str, Path(alias="gameId")]) -> GameDetail:

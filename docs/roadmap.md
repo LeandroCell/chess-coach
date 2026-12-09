@@ -30,7 +30,7 @@
 - [x] A: Chess.com-Importer: Archivliste holen, Monate nacheinander laden, lokal cachen, User-Agent setzen
 - [x] A: PGN parsen (`python-chess`), Uhrzeiten pro Zug extrahieren, speichern
 - [x] A: Endpunkte laut Vertrag: Import anstoßen, Partienliste, Partiedetails
-- [ ] A: `openapi.json` aus FastAPI generieren und mit dem Vertrag abgleichen (Abweichungen als Vertrags-PR)
+- [x] A: `openapi.json` aus FastAPI generieren und mit dem Vertrag abgleichen (Abweichungen als Vertrags-PR)
 
 **B – Web**
 - [ ] B: React + Vite + TS-Projekt in `web/` (`pnpm`, `eslint`, `prettier`, `vitest`)

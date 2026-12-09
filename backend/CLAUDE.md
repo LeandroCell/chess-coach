@@ -16,6 +16,7 @@ uv run pytest                             # Tests
 uv run ruff check . && uv run ruff format --check .   # Lint + Format prüfen
 uv run ruff format .                      # formatieren
 uv run uvicorn api.main:app --reload      # API lokal starten → http://localhost:8000/api/health
+uv run python -m api.export_openapi openapi.json   # generiertes OpenAPI-Schema schreiben (Abgleich: tests/test_contract.py)
 uv run alembic upgrade head               # DB anlegen/aktualisieren (Standard: data/chess-coach.db)
 uv run alembic revision --autogenerate --rev-id 0003 -m "..."   # neue Migration (fortlaufende Nummer), danach prüfen
 ```
@@ -25,7 +26,7 @@ uv run alembic revision --autogenerate --rev-id 0003 -m "..."   # neue Migration
 - `importer/` – Chess.com-Import: `chesscom.py` (Client, Monate nacheinander, Retry bei 429), `cache.py` (JSON pro Monat in `data/cache/chesscom/`, ETag-Revalidierung; abgeschlossene Monate werden nicht erneut geladen), `pgn.py` (PGN → Züge mit Uhr und Zugzeit, python-chess), `store.py` (Chess.com-Partie → `Game` + `GameMove`, Duplikate werden übersprungen, Varianten und kaputte PGNs ignoriert), `jobs.py` (Importlauf: Nutzer im Request prüfen, Monate im Hintergrund laden; immer nur ein Import und ein Chess.com-Request gleichzeitig)
 - `analysis/` – Stockfish-Worker, Klassifikation, Tagging
 - `profile/` – Spielerprofil, Daily-Aufgaben
-- `api/` – FastAPI, liefert `openapi.json` für `contracts/`: `main.py` (`create_app`, migriert die DB beim Start), `schemas.py` (Pydantic-Modelle in Vertragsform, camelCase), `imports.py`, `games.py` (Endpunkte). Tests in `tests/test_api.py` vergleichen die Antworten mit `contracts/fixtures/`.
+- `api/` – FastAPI, liefert `openapi.json` für `contracts/`: `main.py` (`create_app`, migriert die DB beim Start), `schemas.py` (Pydantic-Modelle in Vertragsform, camelCase), `imports.py`, `games.py` (Endpunkte). Tests in `tests/test_api.py` vergleichen die Antworten mit `contracts/fixtures/`; `tests/test_contract.py` vergleicht das generierte Schema inhaltlich mit `contracts/openapi.json` (nur implementierte Endpunkte, Titel/Beschreibungen und `$ref`/`allOf`-Form werden ignoriert).
 - `db/` – SQLAlchemy-Modelle (`models.py`) und Engine/Session (`session.py`)
 - `migrations/` – Alembic-Migrationen; jede Modelländerung braucht eine (Test `test_migrations_match_models` prüft das)
 

@@ -1,0 +1,83 @@
+"""Compare the OpenAPI schema FastAPI generates with contracts/openapi.json.
+
+Only endpoints the backend already implements are compared; the contract also describes
+later phases (analysis, puzzles). The comparison is semantic: $refs are resolved, allOf is
+merged, and titles/descriptions are ignored, so pure formatting differences do not count.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from api.main import app
+
+CONTRACT = json.loads(
+    (Path(__file__).resolve().parents[2] / "contracts" / "openapi.json").read_text(encoding="utf-8")
+)
+GENERATED = app.openapi()
+
+# FastAPI answers invalid input with 422; the contract does not list that response yet.
+# Proposed as a contract change; remove this once the contract has it.
+NOT_IN_CONTRACT_YET = {"422"}
+
+IGNORED_KEYS = {"title", "description"}
+
+
+def normalize(node, doc):
+    """Resolve $refs and allOf, drop titles/descriptions, sort `required`."""
+    if isinstance(node, list):
+        return [normalize(item, doc) for item in node]
+    if not isinstance(node, dict):
+        return node
+    if "$ref" in node:
+        name = node["$ref"].removeprefix("#/components/schemas/")
+        return normalize(doc["components"]["schemas"][name], doc)
+    if "allOf" in node:
+        merged = {"type": "object", "properties": {}, "required": []}
+        for part in normalize(node["allOf"], doc):
+            merged["properties"] |= part.get("properties", {})
+            merged["required"] += part.get("required", [])
+        return normalize(merged, doc)
+    result = {k: normalize(v, doc) for k, v in node.items() if k not in IGNORED_KEYS}
+    if isinstance(result.get("required"), list):
+        result["required"] = sorted(result["required"])
+    return result
+
+
+def operation_view(operation: dict, doc: dict, skip_responses=frozenset()) -> dict:
+    return {
+        "operationId": operation.get("operationId"),
+        "tags": operation.get("tags"),
+        "summary": operation.get("summary"),
+        "parameters": {
+            p["name"]: normalize({k: v for k, v in p.items() if k != "name"}, doc)
+            for p in operation.get("parameters", [])
+        },
+        "requestBody": normalize(operation.get("requestBody"), doc),
+        "responses": {
+            code: normalize(response, doc) | {"description": response.get("description")}
+            for code, response in operation["responses"].items()
+            if code not in skip_responses
+        },
+    }
+
+
+OPERATIONS = [(path, method) for path, methods in GENERATED["paths"].items() for method in methods]
+
+
+@pytest.mark.parametrize(("path", "method"), OPERATIONS)
+def test_operation_matches_contract(path, method):
+    contract = CONTRACT["paths"].get(path, {}).get(method)
+    assert contract is not None, f"{method.upper()} {path} is not in the contract"
+
+    generated = operation_view(GENERATED["paths"][path][method], GENERATED, NOT_IN_CONTRACT_YET)
+
+    assert generated == operation_view(contract, CONTRACT)
+
+
+def test_every_contract_operation_of_phase_1_is_implemented():
+    phase_1 = ["/api/health", "/api/imports", "/api/imports/{importId}", "/api/games"]
+    phase_1 += ["/api/games/{gameId}"]
+
+    assert all(path in GENERATED["paths"] for path in phase_1)

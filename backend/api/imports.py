@@ -31,6 +31,7 @@ def to_import_job(run: ImportRun) -> ImportJob:
     operation_id="startImport",
     summary="Start a Chess.com import (archives fetched sequentially in the background)",
     status_code=202,
+    response_description="Accepted",
     responses={404: {"model": Error, "description": "Chess.com user not found"}},
 )
 def start_import(
@@ -56,6 +57,7 @@ def start_import(
     "/{importId}",
     operation_id="getImport",
     summary="Get import job status",
+    response_description="OK",
     responses={404: {"model": Error, "description": "Not found"}},
 )
 def get_import(session: SessionDep, import_id: Annotated[str, Path(alias="importId")]) -> ImportJob:
