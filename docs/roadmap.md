@@ -33,12 +33,19 @@
 - [x] A: `openapi.json` aus FastAPI generieren und mit dem Vertrag abgleichen (Abweichungen als Vertrags-PR)
 
 **B – Web**
-- [ ] B: React + Vite + TS-Projekt in `web/` (`pnpm`, `eslint`, `prettier`, `vitest`)
-- [ ] B: `gen:api`-Skript: Typen aus `contracts/openapi.json` (openapi-typescript)
-- [ ] B: Datenschicht mit Umschalter Fixtures ↔ echte API (Env-Variable)
-- [ ] B: Brett-Komponente mit `chessground` + `chess.js`
-- [ ] B: Partienliste (aus Fixture)
-- [ ] B: PGN-Wiedergabe: vor/zurück, Tastatur, Zugliste, Uhrzeiten anzeigen
+> Stand Web: Die Branches bauen aufeinander auf (`b/gen-api` → `b/board` → `b/data-layer` → `b/game-list` → `b/board-layout` → `b/pgn-replay` → `b/settings` → `b/eval-bar`) und werden der Reihe nach als PR gemergt.
+
+- [x] B: React + Vite + TS-Projekt in `web/` (`pnpm`, `eslint`, `prettier`, `vitest`) – PR #4, gemergt
+- [x] B: `gen:api`-Skript: Typen aus `contracts/openapi.json` (openapi-typescript) – PR #15
+- [x] B: Datenschicht mit Umschalter Fixtures ↔ echte API (Env-Variable) – `b/data-layer`
+- [x] B: Brett-Komponente mit `chessground` + `chess.js` – PR #16
+- [x] B: Partienliste (aus Fixture, im api-Modus aus dem Backend), mit Eröffnungsnamen und Bilanz – `b/game-list`
+- [x] B: PGN-Wiedergabe: vor/zurück, Tastatur, Zugliste, Uhrzeiten anzeigen – `b/pgn-replay`
+
+Zusätzlich erledigt (nicht geplant):
+- [x] B: Freies Brett im chess.com-Stil: Spielerleisten, geschlagene Figuren, Panel rechts, Eröffnung erkennen – `b/board-layout`
+- [x] B: Automatischer Import fertiger Chess.com-Partien (beim Start, alle paar Minuten, bei Fensterfokus) – `b/board-layout`
+- [x] B: Einstellungs-Tab: Brett-Designs, Figurenstil, Koordinaten, Animation, Notation, Hell/Dunkel, Akzentfarbe, Chess.com-Name, Import-Intervall – `b/settings`
 
 ## Phase 2 – Analyse (erster täglich nutzbarer Stand)
 
@@ -56,6 +63,7 @@
 - [ ] B: Bewertungskurve, Klick springt zur Stellung
 - [ ] B: Wendepunkte hervorheben, bester Zug als Pfeil
 - [ ] B: Analysestatus anzeigen und abfragen (Polling)
+- [x] B: Bewertungsbalken wie auf chess.com neben jedem Brett, in den Einstellungen abschaltbar – `b/eval-bar`. Zeigt echte Werte, sobald das Backend sie liefert (Partie-Analyse + Stellungsbewertung, siehe Issue #17)
 
 **AB – Sync**
 - [ ] AB: Erste Integration: echte Analyse im Frontend, Fixtures bei Bedarf nachziehen
