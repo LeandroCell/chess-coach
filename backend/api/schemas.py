@@ -249,3 +249,62 @@ class PositionEvaluation(ApiModel):
     win_percent: float = Field(description="White's win probability, 0-100")
     best_move: MoveRef | None = Field(description="null if the game is over")
     depth: int = Field(description="Search depth reached")
+
+
+# --- Puzzles ------------------------------------------------------------------------------
+
+PuzzleSource = Annotated[
+    Literal["lichess", "own-game"],
+    WithJsonSchema({"type": "string", "enum": ["lichess", "own-game"]}),
+]
+
+
+class Puzzle(ApiModel):
+    id: str
+    source: PuzzleSource
+    fen: str = Field(description="Position BEFORE the opponent's triggering move")
+    opponent_move: str = Field(
+        description="UCI move the frontend plays automatically before the player moves"
+    )
+    player_color: Color
+    rating: int
+    themes: list[str]
+    game_url: str | None
+
+
+class PuzzleAttemptRequest(ApiModel):
+    moves: list[str] = Field(
+        description="All player moves so far (UCI), not including opponent moves"
+    )
+
+
+class RatingUpdate(ApiModel):
+    before: float
+    after: float
+    deviation: float
+
+
+AttemptStatus = Annotated[
+    Literal["continue", "solved", "failed"],
+    WithJsonSchema(
+        {
+            "type": "string",
+            "enum": ["continue", "solved", "failed"],
+            "description": "continue: last move correct, play opponentReply next; solved; failed",
+        }
+    ),
+]
+
+
+class PuzzleAttemptResult(ApiModel):
+    status: AttemptStatus
+    opponent_reply: str | None
+    solution: list[str] | None
+    rating_update: RatingUpdate | None
+
+
+class PuzzleRating(ApiModel):
+    rating: float
+    deviation: float
+    volatility: float
+    attempts: int
