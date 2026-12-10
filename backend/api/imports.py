@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Request
 
+from analysis.auto import analyze_after_import
 from api.deps import SessionDep
 from api.schemas import Error, ImportJob, ImportRequest
 from db.models import ImportRun
@@ -50,6 +51,8 @@ def start_import(
         raise HTTPException(502, f"Chess.com request failed ({error.status_code})") from error
     # Runs after the response is sent; the client polls GET /api/imports/{id}.
     background.add_task(run_import, state.session_factory, state.client_factory, run.id, months)
+    # Then analyse the newest unanalysed games of this player (issue #38), one at a time.
+    background.add_task(analyze_after_import, state.session_factory, state.engine_factory, run.id)
     return to_import_job(run)
 
 
