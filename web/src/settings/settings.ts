@@ -89,6 +89,8 @@ export interface Settings {
   coachElo: number
   /** Colour you take against the coach. */
   coachColor: 'white' | 'black' | 'random'
+  /** Coach reads its comments and explanations aloud (browser speech, offline). */
+  speech: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -110,6 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoImportMinutes: 3,
   coachElo: 400,
   coachColor: 'white',
+  speech: true,
 }
 
 export const STORAGE_KEY = 'chess-coach.settings.v1'
@@ -143,6 +146,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   autoImportMinutes: oneOf(AUTO_IMPORT_MINUTES),
   coachElo: inRange(100, 3000),
   coachColor: oneOf(['white', 'black', 'random']),
+  speech: isBool,
 }
 
 /** Stored JSON -> settings; unknown or invalid fields are ignored. */

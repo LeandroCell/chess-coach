@@ -1,4 +1,8 @@
+import { useEffect, useMemo } from 'react'
 import type { Color, GameAnalysis, GameDetail } from '../api/schema.gen.ts'
+import { explainAnalysedMove } from '../explain/fromAnalysis.ts'
+import { SpeakButton } from '../explain/SpeakButton.tsx'
+import { speak, stopSpeaking } from '../explain/speech.ts'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import {
@@ -27,6 +31,21 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
   const { settings } = useSettings()
   const kind = mistakeAt(analysis, ply)
   const move = analysis.moves[ply - 1]
+  const notation = settings.notation
+  const explanation = useMemo(
+    () =>
+      explainAnalysedMove(analysis, ply, {
+        format: (san) => formatSan(san, notation),
+        own: myColor !== undefined && analysis.moves[ply - 1]?.color === myColor,
+      }),
+    [analysis, ply, notation, myColor],
+  )
+
+  // Read the explanation aloud when stepping onto a mistake.
+  useEffect(() => {
+    if (settings.speech && explanation) speak(explanation)
+  }, [settings.speech, explanation])
+  useEffect(() => stopSpeaking, [])
 
   const face = (color: Color) => {
     const counts = mistakeCounts(analysis, color)
@@ -68,6 +87,12 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
             {MISTAKE_INFO[kind].label}, besser war{' '}
             <strong>{formatSan(move.bestMove.san, settings.notation)}</strong>
           </span>
+        </p>
+      )}
+      {explanation && (
+        <p className="analysis-explain">
+          <span>{explanation}</span>
+          <SpeakButton text={explanation} />
         </p>
       )}
     </div>

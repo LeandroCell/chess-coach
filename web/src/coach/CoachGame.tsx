@@ -1,6 +1,7 @@
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Key } from '@lichess-org/chessground/types'
-import type { Square } from 'chess.js'
+import { Chess, type Square } from 'chess.js'
+import type { Eval } from '../api/schema.gen.ts'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MISTAKE_INFO, type Mistake } from '../analysis/classification.ts'
 import { EvalBar } from '../analysis/EvalBar.tsx'
@@ -28,6 +29,10 @@ import '../board/play.css'
 import '../games/opening.css'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
+import { engineLine } from '../explain/engineLine.ts'
+import { explainMistake } from '../explain/explain.ts'
+import { SpeakButton } from '../explain/SpeakButton.tsx'
+import { speak, stopSpeaking } from '../explain/speech.ts'
 import { classifyMove, coachSays, ELO_MAX, ELO_MIN, pickBotMove, strengthLabel } from './coach.ts'
 import './coach.css'
 
@@ -82,9 +87,16 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     [chess, myTurn, thinking, pendingPromotion],
   )
 
-  const say = useCallback((text: string, kind?: Message['kind']) => {
-    setMessages((list) => [...list, { id: ++countRef.current, text, kind }].slice(-30))
-  }, [])
+  const speechOn = settings.speech
+  /** Adds a chat message; read aloud (queued) unless `silent`. */
+  const say = useCallback(
+    (text: string, kind?: Message['kind'], silent = false) => {
+      setMessages((list) => [...list, { id: ++countRef.current, text, kind }].slice(-30))
+      if (speechOn && !silent) speak(text, { interrupt: false })
+    },
+    [speechOn],
+  )
+  useEffect(() => stopSpeaking, [])
 
   const fail = useCallback((e: unknown) => {
     setThinking(false)
@@ -116,7 +128,11 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
         if (!next) return setThinking(false)
         setMoves(next)
         setThinking(false)
-        say(coachSays.botMove(formatSan(next.at(-1)!.san, settings.notation), next.length))
+        say(
+          coachSays.botMove(formatSan(next.at(-1)!.san, settings.notation), next.length),
+          undefined,
+          true,
+        )
         announceEnd(next)
       } catch (e) {
         if (game === gameRef.current) fail(e)
@@ -126,6 +142,39 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [elo, say, fail, settings.notation],
   )
+
+  /** Why the engine move was better, from short engine lines (see explain.ts). */
+  async function explainCoachMove(
+    fenBefore: string,
+    playedSan: string,
+    bestSan: string,
+    evalPlayed: Eval,
+    mover: Side,
+  ): Promise<string | null> {
+    try {
+      const afterBest = new Chess(fenBefore)
+      afterBest.move(bestSan)
+      const afterPlayed = new Chess(fenBefore)
+      afterPlayed.move(playedSan)
+      const [playedLine, bestLine] = await Promise.all([
+        engineLine(afterPlayed.fen(), 3),
+        engineLine(afterBest.fen(), 3),
+      ])
+      return explainMistake({
+        fenBefore,
+        mover,
+        played: playedSan,
+        playedLine: playedLine.san,
+        best: bestSan,
+        bestLine: bestLine.san,
+        evalPlayed,
+        evalBest: bestLine.eval,
+        format: (s) => formatSan(s, settings.notation),
+      })
+    } catch {
+      return null
+    }
+  }
 
   function announceEnd(played: PlayedMove[]) {
     const s = gameStatus(replay(played))
@@ -176,7 +225,10 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
       } else {
         const kind = classifyMove(before.winPercent, after.winPercent, userColor)
         if (kind && bestBefore) {
-          say(coachSays.mistake(kind, san, formatSan(bestBefore.san, settings.notation)), kind)
+          const why = await explainCoachMove(fen, played.san, bestBefore.san, after.eval, userColor)
+          if (game !== gameRef.current) return
+          const verdict = coachSays.mistake(kind, san, formatSan(bestBefore.san, settings.notation))
+          say(why ? `${verdict} ${why}` : verdict, kind)
         } else if (n % 3 === 1) {
           say(coachSays.good(n))
         }
@@ -361,6 +413,17 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
                     ↶ Zurück
                   </button>
                   <button onClick={resign}>Aufgeben</button>
+                  <button
+                    className="speech-toggle"
+                    title={settings.speech ? 'Sprachausgabe aus' : 'Sprachausgabe an'}
+                    aria-pressed={settings.speech}
+                    onClick={() => {
+                      if (settings.speech) stopSpeaking()
+                      update({ speech: !settings.speech })
+                    }}
+                  >
+                    {settings.speech ? '🔊' : '🔇'}
+                  </button>
                 </>
               ) : (
                 <button className="hint-button" onClick={() => setUserColor(null)}>
@@ -482,6 +545,7 @@ function Chat({
               <span className="move-mark">{MISTAKE_INFO[m.kind].symbol} </span>
             )}
             {m.text}
+            <SpeakButton text={m.text} />
           </p>
         </div>
       ))}

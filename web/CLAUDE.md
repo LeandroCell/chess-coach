@@ -89,3 +89,9 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - Wiedergabe: `useAnalysis` startet beim Öffnen die Partie-Analyse (`POST /api/games/{id}/analysis`), fragt alle 1,5 s den Status ab und zeigt den Fortschritt (`AnalysisProgress.tsx`). Nur im api-Modus.
 - Reiter „Freies Brett“ (`src/coach/BoardTab.tsx`): „Gegen den Coach“ oder „Freies Spiel“. Der Coach (`CoachGame.tsx`) holt Bewertung und besten Zug über `evaluatePosition` (`src/analysis/evaluate.ts`, gemeinsamer Cache mit dem Balken), kommentiert jeden Zug (Schwellen 5/10/15 aus `docs/analysis-notes.md`) und gibt Tipps in zwei Stufen (Figur, dann Pfeil).
 - Stärke (Einstellung `coachElo`): Übergangslösung in `coach.ts`. Der beste Zug wird je nach Elo nur mit einer gewissen Wahrscheinlichkeit gespielt, sonst ein zufälliger legaler Zug. Ersetzen, sobald das Backend einen Bot-Endpunkt mit echter Stärke hat (Vorschlag an Leo).
+
+## Erklärungen und Sprachausgabe
+
+- `src/explain/explain.ts`: `explainMistake` erklärt in zwei, drei Sätzen, warum der Engine-Zug besser ist: Widerlegung des gespielten Zugs, was der beste Zug erreicht (Material, Matt, Schach, Rochade, Entwicklung) und beide Bewertungen. Nur aus Stockfish-Linien; chess.js spielt sie nur nach (Regeln, Material zählen). Ein Sprachmodell kann das später umformulieren (Phase 5).
+- Wiedergabe: `fromAnalysis.ts` nimmt die Linien aus der Partie-Analyse (`lines` eines Zugs = Stellung davor). Coach: `engineLine.ts` baut kurze Linien aus mehreren `POST /api/evaluate` (der Endpunkt liefert keine Hauptvariante).
+- `speech.ts`: Vorlesen über die Web Speech API des Browsers (offline, deutsche Stimme), Notation wird in Worte übersetzt (`toSpeech`). Einstellung `speech`, 🔊-Knopf an jeder Erklärung.
