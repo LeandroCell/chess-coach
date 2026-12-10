@@ -3,6 +3,7 @@
 Run locally from backend/: uv run uvicorn api.main:app --reload
 """
 
+import os
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -26,6 +27,16 @@ class Health(BaseModel):
     version: str
 
 
+def load_env_file(path: Path = BACKEND_DIR / ".env") -> None:
+    """Read KEY=VALUE lines from backend/.env; variables already set in the shell win."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and key and not key.startswith("#"):
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
 def migrate(db_url: str) -> None:
     """Bring the database to the latest schema, so a fresh checkout just works."""
     config = Config(BACKEND_DIR / "alembic.ini")
@@ -39,6 +50,7 @@ def create_app(
     client_factory: Callable[[], ChessComClient] = ChessComClient,
 ) -> FastAPI:
     """Tests pass their own database URL and a Chess.com client without network."""
+    load_env_file()
     db_url = db_url or database_url()
 
     @asynccontextmanager
