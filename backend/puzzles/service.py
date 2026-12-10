@@ -31,6 +31,8 @@ TIME_CLASS_ORDER = ("rapid", "blitz", "bullet", "daily")
 # nearest untried puzzles is chosen.
 WINDOW = 100
 SPREAD = 20
+# Themes with fewer puzzles than this are searched from the theme index, not by rating.
+RARE_THEME = 50_000
 
 
 class IllegalMove(ValueError):
@@ -95,18 +97,37 @@ def next_puzzle(
     rating = current_rating(session).rating
     target = rating + rng.uniform(-WINDOW, WINDOW)
     query = select(Puzzle).where(~exists().where(PuzzleAttempt.puzzle_id == Puzzle.id))
-    if source:
-        query = query.where(Puzzle.source == source)
     if theme:
+        # Bounded count via the (theme, puzzle_id) key: cheap even for common themes.
+        sample = select(PuzzleTheme.puzzle_id).where(PuzzleTheme.theme == theme).limit(RARE_THEME)
+        size = session.scalar(select(func.count()).select_from(sample.subquery()))
+        if size == 0:
+            return None
+        if size < RARE_THEME:
+            # Rare theme: walking the rating index could pass millions of other puzzles,
+            # so start from the theme's own puzzles instead.
+            if source:
+                # "source || ''" keeps SQLite from scanning the source index instead.
+                query = query.where((Puzzle.source + "") == source)
+            nearest = (
+                query.join(PuzzleTheme, PuzzleTheme.puzzle_id == Puzzle.id)
+                .where(PuzzleTheme.theme == theme)
+                .order_by(func.abs(Puzzle.rating - target))
+                .limit(SPREAD)
+            )
+            rows = session.scalars(nearest).all()
+            return rows[rng.randrange(len(rows))] if rows else None
         query = query.where(
             exists().where(PuzzleTheme.theme == theme, PuzzleTheme.puzzle_id == Puzzle.id)
         )
+    if source:
+        query = query.where(Puzzle.source == source)
     upward = query.where(Puzzle.rating >= target).order_by(Puzzle.rating, Puzzle.id)
     downward = query.where(Puzzle.rating < target).order_by(Puzzle.rating.desc(), Puzzle.id.desc())
     if rng.random() < 0.5:
         upward, downward = downward, upward
     for candidates in (upward, downward):
-        # Skip a few rows at random, so equal ratings do not always give the same puzzle.
+        # One of the nearest rows at random, so equal ratings do not always give one puzzle.
         rows = session.scalars(candidates.limit(SPREAD)).all()
         if rows:
             return rows[rng.randrange(len(rows))]

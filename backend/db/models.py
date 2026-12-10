@@ -242,6 +242,10 @@ class PuzzleTheme(Base):
     )
 
 
+# Picking by source (GET /api/puzzles/next?source=...) walks this index instead of all puzzles.
+Index("ix_puzzles_source_rating", Puzzle.source, Puzzle.rating)
+
+
 class PuzzleRatingState(Base):
     """The local player's puzzle rating (Glicko-2). One row; created at the first rated try."""
 
