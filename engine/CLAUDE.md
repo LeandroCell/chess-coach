@@ -4,7 +4,7 @@ Ergänzt die Root-`CLAUDE.md`. Eigenständiger Lernstrang; immer nur eine Person
 
 Branches: `e/<thema>`.
 
-**Besitzer:** noch offen (`docs/decisions.md`). Solange niemand eingetragen ist, hier nichts umsetzen, nur auf Nachfrage erklären oder planen. Aufgaben: Abschnitt „Engine-Strang“ in `docs/roadmap.md`.
+**Besitzer:** Leandro (Person A), Justin reviewt (`docs/decisions.md`). Aufgaben: Abschnitt „Engine-Strang“ in `docs/roadmap.md`.
 
 ## Grundregeln
 
@@ -15,14 +15,20 @@ Branches: `e/<thema>`.
 
 ## Befehle
 
-> Noch kein Code vorhanden. Befehle gelten, sobald `Cargo.toml` existiert. Aus `engine/` heraus ausführen.
+> Aus `engine/` heraus ausführen. Rust stable, Edition 2024, keine Abhängigkeiten. Die CI (`.github/workflows/engine.yml`) führt `fmt`, `clippy --all-targets` und `test` aus.
 
 ```bash
 cargo build --release
 cargo test                          # inkl. Perft-Tests
 cargo fmt --check                   # Format
-cargo clippy -- -D warnings         # Lint
+cargo clippy --all-targets -- -D warnings   # Lint (wie in der CI)
 ```
+
+## Aufbau
+
+- `src/lib.rs` – die Engine als Bibliothek (Name, Version; später Brett, Züge, Suche), damit Tests alles direkt aufrufen können
+- `src/main.rs` – das Programm, später nur die UCI-Schleife über stdin/stdout
+- `Cargo.toml` – Release-Profil auf Geschwindigkeit (`lto`, `codegen-units = 1`, `panic = "abort"`)
 
 ## Test-Strategie
 

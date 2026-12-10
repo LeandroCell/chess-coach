@@ -95,11 +95,11 @@ Zusätzlich erledigt (nicht geplant):
 
 ---
 
-## Engine-Strang (unabhängig, Besitzer offen)
+## Engine-Strang (unabhängig, Besitzer: Leandro)
 
 Kann parallel laufen, sobald ein Besitzer feststeht (`docs/decisions.md`). Empfohlen frühestens nach Phase 2. Nur eine Person arbeitet daran, die andere reviewt.
 
-- [ ] E: Cargo-Projekt in `engine/`, `rustfmt`, `clippy`, CI-Job
+- [x] E: Cargo-Projekt in `engine/`, `rustfmt`, `clippy`, CI-Job
 - [ ] E: Brettdarstellung und FEN-Parser
 - [ ] E: Legale Zuggenerierung, Perft-Tests grün
 - [ ] E: UCI-Grundgerüst (`uci`, `isready`, `position`, `go`, `stop`, `quit`)
