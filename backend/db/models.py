@@ -293,3 +293,19 @@ class PuzzleReview(Base):
     lapses: Mapped[int] = mapped_column(default=0)
     last_reviewed_at: Mapped[datetime | None]
     last_solved: Mapped[bool | None]
+
+
+class Explanation(Base):
+    """A language-model explanation of one move, checked against the engine lines
+    (explain/service.py). Stored per provider and model, so it is never paid for twice."""
+
+    __tablename__ = "explanations"
+
+    game_id: Mapped[str] = mapped_column(
+        ForeignKey("games.id", ondelete="CASCADE"), primary_key=True
+    )
+    ply: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(String(32), primary_key=True)
+    model: Mapped[str] = mapped_column(String(128), primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)

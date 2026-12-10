@@ -16,8 +16,9 @@ from pydantic import BaseModel, WithJsonSchema
 
 from analysis.engine import Engine, SharedEngine
 from analysis.jobs import default_engine
-from api import analysis, bot, daily, games, imports, profile, puzzles
+from api import analysis, bot, daily, explain, games, imports, profile, puzzles
 from db.session import database_url, make_engine, make_session_factory
+from explain.providers import Provider, configured_provider
 from importer.chesscom import ChessComClient
 
 API_VERSION = "0.1.0"
@@ -51,9 +52,10 @@ def create_app(
     db_url: str | None = None,
     client_factory: Callable[[], ChessComClient] = ChessComClient,
     engine_factory: Callable[[], Engine] = default_engine,
+    explain_provider_factory: Callable[[], Provider] = configured_provider,
 ) -> FastAPI:
-    """Tests pass their own database URL, a Chess.com client without network and a fake
-    engine."""
+    """Tests pass their own database URL, a Chess.com client without network, a fake
+    engine and a fake language model."""
     load_env_file()
     db_url = db_url or database_url()
 
@@ -64,6 +66,7 @@ def create_app(
         app.state.session_factory = make_session_factory(engine)
         app.state.client_factory = client_factory
         app.state.engine_factory = engine_factory
+        app.state.explain_provider_factory = explain_provider_factory
         app.state.quick_engine = SharedEngine(engine_factory)
         # Own process for the bot, so its strength options never touch the evaluations.
         app.state.bot_engine = SharedEngine(engine_factory)
@@ -91,6 +94,7 @@ def create_app(
     app.include_router(profile.router)
     app.include_router(bot.router)
     app.include_router(daily.router)
+    app.include_router(explain.router)
     return app
 
 

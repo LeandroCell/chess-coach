@@ -249,6 +249,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/{gameId}/moves/{ply}/explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explain a move in words (language model, checked against the engine lines) */
+        post: operations["explainMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -615,6 +632,23 @@ export interface components {
             /** @description Theme filter for /api/puzzles/next; null = none */
             theme: string | null;
         };
+        /**
+         * @description A move explained in words by a language model, from the Stockfish analysis only.
+         *
+         *     Every move named in the text was checked against the engine lines.
+         */
+        MoveExplanation: {
+            gameId: string;
+            ply: number;
+            /** @description German, two to four sentences */
+            text: string;
+            /** @enum {string} */
+            provider: "claude" | "ollama";
+            /** @description Model name as configured, e.g. claude-opus-5-5 */
+            model: string;
+            /** @description true if the stored explanation was returned */
+            cached: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -668,6 +702,7 @@ export type BotMoveRequest = components['schemas']['BotMoveRequest'];
 export type BotMove = components['schemas']['BotMove'];
 export type DailyPlan = components['schemas']['DailyPlan'];
 export type DailyTask = components['schemas']['DailyTask'];
+export type MoveExplanation = components['schemas']['MoveExplanation'];
 export type $defs = Record<string, never>;
 export interface operations {
     getHealth: {
@@ -1221,6 +1256,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyPlan"];
+                };
+            };
+        };
+    };
+    explainMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameId: string;
+                /** @description 1-based half-move index */
+                ply: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveExplanation"];
+                };
+            };
+            /** @description Game or move not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Analysis not finished; see /analysis/status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description No language model configured, model failed, or its answer named moves outside the engine lines */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

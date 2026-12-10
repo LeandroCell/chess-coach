@@ -103,3 +103,8 @@ def test_bot_move_of_contract_v2_1_is_implemented():
 
 def test_daily_plan_of_phase_5_is_implemented():
     assert set(GENERATED["paths"]["/api/daily"]) == set(CONTRACT["paths"]["/api/daily"])
+
+
+def test_explanation_of_phase_5_is_implemented():
+    path = "/api/games/{gameId}/moves/{ply}/explanation"
+    assert set(GENERATED["paths"][path]) == set(CONTRACT["paths"][path])

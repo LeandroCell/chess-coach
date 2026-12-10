@@ -472,3 +472,24 @@ class DailyPlan(ApiModel):
     date: dt.date = Field(description="Local calendar day of the backend")
     reviews_due: int = Field(description="Own-game puzzles due now (may exceed the review target)")
     tasks: list[DailyTask]
+
+
+# --- Explanations -------------------------------------------------------------------------
+
+ExplainProvider = Annotated[
+    Literal["claude", "ollama"],
+    WithJsonSchema({"type": "string", "enum": ["claude", "ollama"]}),
+]
+
+
+class MoveExplanation(ApiModel):
+    """A move explained in words by a language model, from the Stockfish analysis only.
+
+    Every move named in the text was checked against the engine lines."""
+
+    game_id: str
+    ply: int
+    text: str = Field(description="German, two to four sentences")
+    provider: ExplainProvider
+    model: str = Field(description="Model name as configured, e.g. claude-opus-5-5")
+    cached: bool = Field(description="true if the stored explanation was returned")

@@ -18,3 +18,10 @@ def session(tmp_path) -> Session:
 def no_auto_analysis(monkeypatch):
     """Imports in tests do not analyse games on their own; test_auto_analysis turns it on."""
     monkeypatch.setenv("CHESS_COACH_AUTO_ANALYZE", "0")
+
+
+@pytest.fixture(autouse=True)
+def no_language_model(monkeypatch):
+    """Tests never call a real language model, even if backend/.env configures one (an
+    empty value wins over .env, see api.main.load_env_file)."""
+    monkeypatch.setenv("CHESS_COACH_EXPLAIN_PROVIDER", "")
