@@ -11,7 +11,12 @@ describe('detectOpening', () => {
 
   it.each([
     ['e4 d5 exd5 Qxd5', 'Scandinavian Defense'],
-    ['e4 e5 Nf3 Nc6 Bc4 Bc5', 'Italian Game'],
+    ['e4 e5 Nf3 Nc6 Bc4', 'Italian Game'],
+    ['e4 e5 Nf3 Nc6 Bc4 Bc5', 'Italian Game: Giuoco Piano'],
+    ['e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5', 'Scotch Game: Classical Variation'],
+    ['e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6', 'Sicilian Defense: Najdorf Variation'],
+    ['e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7', 'Two Knights Defense: Fried Liver Attack'],
+    ['e4 e6 d4 d5 e5 c5', 'French Defense: Advance Variation'],
     ['e4 e5 Nf3 Nc6 Bc4 Nf6', 'Two Knights Defense'],
     ['e4 e5 Nf3 Nc6 d4 exd4 Nxd4', 'Scotch Game'],
     ['d4 d5 Bf4 Nf6 e3 e6', 'London System'],
@@ -27,7 +32,7 @@ describe('detectOpening', () => {
   })
 
   it('keeps the last known name when the game leaves theory', () => {
-    expect(detectOpening(san('e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O'))).toBe('Ruy Lopez')
+    expect(detectOpening(san('e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O'))).toBe('Ruy Lopez: Morphy Defense')
   })
 
   it('names every possible first move', () => {

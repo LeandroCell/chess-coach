@@ -92,3 +92,9 @@
 .pieces-contrast piece.black {
   filter: drop-shadow(0 0 0.05em rgb(255 255 255 / 85%)) drop-shadow(0 0 0.03em #fff);
 }
+
+/* Board lifted off the table a little. */
+.play-board {
+  border-radius: 4px;
+  box-shadow: 0 22px 44px -24px rgb(0 0 0 / 75%);
+}

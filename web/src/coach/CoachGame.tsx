@@ -1,0 +1,567 @@
+import type { DrawShape } from '@lichess-org/chessground/draw'
+import type { Key } from '@lichess-org/chessground/types'
+import { Chess, type Square } from 'chess.js'
+import type { Eval } from '../api/schema.gen.ts'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { MISTAKE_INFO, type Mistake } from '../analysis/classification.ts'
+import { EvalBar } from '../analysis/EvalBar.tsx'
+import type { EvalPoint } from '../analysis/evalBar.ts'
+import { evaluatePosition } from '../analysis/evaluate.ts'
+import { useEvaluation } from '../analysis/useEvaluation.ts'
+import { ChessBoard } from '../board/ChessBoard.tsx'
+import {
+  gameStatus,
+  legalDests,
+  materialInfo,
+  needsPromotion,
+  playMove,
+  replay,
+  toSide,
+  type PlayedMove,
+  type PromotionPiece,
+  type Side,
+} from '../board/game.ts'
+import { MoveList } from '../board/MoveList.tsx'
+import { detectOpening } from '../board/openings.ts'
+import { PlayerBar } from '../board/PlayerBar.tsx'
+import { WinCelebration } from '../board/WinCelebration.tsx'
+import '../board/play.css'
+import '../games/opening.css'
+import { formatSan } from '../settings/settings.ts'
+import { useSettings } from '../settings/useSettings.ts'
+import { engineLine } from '../explain/engineLine.ts'
+import { explainMistake } from '../explain/explain.ts'
+import { SpeakButton } from '../explain/SpeakButton.tsx'
+import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
+import { VoiceStatus } from '../explain/VoiceStatus.tsx'
+import { classifyMove, coachSays, ELO_MAX, ELO_MIN, pickBotMove, strengthLabel } from './coach.ts'
+import './coach.css'
+
+interface Message {
+  id: number
+  text: string
+  /** Colour of a move verdict, if the message is one. */
+  kind?: Mistake | 'best'
+}
+
+type Hint = { stage: 0 } | { stage: 1 | 2; from: Square; to: Square; san: string }
+
+const other = (side: Side): Side => (side === 'white' ? 'black' : 'white')
+
+/** Thinking time so the coach does not answer instantly. */
+const BOT_DELAY_MS = 450
+
+/**
+ * Play against the coach: Stockfish via the backend picks its moves (weakened by the
+ * chosen Elo), comments on yours and gives hints on request.
+ */
+export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
+  const { settings, update } = useSettings()
+  const [userColor, setUserColor] = useState<Side | null>(null)
+  const [elo, setElo] = useState(settings.coachElo)
+  const [moves, setMoves] = useState<PlayedMove[]>([])
+  const [messages, setMessages] = useState<Message[]>([])
+  const [thinking, setThinking] = useState(false)
+  const [hint, setHint] = useState<Hint>({ stage: 0 })
+  const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(
+    null,
+  )
+  const [error, setError] = useState<string | null>(null)
+  /** Bumped on every new game, so answers for an old game are dropped. */
+  const gameRef = useRef(0)
+  const countRef = useRef(0)
+
+  const chess = useMemo(() => replay(moves), [moves])
+  const fen = chess.fen()
+  const status = gameStatus(chess)
+  const turn = toSide(chess.turn())
+  const material = materialInfo(chess)
+  const opening = useMemo(() => detectOpening(moves), [moves])
+  const last = moves.at(-1)
+  const lastMove = useMemo<[Square, Square] | undefined>(
+    () => (last ? [last.from, last.to] : undefined),
+    [last],
+  )
+  const myTurn = userColor !== null && turn === userColor && status.kind === 'playing'
+  const dests = useMemo(
+    () => (myTurn && !thinking && !pendingPromotion ? legalDests(chess) : new Map()),
+    [chess, myTurn, thinking, pendingPromotion],
+  )
+
+  const speechOn = settings.speech
+  /** Adds a chat message; read aloud (queued) unless `silent`. */
+  const say = useCallback(
+    (text: string, kind?: Message['kind'], silent = false) => {
+      setMessages((list) => [...list, { id: ++countRef.current, text, kind }].slice(-30))
+      if (speechOn && !silent) speak(text, { interrupt: false })
+    },
+    [speechOn],
+  )
+  useEffect(() => stopSpeaking, [])
+
+  const fail = useCallback((e: unknown) => {
+    setThinking(false)
+    setError((e as Error).message)
+  }, [])
+
+  /** Coach's reply in the position after `played`; `best` = engine's move there, if known. */
+  const botMove = useCallback(
+    async (played: PlayedMove[], best?: string | null) => {
+      const game = gameRef.current
+      setThinking(true)
+      try {
+        const position = replay(played)
+        const engineBest =
+          best === undefined
+            ? ((await evaluatePosition(position.fen())).bestMove?.uci ?? null)
+            : best
+        const legal = position.moves({ verbose: true }).map((m) => m.lan)
+        if (legal.length === 0) return setThinking(false)
+        const uci = pickBotMove(legal, engineBest, elo)
+        await new Promise((r) => setTimeout(r, BOT_DELAY_MS))
+        if (game !== gameRef.current) return
+        const next = playMove(
+          played,
+          uci.slice(0, 2) as Square,
+          uci.slice(2, 4) as Square,
+          (uci[4] as PromotionPiece | undefined) ?? undefined,
+        )
+        if (!next) return setThinking(false)
+        setMoves(next)
+        setThinking(false)
+        say(coachSays.botMove(formatSan(next.at(-1)!.san, settings.notation)), undefined, true)
+        announceEnd(next)
+      } catch (e) {
+        if (game === gameRef.current) fail(e)
+      }
+    },
+    // announceEnd only reads its argument and stable callbacks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [elo, say, fail, settings.notation],
+  )
+
+  /** Why the engine move was better, from short engine lines (see explain.ts). */
+  async function explainCoachMove(
+    fenBefore: string,
+    playedSan: string,
+    bestSan: string,
+    evalPlayed: Eval,
+    mover: Side,
+  ): Promise<string | null> {
+    try {
+      const afterBest = new Chess(fenBefore)
+      afterBest.move(bestSan)
+      const afterPlayed = new Chess(fenBefore)
+      afterPlayed.move(playedSan)
+      const [playedLine, bestLine] = await Promise.all([
+        engineLine(afterPlayed.fen(), 3),
+        engineLine(afterBest.fen(), 3),
+      ])
+      return explainMistake({
+        fenBefore,
+        mover,
+        played: playedSan,
+        playedLine: playedLine.san,
+        best: bestSan,
+        bestLine: bestLine.san,
+        evalPlayed,
+        evalBest: bestLine.eval,
+        format: (s) => formatSan(s, settings.notation),
+      })
+    } catch {
+      return null
+    }
+  }
+
+  function announceEnd(played: PlayedMove[]) {
+    const s = gameStatus(replay(played))
+    if (s.kind === 'checkmate') say(s.winner === userColor ? coachSays.win() : coachSays.loss())
+    else if (s.kind === 'draw') say(coachSays.draw())
+  }
+
+  function start() {
+    const color: Side =
+      settings.coachColor === 'random'
+        ? Math.random() < 0.5
+          ? 'white'
+          : 'black'
+        : settings.coachColor
+    gameRef.current++
+    update({ coachElo: elo })
+    if (settings.speech) prepareVoice()
+    setUserColor(color)
+    setMoves([])
+    setHint({ stage: 0 })
+    setError(null)
+    setMessages([{ id: ++countRef.current, text: coachSays.greet(elo, color) }])
+    if (color === 'black') void botMove([])
+  }
+
+  async function commit(from: Square, to: Square, promotion?: PromotionPiece) {
+    const next = playMove(moves, from, to, promotion)
+    if (!next || !userColor) return
+    const game = gameRef.current
+    setMoves(next)
+    setHint({ stage: 0 })
+    setError(null)
+    const s = gameStatus(replay(next))
+    if (s.kind !== 'playing') return announceEnd(next)
+
+    setThinking(true)
+    try {
+      const [before, after] = await Promise.all([
+        evaluatePosition(fen),
+        evaluatePosition(replay(next).fen()),
+      ])
+      if (game !== gameRef.current) return
+      const played = next.at(-1)!
+      const san = formatSan(played.san, settings.notation)
+      const bestBefore = before.bestMove
+      const n = next.length
+      if (bestBefore && bestBefore.uci === `${from}${to}${played.promotion ?? ''}`) {
+        say(coachSays.best(san), 'best')
+      } else {
+        const kind = classifyMove(before.winPercent, after.winPercent, userColor)
+        if (kind && bestBefore) {
+          const why = await explainCoachMove(fen, played.san, bestBefore.san, after.eval, userColor)
+          if (game !== gameRef.current) return
+          const verdict = coachSays.mistake(kind, san, formatSan(bestBefore.san, settings.notation))
+          say(why ? `${verdict} ${why}` : verdict, kind)
+        } else if (n % 3 === 1) {
+          say(coachSays.good())
+        }
+      }
+      await botMove(next, after.bestMove?.uci ?? null)
+    } catch (e) {
+      if (game === gameRef.current) fail(e)
+    }
+  }
+
+  function handleMove(from: Square, to: Square) {
+    if (needsPromotion(chess, from, to)) setPendingPromotion({ from, to })
+    else void commit(from, to)
+  }
+
+  async function askHint() {
+    if (!myTurn) return
+    if (hint.stage === 1) {
+      setHint({ ...hint, stage: 2 })
+      say(coachSays.hintMove(formatSan(hint.san, settings.notation)))
+      return
+    }
+    try {
+      const best = (await evaluatePosition(fen)).bestMove
+      if (!best) return
+      const from = best.uci.slice(0, 2) as Square
+      setHint({ stage: 1, from, to: best.uci.slice(2, 4) as Square, san: best.san })
+      say(coachSays.hintPiece(chess.get(from)?.type ?? '', from))
+    } catch (e) {
+      fail(e)
+    }
+  }
+
+  function takeBack() {
+    // Back to the user's last turn: their move and the coach's answer.
+    const keep = turn === userColor ? moves.length - 2 : moves.length - 1
+    gameRef.current++
+    setThinking(false)
+    setMoves(moves.slice(0, Math.max(0, keep)))
+    setHint({ stage: 0 })
+    say(coachSays.takeBack())
+  }
+
+  function resign() {
+    gameRef.current++
+    setThinking(false)
+    say(coachSays.resign())
+    setUserColor(null)
+  }
+
+  const shapes = useMemo<DrawShape[]>(() => {
+    if (hint.stage === 0) return []
+    if (hint.stage === 1) return [{ orig: hint.from as Key, brush: 'green' }]
+    return [{ orig: hint.from as Key, dest: hint.to as Key, brush: 'green' }]
+  }, [hint])
+
+  const live = useEvaluation(settings.showEvalBar && userColor ? fen : null)
+  const evalPoint: EvalPoint | null =
+    status.kind === 'checkmate'
+      ? { eval: { mate: 0 }, winPercent: status.winner === 'white' ? 100 : 0 }
+      : live.point
+
+  const [celebratedFen, setCelebratedFen] = useState<string | null>(null)
+  const endCelebration = useCallback(() => setCelebratedFen(fen), [fen])
+  const celebrate =
+    settings.winCelebration &&
+    status.kind === 'checkmate' &&
+    status.winner === userColor &&
+    celebratedFen !== fen
+
+  const orientation: Side = userColor ?? (settings.coachColor === 'black' ? 'black' : 'white')
+  const bar = (side: Side) => (
+    <PlayerBar
+      name={
+        side === userColor
+          ? 'Du'
+          : userColor
+            ? `Coach (${elo})`
+            : side === 'white'
+              ? 'Weiß'
+              : 'Schwarz'
+      }
+      side={side}
+      captured={material.captured[side]}
+      lead={material.lead[side]}
+      active={status.kind === 'playing' && turn === side && userColor !== null}
+    />
+  )
+
+  return (
+    <section className="play">
+      <div className={`play-board-column${settings.showEvalBar ? ' with-eval' : ''}`}>
+        {bar(other(orientation))}
+        <div className="board-row">
+          {settings.showEvalBar && (
+            <EvalBar
+              point={evalPoint}
+              turn={turn}
+              orientation={orientation}
+              emptyHint={live.error ?? 'Bewertung lädt …'}
+            />
+          )}
+          <div className="play-board">
+            <ChessBoard
+              key={pendingPromotion ? 'promoting' : 'normal'}
+              fen={fen}
+              orientation={orientation}
+              turnColor={turn}
+              dests={dests}
+              lastMove={lastMove}
+              inCheck={chess.inCheck()}
+              onMove={handleMove}
+              shapes={shapes}
+            />
+            {celebrate && (
+              <WinCelebration
+                title="Schachmatt!"
+                subtitle="Du schlägst den Coach"
+                onDone={endCelebration}
+              />
+            )}
+          </div>
+        </div>
+        {bar(orientation)}
+      </div>
+
+      <aside className="play-panel">
+        <header className="panel-header">{modeSwitch}</header>
+
+        {userColor === null ? (
+          <CoachSetup elo={elo} onElo={setElo} onStart={start} />
+        ) : (
+          <>
+            {opening && (
+              <p className="panel-opening">
+                <span className="opening-label">
+                  <span className="opening-family">{opening.split(': ')[0]}</span>
+                  {opening.includes(': ') && (
+                    <span className="opening-variation">{opening.split(': ')[1]}</span>
+                  )}
+                </span>
+              </p>
+            )}
+
+            <Chat messages={messages} thinking={thinking} error={error} />
+
+            {pendingPromotion && (
+              <div className="promotion">
+                <span>Umwandeln in:</span>
+                {(['q', 'r', 'b', 'n'] as const).map((piece) => (
+                  <button
+                    key={piece}
+                    onClick={() => {
+                      setPendingPromotion(null)
+                      void commit(pendingPromotion.from, pendingPromotion.to, piece)
+                    }}
+                  >
+                    {{ q: '♕ Dame', r: '♖ Turm', b: '♗ Läufer', n: '♘ Springer' }[piece]}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="panel-moves coach-moves">
+              <MoveList moves={moves} ply={moves.length} onSelect={() => {}} />
+            </div>
+
+            <div className="panel-actions coach-actions">
+              {status.kind === 'playing' ? (
+                <>
+                  <button
+                    className="hint-button"
+                    onClick={() => void askHint()}
+                    disabled={!myTurn || thinking}
+                  >
+                    💡 {hint.stage === 1 ? 'Zeigen' : 'Tipp'}
+                  </button>
+                  <button
+                    onClick={takeBack}
+                    disabled={moves.length < (userColor === 'white' ? 1 : 2)}
+                  >
+                    ↶ Zurück
+                  </button>
+                  <button onClick={resign}>Aufgeben</button>
+                  <button
+                    className="speech-toggle"
+                    title={settings.speech ? 'Sprachausgabe aus' : 'Sprachausgabe an'}
+                    aria-pressed={settings.speech}
+                    onClick={() => {
+                      if (settings.speech) stopSpeaking()
+                      update({ speech: !settings.speech })
+                    }}
+                  >
+                    {settings.speech ? '🔊' : '🔇'}
+                  </button>
+                </>
+              ) : (
+                <button className="hint-button" onClick={() => setUserColor(null)}>
+                  Neue Partie
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </aside>
+    </section>
+  )
+}
+
+const ELO_STEPS = [400, 800, 1200, 1600, 2000, 2400]
+
+function CoachSetup({
+  elo,
+  onElo,
+  onStart,
+}: {
+  elo: number
+  onElo: (elo: number) => void
+  onStart: () => void
+}) {
+  const { settings, update } = useSettings()
+  return (
+    <div className="coach-setup">
+      <div className="coach-intro">
+        <span className="coach-avatar" aria-hidden>
+          ♞
+        </span>
+        <p className="coach-bubble">
+          Spiel gegen mich! Ich kommentiere deine Züge und gebe dir Tipps, wenn du nicht
+          weiterweißt.
+        </p>
+      </div>
+
+      <label className="coach-field">
+        <span className="coach-field-head">
+          <span>Stärke</span>
+          <strong>
+            {elo} <span className="coach-level">{strengthLabel(elo)}</span>
+          </strong>
+        </span>
+        <input
+          type="range"
+          min={ELO_MIN}
+          max={ELO_MAX}
+          step={50}
+          value={elo}
+          onChange={(e) => onElo(Number(e.target.value))}
+        />
+      </label>
+      <div className="coach-presets">
+        {ELO_STEPS.map((step) => (
+          <button
+            key={step}
+            className={step === elo ? 'active' : undefined}
+            onClick={() => onElo(step)}
+          >
+            {step}
+          </button>
+        ))}
+      </div>
+
+      <div className="coach-field">
+        <span className="coach-field-head">Du spielst</span>
+        <div className="segmented">
+          {(
+            [
+              ['white', 'Weiß'],
+              ['random', 'Zufall'],
+              ['black', 'Schwarz'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              className={settings.coachColor === id ? 'active' : undefined}
+              aria-pressed={settings.coachColor === id}
+              onClick={() => update({ coachColor: id })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button className="coach-start" onClick={onStart}>
+        Partie starten
+      </button>
+    </div>
+  )
+}
+
+function Chat({
+  messages,
+  thinking,
+  error,
+}: {
+  messages: Message[]
+  thinking: boolean
+  error: string | null
+}) {
+  const endRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [messages.length, thinking])
+
+  return (
+    <div className="coach-chat" aria-live="polite">
+      {messages.map((m) => (
+        <div key={m.id} className="coach-line">
+          <span className="coach-avatar" aria-hidden>
+            ♞
+          </span>
+          <p className={`coach-bubble${m.kind ? ` bubble-${m.kind} move-${m.kind}` : ''}`}>
+            {m.kind && m.kind !== 'best' && (
+              <span className="move-mark">{MISTAKE_INFO[m.kind].symbol} </span>
+            )}
+            {m.text}
+            <SpeakButton text={m.text} />
+          </p>
+        </div>
+      ))}
+      {thinking && (
+        <div className="coach-line">
+          <span className="coach-avatar" aria-hidden>
+            ♞
+          </span>
+          <p className="coach-bubble coach-typing" aria-label="Coach denkt nach">
+            <span />
+            <span />
+            <span />
+          </p>
+        </div>
+      )}
+      <VoiceStatus />
+      {error && <p className="coach-error">{error}</p>}
+      <div ref={endRef} />
+    </div>
+  )
+}

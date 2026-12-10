@@ -94,3 +94,48 @@ export function openingName(name: string | null | undefined): string {
   )
   return known ? known[0] : fallback(name) || name
 }
+
+/** Words that only name the generic family a variation hangs off ("Queens Pawn Opening ..."). */
+const GENERIC_WORDS = new Set(['kings', 'queens', 'pawn', 'opening', 'game'])
+
+export interface OpeningDetail {
+  /** Short family name, as in `openingName`. */
+  family: string
+  /** Named variation, e.g. "Modern Variation"; null if the name has none. */
+  variation: string | null
+  /** Moves that end the name, e.g. "3.Nf3 Nxd5"; null if none. */
+  moves: string | null
+}
+
+/**
+ * Splits a Chess.com opening name into family, variation and the moves it ends with:
+ * "Scandinavian Defense Modern Variation 3.Nf3 Nxd5" ->
+ * { family: "Scandinavian Defense", variation: "Modern Variation", moves: "3.Nf3 Nxd5" }.
+ * Words already in the family name are dropped from the variation.
+ */
+export function openingDetail(name: string | null | undefined): OpeningDetail {
+  const family = openingName(name)
+  if (!name?.trim()) return { family, variation: null, moves: null }
+
+  const known = KNOWN_OPENINGS.find(([label]) => label === family)
+  const familyWords = new Set(
+    [family, ...(known?.slice(1) ?? [])].flatMap((text) => normalize(text).split(' ')),
+  )
+  const words = name.replace(/:/g, ' ').split(/\s+/).filter(Boolean)
+  const firstMove = words.findIndex((w) => /\d/.test(w))
+  const named = firstMove >= 0 ? words.slice(0, firstMove) : words
+  const moves = firstMove >= 0 ? words.slice(firstMove) : []
+
+  const variation = named
+    .filter((w) => {
+      const n = normalize(w).replace(/ /g, '')
+      return !familyWords.has(n) && !GENERIC_WORDS.has(n)
+    })
+    .join(' ')
+
+  return {
+    family,
+    variation: variation || null,
+    moves: moves.length ? moves.join(' ').replace(/\.\.\./g, '…') : null,
+  }
+}
