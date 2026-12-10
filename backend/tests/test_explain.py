@@ -176,3 +176,101 @@ def test_claude_refusal_and_errors_become_unavailable():
     )
     with pytest.raises(ProviderUnavailable, match="credentials"):
         unauthorized.complete("s", "p")
+
+
+def test_ollama_asks_to_unload_the_model_soon():
+    seen = {}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen["body"] = json.loads(request.content)
+        return httpx2.Response(200, json={"message": {"content": "Text"}})
+
+    provider = OllamaProvider(
+        model="m", http=httpx2.Client(transport=httpx2.MockTransport(handler))
+    )
+    provider.complete("system", "prompt")
+    assert seen["body"]["keep_alive"] == "1m"
+
+
+def test_ollama_is_started_when_not_running():
+    calls = {"posts": 0, "started": []}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        calls["posts"] += 1
+        if not calls["started"]:
+            raise httpx2.ConnectError("connection refused", request=request)
+        return httpx2.Response(200, json={"message": {"content": "Text"}})
+
+    def starter(url: str) -> bool:
+        calls["started"].append(url)
+        return True
+
+    provider = OllamaProvider(
+        model="m",
+        http=httpx2.Client(transport=httpx2.MockTransport(handler)),
+        starter=starter,
+    )
+    assert provider.complete("system", "prompt") == "Text"
+    assert calls == {"posts": 2, "started": ["http://localhost:11434"]}
+
+
+def test_ollama_unavailable_when_it_cannot_be_started():
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("connection refused", request=request)
+
+    for starter in (None, lambda url: False):
+        provider = OllamaProvider(
+            model="m",
+            http=httpx2.Client(transport=httpx2.MockTransport(handler)),
+            starter=starter,
+        )
+        with pytest.raises(ProviderUnavailable):
+            provider.complete("system", "prompt")
+
+
+def test_start_ollama_runs_serve_hidden_and_waits(monkeypatch):
+    from explain import providers
+
+    started = []
+    answers = iter([False, False, True])  # not running, still starting, up
+    monkeypatch.setenv("CHESS_COACH_OLLAMA_PATH", "C:/Ollama/ollama.exe")
+    monkeypatch.setattr(providers, "ollama_running", lambda url: next(answers))
+    monkeypatch.setattr(providers.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(
+        providers.subprocess, "Popen", lambda args, **kwargs: started.append((args, kwargs))
+    )
+
+    assert providers.start_ollama("http://localhost:11434") is True
+    assert [args for args, _ in started] == [["C:/Ollama/ollama.exe", "serve"]]
+    assert started[0][1]["stdout"] is providers.subprocess.DEVNULL
+
+
+def test_start_ollama_only_for_a_local_server(monkeypatch):
+    from explain import providers
+
+    monkeypatch.setenv("CHESS_COACH_OLLAMA_PATH", "C:/Ollama/ollama.exe")
+    monkeypatch.setattr(
+        providers.subprocess, "Popen", lambda *a, **k: pytest.fail("must not start")
+    )
+    assert providers.start_ollama("http://gpu-box:11434") is False
+
+
+def test_start_ollama_without_the_program(monkeypatch):
+    from explain import providers
+
+    monkeypatch.delenv("CHESS_COACH_OLLAMA_PATH", raising=False)
+    monkeypatch.setattr(providers, "find_ollama", lambda: None)
+    assert providers.start_ollama("http://localhost:11434") is False
+
+
+def test_ollama_autostart_and_keep_alive_from_the_environment(monkeypatch):
+    from explain import providers
+
+    monkeypatch.setenv("CHESS_COACH_EXPLAIN_PROVIDER", "ollama")
+    monkeypatch.setenv("CHESS_COACH_OLLAMA_MODEL", "m")
+    assert configured_provider().starter is providers.start_ollama
+    monkeypatch.setenv("CHESS_COACH_OLLAMA_AUTOSTART", "0")
+    monkeypatch.setenv("CHESS_COACH_OLLAMA_KEEP_ALIVE", "0")
+    provider = configured_provider()
+    assert provider.starter is None
+    assert provider.keep_alive == "0"
