@@ -10,6 +10,7 @@ from analysis.cache import evaluate_cached
 from analysis.engine import EngineUnavailable, quick_settings
 from analysis.jobs import request_analysis, run_analysis
 from analysis.scoring import win_percent
+from analysis.tags import add_tags
 from api.deps import SessionDep
 from api.schemas import (
     AnalysisStatus,
@@ -82,7 +83,13 @@ def get_analysis(game_id: GameId, session: SessionDep) -> GameAnalysis:
     game = get_game_or_404(session, game_id)
     if game.analysis is None or game.analysis.status != "done":
         raise HTTPException(409, "Analysis not finished; see /status")
-    return GameAnalysis(game_id=game.id, **game.analysis.result)
+    result = game.analysis.result
+    if "phases" not in result:
+        # Stored before contract v2: add the tags once, no engine needed.
+        result = add_tags(result, game.time_control)
+        game.analysis.result = result
+        session.commit()
+    return GameAnalysis(game_id=game.id, **result)
 
 
 @router.get(

@@ -185,6 +185,36 @@ class MoveRef(ApiModel):
     san: str
 
 
+class GamePhase(StrEnum):
+    """Game phase as Lichess divides a game (scalachess Divider)"""
+
+    OPENING = "opening"
+    MIDDLEGAME = "middlegame"
+    ENDGAME = "endgame"
+
+
+# Lichess puzzle theme names; a plain string, so new motifs need no contract change.
+Motif = Annotated[str, Field(description="Tactical motif, named like the Lichess puzzle themes")]
+
+
+class GamePhases(ApiModel):
+    middlegame_start: int | None = Field(description="Ply of the first middlegame move")
+    endgame_start: int | None = Field(description="Ply of the first endgame move")
+
+
+class TimeTroubleStats(ApiModel):
+    moves: int
+    errors: int
+    moves_otherwise: int
+    errors_otherwise: int
+
+
+class TimeTrouble(ApiModel):
+    threshold_seconds: float
+    white: TimeTroubleStats
+    black: TimeTroubleStats
+
+
 class AnalyzedMove(GameMove):
     eval: Eval
     win_percent: float = Field(description="White's win probability after the move, 0-100")
@@ -192,6 +222,9 @@ class AnalyzedMove(GameMove):
     classification: Classification
     best_move: MoveRef
     lines: list[EngineLine] = Field(description="MultiPV lines for the position BEFORE this move")
+    phase: GamePhase
+    in_time_trouble: bool
+    missed_motifs: list[Motif]
 
 
 class CriticalMoment(ApiModel):
@@ -202,6 +235,7 @@ class CriticalMoment(ApiModel):
     win_percent_after: float
     played_san: str
     best_move_san: str
+    missed_motifs: list[Motif]
 
 
 class Accuracy(ApiModel):
@@ -223,6 +257,8 @@ class GameAnalysis(ApiModel):
     accuracy: Accuracy
     moves: list[AnalyzedMove]
     critical_moments: list[CriticalMoment] = Field(description="3-5 turning points, ordered by ply")
+    phases: GamePhases
+    time_trouble: TimeTrouble | None
 
 
 class EvaluateRequest(ApiModel):
@@ -308,3 +344,64 @@ class PuzzleRating(ApiModel):
     deviation: float
     volatility: float
     attempts: int
+
+
+TimeClass = Literal["bullet", "blitz", "rapid", "daily"]
+
+
+class PhaseStats(ApiModel):
+    moves: int
+    inaccuracies: int
+    mistakes: int
+    blunders: int
+    average_win_percent_loss: float | None
+
+
+class ProfilePhases(ApiModel):
+    opening: PhaseStats
+    middlegame: PhaseStats
+    endgame: PhaseStats
+
+
+class AccuracyPoint(ApiModel):
+    game_id: str
+    played_at: datetime
+    time_class: TimeClass
+    color: Color
+    accuracy: float
+
+
+class MotifCount(ApiModel):
+    motif: Motif
+    missed: int
+
+
+class OpeningStats(ApiModel):
+    opening: Opening
+    color: Color
+    games: int
+    wins: int
+    draws: int
+    losses: int
+    average_accuracy: float | None
+
+
+class ProfileTimeTrouble(ApiModel):
+    moves: int
+    errors: int
+    moves_otherwise: int
+    errors_otherwise: int
+    games_lost_on_time: int
+
+
+class PlayerProfile(ApiModel):
+    username: str
+    time_class: TimeClass | None
+    games_total: int
+    games_analyzed: int
+    average_accuracy: float | None
+    accuracy_history: list[AccuracyPoint] = Field(description="One point per analyzed game")
+    phases: ProfilePhases
+    motifs: list[MotifCount] = Field(description="Most often missed first")
+    openings: list[OpeningStats] = Field(description="Most played first")
+    time_trouble: ProfileTimeTrouble

@@ -76,8 +76,8 @@ Zusätzlich erledigt (nicht geplant):
 
 ## Phase 4 – Profil und Bots (grob, Vertrag v2)
 
-- [ ] A: Motiv-Tags, Spielphase, Zeitnot-Auswertung
-- [ ] A: Spielerprofil aggregieren und per API liefern
+- [x] A: Motiv-Tags, Spielphase, Zeitnot-Auswertung
+- [x] A: Spielerprofil aggregieren und per API liefern
 - [ ] B: Bot-Spiel: Stockfish mit Stärkeregler, Maia-Stufen
 - [ ] AB: Vertrag v2
 
