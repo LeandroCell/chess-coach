@@ -13,6 +13,7 @@
 | ORM | SQLAlchemy 2.0 (typisierte Modelle mit `Mapped[]`). DB-Modelle bleiben getrennt von den Pydantic-Schemas der API, damit die API-Form allein dem Vertrag folgt. Gegen SQLModel, weil es DB- und API-Form koppelt. | 2026-12-09 |
 | Migrationen | Alembic von Anfang an, damit importierte Partien und spätere Analysen Schemaänderungen überleben | 2026-12-09 |
 | Puzzle-Rating | Glicko-2, ein Rating pro lokaler Installation. Startwert aus dem Chess.com-Rating des zuletzt importierten Accounts (letzte Partie in Rapid, sonst Blitz, Bullet, Daily; ohne Import 1500). Startabweichung 250, Volatilität 0.06, τ = 0.5, Abweichung nie unter 50. Jede Aufgabe zählt nur beim ersten Lösen oder Scheitern | 2026-12-10 |
+| Web-Vorschau auf Vercel | Ausnahme von „nur lokal“: Nur `web/` läuft auf Vercel, nur im Fixture-Modus (`VITE_API_MODE=fixtures`, Beispieldaten aus `contracts/fixtures/`). Kein Backend, keine echten Partien, keine `.env`-Werte in der Cloud. Nicht öffentlich: Vercel Deployment Protection (Vercel Authentication, Umfang „All Deployments“), weil chessground und Stockfish GPL sind und eine öffentliche URL eine Veröffentlichung wäre. Projekt im Vercel-Account von Leandro (Issue #41) | 2026-12-10 |
 
 ## Offen
 
