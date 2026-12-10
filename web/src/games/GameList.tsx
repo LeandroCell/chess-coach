@@ -9,6 +9,7 @@ import {
   timeControlLabel,
   type Outcome,
 } from './gameList.ts'
+import './games.css'
 
 const PAGE_SIZE = 50
 
@@ -64,18 +65,32 @@ export function GameList() {
   const views = games.map((game) => ({ game, side: perspective(game, me) }))
   const count = (outcome: Outcome) => views.filter((v) => v.side?.outcome === outcome).length
 
+  const wins = count('win')
+  const losses = count('loss')
+  const draws = count('draw')
+  const decided = wins + losses + draws
+
   return (
     <section className="games">
       <div className="games-summary">
-        <span>
-          <strong>{total}</strong> {total === 1 ? 'Partie' : 'Partien'}
-        </span>
-        {me && (
-          <>
-            <span className="outcome-win">{count('win')} Siege</span>
-            <span className="outcome-loss">{count('loss')} Niederlagen</span>
-            <span className="outcome-draw">{count('draw')} Remis</span>
-          </>
+        <div className="games-summary-text">
+          <span>
+            <strong>{total}</strong> {total === 1 ? 'Partie' : 'Partien'}
+          </span>
+          {me && decided > 0 && (
+            <span className="muted">
+              <span className="text-win">{wins} Siege</span> ·{' '}
+              <span className="text-loss">{losses} Niederlagen</span> · {draws} Remis ·{' '}
+              {Math.round((wins / decided) * 100)} % gewonnen
+            </span>
+          )}
+        </div>
+        {me && decided > 0 && (
+          <div className="score-bar" aria-hidden>
+            <span className="score-win" style={{ flexGrow: wins }} />
+            <span className="score-draw" style={{ flexGrow: draws }} />
+            <span className="score-loss" style={{ flexGrow: losses }} />
+          </div>
         )}
       </div>
 
@@ -88,62 +103,48 @@ export function GameList() {
       )}
 
       {games.length > 0 && (
-        <div className="games-scroll">
-          <table className="games-table">
-            <thead>
-              <tr>
-                <th>Ergebnis</th>
-                <th>Gegner</th>
-                <th>Modus</th>
-                <th>Eröffnung</th>
-                <th>Ende</th>
-                <th>Datum</th>
-              </tr>
-            </thead>
-            <tbody>
-              {views.map(({ game, side }) => (
-                <tr key={game.id}>
-                  <td>
-                    {side ? (
-                      <span className={`outcome-pill outcome-${side.outcome}`}>
-                        {OUTCOME_LABEL[side.outcome]}
-                      </span>
-                    ) : (
-                      <span className="result-plain">{game.result}</span>
-                    )}
-                  </td>
-                  <td>
+        <ul className="game-rows">
+          {views.map(({ game, side }) => {
+            const outcome = side?.outcome ?? 'unknown'
+            return (
+              <li key={game.id} className={`game-row outcome-${outcome}`}>
+                <span className="game-result">{side ? OUTCOME_LABEL[outcome] : game.result}</span>
+
+                <div className="game-main">
+                  <div className="game-players">
                     {side ? (
                       <>
                         <span
                           className={`color-dot color-${side.myColor}`}
                           title={`Du hattest ${side.myColor === 'white' ? 'Weiß' : 'Schwarz'}`}
                         />
-                        {side.opponent.username}
+                        <span className="vs">gegen</span>
+                        <strong>{side.opponent.username}</strong>
                         <span className="rating">{side.opponent.rating ?? '–'}</span>
                       </>
                     ) : (
-                      `${game.white.username} – ${game.black.username}`
+                      <strong>
+                        {game.white.username} – {game.black.username}
+                      </strong>
                     )}
-                  </td>
-                  <td>
-                    {TIME_CLASS_LABEL[game.timeClass]}
-                    <span className="muted"> · {timeControlLabel(game.timeControl)}</span>
-                  </td>
-                  <td className="opening" title={game.opening.name ?? undefined}>
+                  </div>
+                  <div className="game-opening">
+                    {game.opening.name ?? 'Unbekannte Eröffnung'}
                     {game.opening.eco && <span className="eco">{game.opening.eco}</span>}
-                    {game.opening.name ?? '–'}
-                  </td>
-                  <td>
-                    {terminationLabel(game.termination)}
-                    <span className="muted"> · {moveCount(game.plyCount)} Züge</span>
-                  </td>
-                  <td className="muted">{dateFormat.format(new Date(game.playedAt))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </div>
+
+                <div className="game-meta">
+                  <div>{dateFormat.format(new Date(game.playedAt))}</div>
+                  <div className="muted">
+                    {TIME_CLASS_LABEL[game.timeClass]} {timeControlLabel(game.timeControl)} ·{' '}
+                    {terminationLabel(game.termination)} · {moveCount(game.plyCount)} Züge
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       {load.kind === 'loading' && <p className="hint">Lädt …</p>}
