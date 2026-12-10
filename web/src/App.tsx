@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PlayBoard } from './board/PlayBoard.tsx'
 import { GameList } from './games/GameList.tsx'
+import { useAutoImport } from './games/useAutoImport.ts'
 
 const VIEWS = [
   { id: 'games', label: 'Meine Partien' },
@@ -9,8 +10,18 @@ const VIEWS = [
 
 type View = (typeof VIEWS)[number]['id']
 
+const NOTICE_MS = 6000
+
 export default function App() {
   const [view, setView] = useState<View>('games')
+  const imports = useAutoImport(import.meta.env.VITE_CHESSCOM_USERNAME)
+  const { newGames, dismiss } = imports
+
+  useEffect(() => {
+    if (newGames === 0) return
+    const timer = setTimeout(dismiss, NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [newGames, dismiss])
 
   return (
     <main>
@@ -29,7 +40,15 @@ export default function App() {
           ))}
         </nav>
       </header>
-      {view === 'games' ? <GameList /> : <PlayBoard />}
+
+      {/* New key after an import: the list loads again and shows the new games. */}
+      {view === 'games' ? <GameList key={imports.revision} /> : <PlayBoard />}
+
+      {newGames > 0 && (
+        <button className="toast" onClick={() => setView('games')}>
+          {newGames === 1 ? '1 neue Partie' : `${newGames} neue Partien`} importiert
+        </button>
+      )}
     </main>
   )
 }
