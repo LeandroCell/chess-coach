@@ -54,7 +54,7 @@
 }
 
 .player-avatar-black {
-  background: #0f1813;
+  background: #000;
   color: #e8e4dc;
 }
 
@@ -120,7 +120,6 @@
 .panel-header {
   padding: 0.75rem 1rem;
   font-weight: 720;
-  font-stretch: 88%;
   font-size: 1.05rem;
   text-align: center;
   border-bottom: 1px solid var(--line);
@@ -131,7 +130,6 @@
   padding: 0.7rem 1rem 0;
   font-size: 1.1rem;
   font-weight: 700;
-  font-stretch: 85%;
   letter-spacing: -0.01em;
   color: var(--accent);
 }
@@ -235,7 +233,7 @@
 }
 
 .player-clock-black {
-  background: #0f1813;
+  background: #000;
   color: #e8e4dc;
   box-shadow: inset 0 0 0 1px var(--line);
 }

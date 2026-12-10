@@ -3,6 +3,7 @@ import { PlayBoard } from './board/PlayBoard.tsx'
 import { GameList } from './games/GameList.tsx'
 import { GameReplay } from './games/GameReplay.tsx'
 import { useAutoImport } from './games/useAutoImport.ts'
+import { AchievementsPage } from './stats/AchievementsPage.tsx'
 import { myUsername } from './settings/settings.ts'
 import { SettingsPage } from './settings/SettingsPage.tsx'
 import { useSettings } from './settings/useSettings.ts'
@@ -11,6 +12,7 @@ import { useSettings } from './settings/useSettings.ts'
 const VIEWS = [
   { id: 'games', label: 'Meine Partien' },
   { id: 'board', label: 'Freies Brett' },
+  { id: 'achievements', label: 'Errungenschaften' },
   { id: 'settings', label: '⚙ Einstellungen' },
 ] as const
 
@@ -65,6 +67,8 @@ export default function App() {
 
       {view === 'settings' ? (
         <SettingsPage imports={imports} />
+      ) : view === 'achievements' ? (
+        <AchievementsPage key={imports.revision} />
       ) : view === 'board' ? (
         <PlayBoard />
       ) : openGame ? (

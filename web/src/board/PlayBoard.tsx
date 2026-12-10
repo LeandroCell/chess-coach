@@ -20,6 +20,7 @@ import {
 } from './game.ts'
 import { MoveList, MoveNav } from './MoveList.tsx'
 import { detectOpening } from './openings.ts'
+import '../games/opening.css'
 import { PlayerBar } from './PlayerBar.tsx'
 import { WinCelebration } from './WinCelebration.tsx'
 import './play.css'
@@ -181,7 +182,16 @@ export function PlayBoard() {
       <aside className="play-panel">
         <header className="panel-header">Freies Brett</header>
 
-        {opening && <p className="panel-opening">{opening}</p>}
+        {opening && (
+          <p className="panel-opening">
+            <span className="opening-label">
+              <span className="opening-family">{opening.split(': ')[0]}</span>
+              {opening.includes(': ') && (
+                <span className="opening-variation">{opening.split(': ')[1]}</span>
+              )}
+            </span>
+          </p>
+        )}
         <p className={`status status-${status.kind}`}>{statusText(status)}</p>
 
         {pendingPromotion && (

@@ -50,7 +50,7 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
 - Reiter „Einstellungen“ steht immer ganz rechts (`src/settings/SettingsPage.tsx`).
 - Werte in `localStorage` (`chess-coach.settings.v1`), geprüft in `parseSettings` (`src/settings/settings.ts`), bereitgestellt über `SettingsProvider` / `useSettings()`.
 - Aussehen läuft über CSS-Variablen auf `:root` (`--board-light`, `--board-dark`, `--coord-scale`, `--accent`) und `data-pieces`. Design-Wünsche als neue Option dort einbauen, nicht fest im Code ändern.
-- Grundlook („Clubtisch bei Nacht“): Farb-Tokens in `src/index.css` (`--bg`, `--panel-bg`, `--row`, `--line`, `--hover`, `--current`, `--text`, `--muted`, `--win`, `--loss`), alle per `light-dark()` für Hell/Dunkel. Neue Farben als Token anlegen, nicht als Hex-Wert in Komponenten-CSS. Schrift: Bricolage Grotesque (`@fontsource-variable/bricolage-grotesque`, OFL, lokal gebündelt, kein CDN).
+- Grundlook (schlicht, schwarz): Farb-Tokens in `src/index.css` (`--bg`, `--panel-bg`, `--row`, `--line`, `--hover`, `--current`, `--text`, `--muted`, `--win`, `--loss`), alle per `light-dark()` für Hell/Dunkel. Neue Farben als Token anlegen, nicht als Hex-Wert in Komponenten-CSS. Schrift: Geist (`@fontsource-variable/geist`, OFL, lokal gebündelt, kein CDN).
 
 ## Bewertungsbalken und Sieg-Animation
 
@@ -77,3 +77,9 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - Keine Schachlogik selbst schreiben: Legalität über `chess.js`, Bewertungen kommen nur vom Backend.
 - Keine Funktion, die laufende Chess.com-Partien liest oder Züge live vorschlägt (Root-Leitplanke 2).
 - Tests mit `vitest` für Logik (Puzzle-Ablauf, Retry, Kurvendaten); UI-Komponenten schlank halten.
+
+## Errungenschaften und Eröffnungen
+
+- Reiter „Errungenschaften“ (`src/stats/AchievementsPage.tsx`) lädt alle Partien (`useAllGames`, Seiten à 200) und rechnet nur aus der Partienliste: Errungenschaften mit Stufen Bronze bis Diamant (`achievements.ts`) und eine Eröffnungstabelle mit Partien, Siegen/Remis/Niederlagen und Gewinnrate, aufklappbar nach Varianten (`openingStats.ts`).
+- Eröffnungsnamen: `openingDetail` (`src/games/openingName.ts`) teilt den Chess.com-Namen in Familie, Variante und Schlusszüge; angezeigt über `OpeningLabel`. Das freie Brett erkennt zusätzlich bekannte Varianten (`src/board/openings.ts`, Namen „Familie: Variante“).
+- Sobald das Backend ein Spielerprofil liefert (Roadmap A), die Statistik von dort beziehen statt selbst zu zählen.

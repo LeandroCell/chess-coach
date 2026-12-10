@@ -16,7 +16,7 @@ import '../board/play.css'
 import { perspective, terminationLabel, timeControlLabel } from './gameList.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import { myUsername } from '../settings/settings.ts'
-import { openingName } from './openingName.ts'
+import { OpeningLabel } from './OpeningLabel.tsx'
 import {
   chessAt,
   clocksAt,
@@ -150,7 +150,9 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
           </span>
         </header>
 
-        <p className="panel-opening">{openingName(game.opening.name)}</p>
+        <p className="panel-opening">
+          <OpeningLabel name={game.opening.name} />
+        </p>
         <p className="replay-meta">
           {side && (
             <span className={`replay-outcome outcome-${side.outcome}`}>
