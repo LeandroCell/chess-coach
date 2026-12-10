@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, errorMessage } from '../api/client.ts'
+import type { GameSummary } from '../api/schema.gen.ts'
+import {
+  homePlayer,
+  moveCount,
+  perspective,
+  terminationLabel,
+  timeControlLabel,
+  type Outcome,
+} from './gameList.ts'
+
+const PAGE_SIZE = 50
+
+const OUTCOME_LABEL: Record<Outcome, string> = {
+  win: 'Sieg',
+  loss: 'Niederlage',
+  draw: 'Remis',
+  unknown: 'offen',
+}
+
+const TIME_CLASS_LABEL: Record<GameSummary['timeClass'], string> = {
+  bullet: 'Bullet',
+  blitz: 'Blitz',
+  rapid: 'Rapid',
+  daily: 'Täglich',
+}
+
+const dateFormat = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: '2-digit',
+})
+
+type Load = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready' }
+
+/** The imported games, newest first, seen from the player's side. */
+export function GameList() {
+  const [games, setGames] = useState<GameSummary[]>([])
+  const [total, setTotal] = useState(0)
+  const [load, setLoad] = useState<Load>({ kind: 'loading' })
+
+  const fetchPage = useCallback(async (offset: number) => {
+    setLoad({ kind: 'loading' })
+    const { data, error } = await api
+      .GET('/api/games', { params: { query: { limit: PAGE_SIZE, offset } } })
+      .catch(() => ({ data: undefined, error: { detail: 'Server nicht erreichbar' } }))
+    if (!data) {
+      setLoad({ kind: 'error', message: errorMessage(error) })
+      return
+    }
+    setGames((current) => (offset === 0 ? data.items : [...current, ...data.items]))
+    setTotal(data.total)
+    setLoad({ kind: 'ready' })
+  }, [])
+
+  useEffect(() => {
+    // Initial load; fetchPage only updates state after the request finishes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchPage(0)
+  }, [fetchPage])
+
+  const me = homePlayer(games, import.meta.env.VITE_CHESSCOM_USERNAME)
+  const views = games.map((game) => ({ game, side: perspective(game, me) }))
+  const count = (outcome: Outcome) => views.filter((v) => v.side?.outcome === outcome).length
+
+  return (
+    <section className="games">
+      <div className="games-summary">
+        <span>
+          <strong>{total}</strong> {total === 1 ? 'Partie' : 'Partien'}
+        </span>
+        {me && (
+          <>
+            <span className="outcome-win">{count('win')} Siege</span>
+            <span className="outcome-loss">{count('loss')} Niederlagen</span>
+            <span className="outcome-draw">{count('draw')} Remis</span>
+          </>
+        )}
+      </div>
+
+      {load.kind === 'error' && (
+        <p className="games-error">Partien konnten nicht geladen werden: {load.message}</p>
+      )}
+
+      {games.length === 0 && load.kind === 'ready' && (
+        <p className="hint">Noch keine Partien importiert.</p>
+      )}
+
+      {games.length > 0 && (
+        <div className="games-scroll">
+          <table className="games-table">
+            <thead>
+              <tr>
+                <th>Ergebnis</th>
+                <th>Gegner</th>
+                <th>Modus</th>
+                <th>Eröffnung</th>
+                <th>Ende</th>
+                <th>Datum</th>
+              </tr>
+            </thead>
+            <tbody>
+              {views.map(({ game, side }) => (
+                <tr key={game.id}>
+                  <td>
+                    {side ? (
+                      <span className={`outcome-pill outcome-${side.outcome}`}>
+                        {OUTCOME_LABEL[side.outcome]}
+                      </span>
+                    ) : (
+                      <span className="result-plain">{game.result}</span>
+                    )}
+                  </td>
+                  <td>
+                    {side ? (
+                      <>
+                        <span
+                          className={`color-dot color-${side.myColor}`}
+                          title={`Du hattest ${side.myColor === 'white' ? 'Weiß' : 'Schwarz'}`}
+                        />
+                        {side.opponent.username}
+                        <span className="rating">{side.opponent.rating ?? '–'}</span>
+                      </>
+                    ) : (
+                      `${game.white.username} – ${game.black.username}`
+                    )}
+                  </td>
+                  <td>
+                    {TIME_CLASS_LABEL[game.timeClass]}
+                    <span className="muted"> · {timeControlLabel(game.timeControl)}</span>
+                  </td>
+                  <td className="opening" title={game.opening.name ?? undefined}>
+                    {game.opening.eco && <span className="eco">{game.opening.eco}</span>}
+                    {game.opening.name ?? '–'}
+                  </td>
+                  <td>
+                    {terminationLabel(game.termination)}
+                    <span className="muted"> · {moveCount(game.plyCount)} Züge</span>
+                  </td>
+                  <td className="muted">{dateFormat.format(new Date(game.playedAt))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {load.kind === 'loading' && <p className="hint">Lädt …</p>}
+
+      {load.kind === 'ready' && games.length < total && (
+        <button onClick={() => void fetchPage(games.length)}>Weitere Partien laden</button>
+      )}
+    </section>
+  )
+}

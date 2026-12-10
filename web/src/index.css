@@ -31,6 +31,144 @@ h1 {
   margin-bottom: 1rem;
 }
 
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  background: var(--panel-bg);
+  border-radius: 8px;
+  padding: 0.25rem;
+}
+
+.tab {
+  border: none;
+  border-radius: 6px;
+}
+
+.tab-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* --- Game list --- */
+.games-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1rem;
+  font-size: 1.05rem;
+}
+
+.games-error {
+  color: #c0392b;
+}
+
+.games-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.games-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--panel-bg);
+}
+
+.games-table td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--panel-bg);
+  white-space: nowrap;
+}
+
+.games-table tbody tr:hover {
+  background: var(--panel-bg);
+}
+
+.games-scroll {
+  overflow-x: auto;
+}
+
+.games-table .opening {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.outcome-pill {
+  display: inline-block;
+  min-width: 5.5rem;
+  text-align: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.outcome-pill.outcome-win {
+  background: #3fa34d;
+}
+
+.outcome-pill.outcome-loss {
+  background: #c0392b;
+}
+
+.outcome-pill.outcome-draw,
+.outcome-pill.outcome-unknown {
+  background: #7d7a75;
+}
+
+.games-summary .outcome-win {
+  color: #3fa34d;
+}
+
+.games-summary .outcome-loss {
+  color: #d9534f;
+}
+
+.games-summary .outcome-draw {
+  color: var(--muted);
+}
+
+.color-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  vertical-align: -0.05rem;
+}
+
+.color-white {
+  background: #f4f1ec;
+}
+
+.color-black {
+  background: #1b1a18;
+}
+
+.rating,
+.eco {
+  margin-left: 0.4rem;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+.eco {
+  margin: 0 0.4rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--muted);
+}
+
 .data-source {
   margin: 0;
   display: flex;
