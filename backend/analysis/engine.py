@@ -5,6 +5,9 @@ started and stopped with a context manager, so no process outlives its `with` bl
 """
 
 import os
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Self
 
@@ -185,3 +188,36 @@ class Engine:
         if self._engine is None:
             raise RuntimeError("engine is not running; use it inside a with block")
         return self._engine
+
+
+class SharedEngine:
+    """One long-running engine for quick requests (/api/evaluate).
+
+    Started on first use and reused, so a request does not pay for starting Stockfish. One
+    request uses it at a time. After an error it is stopped and started again next time.
+    """
+
+    def __init__(self, factory: Callable[[], Engine]):
+        self._factory = factory
+        self._engine: Engine | None = None
+        self._lock = threading.Lock()
+
+    @contextmanager
+    def use(self) -> Iterator[Engine]:
+        with self._lock:
+            if self._engine is None:
+                self._engine = self._factory().__enter__()
+            try:
+                yield self._engine
+            except Exception:
+                self._stop()
+                raise
+
+    def close(self) -> None:
+        with self._lock:
+            self._stop()
+
+    def _stop(self) -> None:
+        if self._engine is not None:
+            engine, self._engine = self._engine, None
+            engine.__exit__(None, None, None)

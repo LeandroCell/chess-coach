@@ -27,8 +27,7 @@ def summary_fields(game: Game) -> dict:
         termination=game.termination,
         opening=Opening(eco=game.eco, name=game.opening_name),
         ply_count=game.ply_count,
-        # Analysis arrives in phase 2; until then no game has been analysed.
-        analysis_status="none",
+        analysis_status=game.analysis.status if game.analysis else "none",
     )
 
 
@@ -51,7 +50,10 @@ def list_games(
         query = query.where(or_(Game.white_username == username, Game.black_username == username))
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     games = session.scalars(
-        query.order_by(Game.played_at.desc(), Game.id).limit(limit).offset(offset)
+        query.options(selectinload(Game.analysis))
+        .order_by(Game.played_at.desc(), Game.id)
+        .limit(limit)
+        .offset(offset)
     )
     items = [GameSummary(**summary_fields(game)) for game in games]
     return GameList(items=items, total=total, limit=limit, offset=offset)

@@ -1,7 +1,7 @@
 """Compare the OpenAPI schema FastAPI generates with contracts/openapi.json.
 
 Only endpoints the backend already implements are compared; the contract also describes
-later phases (analysis, puzzles). The comparison is semantic: $refs are resolved, allOf is
+later phases (puzzles, profile). The comparison is semantic: $refs are resolved, allOf is
 merged, and titles/descriptions are ignored, so pure formatting differences do not count.
 """
 
@@ -76,3 +76,11 @@ def test_every_contract_operation_of_phase_1_is_implemented():
     phase_1 += ["/api/games/{gameId}"]
 
     assert all(path in GENERATED["paths"] for path in phase_1)
+
+
+def test_every_contract_operation_of_phase_2_is_implemented():
+    phase_2 = ["/api/games/{gameId}/analysis", "/api/games/{gameId}/analysis/status"]
+    phase_2 += ["/api/evaluate"]
+
+    for path in phase_2:
+        assert set(GENERATED["paths"][path]) == set(CONTRACT["paths"][path])

@@ -56,7 +56,7 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Hintergrundjob mit Status (wartend, läuft, fertig, Fehler)
 - [x] A: Klassifikation (Ungenauigkeit, Fehler, Patzer) und Genauigkeit pro Partie
 - [x] A: Wendepunkte (3–5 pro Partie)
-- [ ] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis
+- [x] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis, dazu `POST /api/evaluate` für Einzelstellungen (Issue #17)
 
 **B – Web**
 - [ ] B: Analyse-Ansicht: Zugliste mit Klassifikations-Symbolen (aus Fixture)
