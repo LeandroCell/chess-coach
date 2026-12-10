@@ -19,6 +19,9 @@
   --muted: light-dark(#6b6b6b, #8c8c8c);
   --win: #5cb874;
   --loss: #e3675b;
+  /* Evaluation curve: White's and Black's share. */
+  --curve-white: light-dark(#dcdcdc, #d6d6d6);
+  --curve-black: light-dark(#3d3d3d, #1f1f1f);
   --accent: #b58863;
   --radius-lg: 14px;
   --radius-sm: 7px;

@@ -74,6 +74,8 @@ export interface Settings {
   animationMs: number
   /** Stockfish evaluation bar next to every board. */
   showEvalBar: boolean
+  /** Green arrow for the engine's best move in the replay. */
+  showBestMove: boolean
   /** Confetti and banner when you win (replay) or someone is mated (free board). */
   winCelebration: boolean
   notation: NotationId
@@ -102,6 +104,7 @@ export const DEFAULT_SETTINGS: Settings = {
   highlightLastMove: true,
   animationMs: 200,
   showEvalBar: true,
+  showBestMove: true,
   winCelebration: true,
   notation: 'en',
   showMoveTimes: true,
@@ -136,6 +139,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   highlightLastMove: isBool,
   animationMs: inRange(0, 600),
   showEvalBar: isBool,
+  showBestMove: isBool,
   winCelebration: isBool,
   notation: oneOf(ids(NOTATIONS)),
   showMoveTimes: isBool,

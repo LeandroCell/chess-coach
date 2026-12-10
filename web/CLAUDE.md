@@ -96,3 +96,8 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - Wiedergabe: `fromAnalysis.ts` nimmt die Linien aus der Partie-Analyse (`lines` eines Zugs = Stellung davor). Coach: `engineLine.ts` baut kurze Linien aus mehreren `POST /api/evaluate` (der Endpunkt liefert keine Hauptvariante).
 - `speech.ts`: Vorlesen mit natürlicher Stimme: Piper (`@mintplex-labs/piper-tts-web`, MIT) mit „Thorsten“ (`de_DE-thorsten-medium`, CC0) lokal im Browser (`piperVoice.ts`). Das Modell (~63 MB) lädt einmal von Hugging Face und bleibt im OPFS des Browsers; ONNX-Runtime und Phonemizer bündelt Vite aus `node_modules` (kein CDN, `optimizeDeps.exclude` in `vite.config.ts`). Satzweise erzeugt und abgespielt; schlägt Piper fehl, Browser-Stimme. Notation wird in Worte übersetzt (`toSpeech`). Einstellung `speech`, 🔊-Knopf an jeder Erklärung.
 - Ton: der Coach stichelt freundlich (`ROASTS`, `coachSays` in `coach.ts`, zufällige Varianten); auch eigene Fehler in der Wiedergabe bekommen einen Spruch.
+
+## Bewertungskurve
+
+- `src/analysis/EvalCurve.tsx` unter dem Wiedergabe-Brett: Gewinnchance von Weiß pro Halbzug (hell = Weiß, dunkel = Schwarz), Klick springt zur Stellung. Wendepunkte (?! ? ??) als farbige Punkte. Daten in `evalCurve.ts` mit Tests, nur aus der Partie-Analyse.
+- Bester Zug der gezeigten Stellung als grüner Pfeil im Brett (steht in der Analyse beim nächsten Zug), Einstellung `showBestMove`.

@@ -1,0 +1,65 @@
+/* Evaluation curve under the replay board. */
+.eval-curve {
+  position: relative;
+  height: 84px;
+  margin-top: 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--curve-black);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.eval-curve svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.eval-curve-white {
+  fill: var(--curve-white);
+}
+
+.eval-curve-mid {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  opacity: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.eval-curve-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* Turning points: coloured like the marks in the move list. */
+.eval-curve-dot {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  padding: 0;
+  border: 2px solid var(--curve-black);
+  border-radius: 50%;
+  background: var(--mark);
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.eval-curve-dot:hover,
+.eval-curve-dot:focus-visible,
+.eval-curve-dot.current {
+  transform: scale(1.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eval-curve-dot {
+    transition: none;
+  }
+}

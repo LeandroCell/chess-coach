@@ -85,6 +85,11 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
             onChange={(showEvalBar) => update({ showEvalBar })}
           />
           <Toggle
+            label="Besten Zug als Pfeil zeigen (Wiedergabe)"
+            checked={settings.showBestMove}
+            onChange={(showBestMove) => update({ showBestMove })}
+          />
+          <Toggle
             label="Sieg-Animation mit Konfetti"
             checked={settings.winCelebration}
             onChange={(winCelebration) => update({ winCelebration })}

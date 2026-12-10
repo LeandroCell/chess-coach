@@ -1,8 +1,11 @@
+import type { DrawShape } from '@lichess-org/chessground/draw'
+import type { Key } from '@lichess-org/chessground/types'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnalysisProgress } from '../analysis/AnalysisProgress.tsx'
 import { AnalysisSummary } from '../analysis/AnalysisSummary.tsx'
 import { mistakeAt } from '../analysis/classification.ts'
 import { EvalBar } from '../analysis/EvalBar.tsx'
+import { EvalCurve } from '../analysis/EvalCurve.tsx'
 import { evalAt } from '../analysis/evalBar.ts'
 import { useAnalysis } from '../analysis/useAnalysis.ts'
 import { useEvaluation } from '../analysis/useEvaluation.ts'
@@ -106,6 +109,22 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
   const live = useEvaluation(showEval && analysis.kind !== 'ready' ? fen : null)
   const evalPoint = analysis.kind === 'ready' ? evalAt(analysis.analysis, ply) : live.point
 
+  // Engine's best move in the shown position, as an arrow (it is stored with the next move).
+  const bestNext = analysis.kind === 'ready' ? analysis.analysis.moves[ply]?.bestMove : undefined
+  const shapes = useMemo<DrawShape[]>(
+    () =>
+      settings.showBestMove && bestNext
+        ? [
+            {
+              orig: bestNext.uci.slice(0, 2) as Key,
+              dest: bestNext.uci.slice(2, 4) as Key,
+              brush: 'green',
+            },
+          ]
+        : [],
+    [settings.showBestMove, bestNext],
+  )
+
   return (
     <section className="play">
       <div className={`play-board-column${showEval ? ' with-eval' : ''}`}>
@@ -126,6 +145,7 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
               turnColor={turn}
               lastMove={lastMove}
               inCheck={chess.inCheck()}
+              shapes={shapes}
             />
             {celebrate && side && (
               <WinCelebration
@@ -137,6 +157,9 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
           </div>
         </div>
         {bar(orientation)}
+        {analysis.kind === 'ready' && (
+          <EvalCurve analysis={analysis.analysis} ply={ply} onSelect={setPly} />
+        )}
       </div>
 
       <aside className="play-panel">
