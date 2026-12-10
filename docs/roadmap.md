@@ -5,7 +5,7 @@
 >
 > Kennungen: **A** = Leandro (`backend/`), **B** = Justin (`web/`), **AB** = gemeinsam, **E** = Engine (Besitzer offen).
 
-**Aktuelle Phase: 2**
+**Aktuelle Phase: 3** (Backend ist bis Phase 4 fertig; A arbeitet als Nächstes an Phase 5)
 
 ---
 
@@ -66,7 +66,7 @@ Zusätzlich erledigt (nicht geplant):
 - [x] B: Bewertungsbalken wie auf chess.com neben jedem Brett, in den Einstellungen abschaltbar – `b/eval-bar`. Zeigt echte Werte, sobald das Backend sie liefert (Partie-Analyse + Stellungsbewertung, siehe Issue #17)
 
 **AB – Sync**
-- [ ] AB: Erste Integration: echte Analyse im Frontend, Fixtures bei Bedarf nachziehen
+- [x] AB: Erste Integration: echte Analyse im Frontend, Fixtures bei Bedarf nachziehen – läuft im api-Modus (PR #36), seit #44 analysiert das Backend neue Partien nach dem Import selbst
 
 ## Phase 3 – Puzzles (grob)
 
@@ -78,8 +78,8 @@ Zusätzlich erledigt (nicht geplant):
 
 - [x] A: Motiv-Tags, Spielphase, Zeitnot-Auswertung
 - [x] A: Spielerprofil aggregieren und per API liefern
-- [ ] B: Bot-Spiel: Stockfish mit Stärkeregler, Maia-Stufen
-- [ ] AB: Vertrag v2
+- [ ] B: Bot-Spiel: Stockfish mit Stärkeregler, Maia-Stufen – Backend-Endpunkt `POST /api/bot/move` ist da (PR #45); Maia folgt, sobald Lc0 eingerichtet ist
+- [x] AB: Vertrag v2 – PR #35 (Profil, Analyse-Tags), Web-Seite PR #39, ergänzt um Bot-Zug und `pv` (PR #45)
 
 ## Phase 5 – Daily, Retry, Erklärungen (grob)
 
