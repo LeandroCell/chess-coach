@@ -87,7 +87,7 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 ## Coach-Spiel und automatische Analyse
 
 - Wiedergabe: `useAnalysis` startet beim Öffnen die Partie-Analyse (`POST /api/games/{id}/analysis`), fragt alle 1,5 s den Status ab und zeigt den Fortschritt (`AnalysisProgress.tsx`). Nur im api-Modus.
-- Reiter „Freies Brett“ (`src/coach/BoardTab.tsx`): „Gegen den Coach“ oder „Freies Spiel“. Der Coach (`CoachGame.tsx`) holt Bewertung und besten Zug über `evaluatePosition` (`src/analysis/evaluate.ts`, gemeinsamer Cache mit dem Balken), kommentiert jeden Zug (Schwellen 5/10/15 aus `docs/analysis-notes.md`) und gibt Tipps in zwei Stufen (Figur, dann Pfeil).
+- Reiter „Freies Brett“ (`src/coach/BoardTab.tsx`): „Gegen den Coach“ oder „Freies Spiel“. Der Coach (`CoachGame.tsx`) holt Bewertung und besten Zug über `evaluatePosition` (`src/analysis/evaluate.ts`, gemeinsamer Cache mit dem Balken), bewertet jeden Zug (Schwellen 5/10/15 aus `docs/analysis-notes.md`), verrät aber **während der Partie nichts**: nur Sprüche (`ROASTS`) und Small Talk, kein Bewertungsbalken. Tipps nur auf Knopfdruck (Figur, dann Pfeil). **Nach der Partie** (Matt, Remis, Aufgabe) die Nachbesprechung (`review.ts`, `CoachReview.tsx`): die schlimmsten Fehler mit längeren Engine-Linien erklärt, Muster und Merksatz (`lessonFor`, `LESSONS` in `explain.ts`), Stellung auf dem Brett mit rotem (gespielt) und grünem (besser) Pfeil.
 - Stärke (Einstellung `coachElo`): Übergangslösung in `coach.ts`. Der beste Zug wird je nach Elo nur mit einer gewissen Wahrscheinlichkeit gespielt, sonst ein zufälliger legaler Zug. Ersetzen, sobald das Backend einen Bot-Endpunkt mit echter Stärke hat (Vorschlag an Leo).
 
 ## Erklärungen und Sprachausgabe

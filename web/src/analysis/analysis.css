@@ -237,3 +237,13 @@
   font-size: 0.78rem;
   color: var(--muted);
 }
+
+/* Rule of thumb under the explanation. */
+.analysis-rule {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}

@@ -1,7 +1,6 @@
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Key } from '@lichess-org/chessground/types'
 import { Chess, type Square } from 'chess.js'
-import type { Eval } from '../api/schema.gen.ts'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MISTAKE_INFO, type Mistake } from '../analysis/classification.ts'
 import { EvalBar } from '../analysis/EvalBar.tsx'
@@ -29,13 +28,19 @@ import '../board/play.css'
 import '../games/opening.css'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
-import { engineLine } from '../explain/engineLine.ts'
-import { explainMistake } from '../explain/explain.ts'
 import { SpeakButton } from '../explain/SpeakButton.tsx'
 import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
 import { VoiceStatus } from '../explain/VoiceStatus.tsx'
 import { classifyMove, coachSays, ELO_MAX, ELO_MIN, pickBotMove, strengthLabel } from './coach.ts'
 import './coach.css'
+import { CoachReview } from './CoachReview.tsx'
+import { buildReview, reviewSummary, type CoachMistake, type ReviewItem } from './review.ts'
+
+type Review =
+  | { kind: 'none' }
+  | { kind: 'loading'; done: number; total: number }
+  | { kind: 'ready'; summary: string; items: ReviewItem[] }
+  | { kind: 'failed'; message: string }
 
 interface Message {
   id: number
@@ -50,6 +55,9 @@ const other = (side: Side): Side => (side === 'white' ? 'black' : 'white')
 
 /** Thinking time so the coach does not answer instantly. */
 const BOT_DELAY_MS = 450
+
+/** How often the coach chats after its move. */
+const SMALL_TALK_CHANCE = 0.2
 
 /**
  * Play against the coach: Stockfish via the backend picks its moves (weakened by the
@@ -67,6 +75,14 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     null,
   )
   const [error, setError] = useState<string | null>(null)
+  /** Your mistakes so far (a ref, so async callbacks see the latest); explained only after the game. */
+  const mistakesRef = useRef<CoachMistake[]>([])
+  /** Your colour for async callbacks that were created before the game started. */
+  const colorRef = useRef<Side | null>(null)
+  const [resigned, setResigned] = useState(false)
+  const [review, setReview] = useState<Review>({ kind: 'none' })
+  /** Review item shown on the board instead of the final position. */
+  const [viewing, setViewing] = useState<ReviewItem | null>(null)
   /** Bumped on every new game, so answers for an old game are dropped. */
   const gameRef = useRef(0)
   const countRef = useRef(0)
@@ -82,7 +98,9 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     () => (last ? [last.from, last.to] : undefined),
     [last],
   )
-  const myTurn = userColor !== null && turn === userColor && status.kind === 'playing'
+  const playing = userColor !== null && !resigned && status.kind === 'playing'
+  const over = userColor !== null && !playing
+  const myTurn = playing && turn === userColor
   const dests = useMemo(
     () => (myTurn && !thinking && !pendingPromotion ? legalDests(chess) : new Map()),
     [chess, myTurn, thinking, pendingPromotion],
@@ -105,78 +123,66 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
   }, [])
 
   /** Coach's reply in the position after `played`; `best` = engine's move there, if known. */
-  const botMove = useCallback(
-    async (played: PlayedMove[], best?: string | null) => {
-      const game = gameRef.current
-      setThinking(true)
-      try {
-        const position = replay(played)
-        const engineBest =
-          best === undefined
-            ? ((await evaluatePosition(position.fen())).bestMove?.uci ?? null)
-            : best
-        const legal = position.moves({ verbose: true }).map((m) => m.lan)
-        if (legal.length === 0) return setThinking(false)
-        const uci = pickBotMove(legal, engineBest, elo)
-        await new Promise((r) => setTimeout(r, BOT_DELAY_MS))
-        if (game !== gameRef.current) return
-        const next = playMove(
-          played,
-          uci.slice(0, 2) as Square,
-          uci.slice(2, 4) as Square,
-          (uci[4] as PromotionPiece | undefined) ?? undefined,
-        )
-        if (!next) return setThinking(false)
-        setMoves(next)
-        setThinking(false)
-        say(coachSays.botMove(formatSan(next.at(-1)!.san, settings.notation)), undefined, true)
-        announceEnd(next)
-      } catch (e) {
-        if (game === gameRef.current) fail(e)
-      }
-    },
-    // announceEnd only reads its argument and stable callbacks.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [elo, say, fail, settings.notation],
-  )
-
-  /** Why the engine move was better, from short engine lines (see explain.ts). */
-  async function explainCoachMove(
-    fenBefore: string,
-    playedSan: string,
-    bestSan: string,
-    evalPlayed: Eval,
-    mover: Side,
-  ): Promise<string | null> {
+  async function botMove(played: PlayedMove[], best?: string | null) {
+    const game = gameRef.current
+    setThinking(true)
     try {
-      const afterBest = new Chess(fenBefore)
-      afterBest.move(bestSan)
-      const afterPlayed = new Chess(fenBefore)
-      afterPlayed.move(playedSan)
-      const [playedLine, bestLine] = await Promise.all([
-        engineLine(afterPlayed.fen(), 3),
-        engineLine(afterBest.fen(), 3),
-      ])
-      return explainMistake({
-        fenBefore,
-        mover,
-        played: playedSan,
-        playedLine: playedLine.san,
-        best: bestSan,
-        bestLine: bestLine.san,
-        evalPlayed,
-        evalBest: bestLine.eval,
-        format: (s) => formatSan(s, settings.notation),
-      })
-    } catch {
-      return null
+      const position = replay(played)
+      const engineBest =
+        best === undefined ? ((await evaluatePosition(position.fen())).bestMove?.uci ?? null) : best
+      const legal = position.moves({ verbose: true }).map((m) => m.lan)
+      if (legal.length === 0) return setThinking(false)
+      const uci = pickBotMove(legal, engineBest, elo)
+      await new Promise((r) => setTimeout(r, BOT_DELAY_MS))
+      if (game !== gameRef.current) return
+      const next = playMove(
+        played,
+        uci.slice(0, 2) as Square,
+        uci.slice(2, 4) as Square,
+        (uci[4] as PromotionPiece | undefined) ?? undefined,
+      )
+      if (!next) return setThinking(false)
+      setMoves(next)
+      setThinking(false)
+      say(coachSays.botMove(formatSan(next.at(-1)!.san, settings.notation)), undefined, true)
+      if (gameStatus(replay(next)).kind !== 'playing') return announceEnd(next)
+      // Now and then a bit of small talk, never a word about the position.
+      if (played.length > 1 && Math.random() < SMALL_TALK_CHANCE) say(coachSays.smallTalk())
+    } catch (e) {
+      if (game === gameRef.current) fail(e)
     }
   }
 
   function announceEnd(played: PlayedMove[]) {
     const s = gameStatus(replay(played))
-    if (s.kind === 'checkmate') say(s.winner === userColor ? coachSays.win() : coachSays.loss())
+    if (s.kind === 'checkmate')
+      say(s.winner === colorRef.current ? coachSays.win() : coachSays.loss())
     else if (s.kind === 'draw') say(coachSays.draw())
+    void startReview()
+  }
+
+  /** After the game: explain the mistakes with fresh, longer engine lines. */
+  async function startReview() {
+    const game = gameRef.current
+    const mover = colorRef.current
+    if (!mover) return
+    const list = mistakesRef.current
+    if (list.length > 0) say(coachSays.reviewLoading)
+    setReview({ kind: 'loading', done: 0, total: list.length })
+    try {
+      const items = await buildReview(
+        list,
+        mover,
+        (san) => formatSan(san, settings.notation),
+        (done, total) => game === gameRef.current && setReview({ kind: 'loading', done, total }),
+      )
+      if (game !== gameRef.current) return
+      const summary = reviewSummary(list, items)
+      setReview({ kind: 'ready', summary, items })
+      if (settings.speech) speak(summary, { interrupt: false })
+    } catch (e) {
+      if (game === gameRef.current) setReview({ kind: 'failed', message: (e as Error).message })
+    }
   }
 
   function start() {
@@ -189,10 +195,15 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     gameRef.current++
     update({ coachElo: elo })
     if (settings.speech) prepareVoice()
+    colorRef.current = color
+    mistakesRef.current = []
     setUserColor(color)
     setMoves([])
     setHint({ stage: 0 })
     setError(null)
+    setResigned(false)
+    setReview({ kind: 'none' })
+    setViewing(null)
     setMessages([{ id: ++countRef.current, text: coachSays.greet(elo, color) }])
     if (color === 'black') void botMove([])
   }
@@ -204,8 +215,6 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     setMoves(next)
     setHint({ stage: 0 })
     setError(null)
-    const s = gameStatus(replay(next))
-    if (s.kind !== 'playing') return announceEnd(next)
 
     setThinking(true)
     try {
@@ -215,21 +224,35 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
       ])
       if (game !== gameRef.current) return
       const played = next.at(-1)!
-      const san = formatSan(played.san, settings.notation)
+      const uci = `${from}${to}${played.promotion ?? ''}`
       const bestBefore = before.bestMove
-      const n = next.length
-      if (bestBefore && bestBefore.uci === `${from}${to}${played.promotion ?? ''}`) {
-        say(coachSays.best(san), 'best')
+      if (bestBefore && bestBefore.uci === uci) {
+        say(coachSays.best(formatSan(played.san, settings.notation)), 'best')
       } else {
         const kind = classifyMove(before.winPercent, after.winPercent, userColor)
         if (kind && bestBefore) {
-          const why = await explainCoachMove(fen, played.san, bestBefore.san, after.eval, userColor)
-          if (game !== gameRef.current) return
-          const verdict = coachSays.mistake(kind, san, formatSan(bestBefore.san, settings.notation))
-          say(why ? `${verdict} ${why}` : verdict, kind)
-        } else if (n % 3 === 1) {
+          // Only a roast now; which move was better comes in the review.
+          mistakesRef.current = [
+            ...mistakesRef.current,
+            {
+              ply: next.length,
+              fenBefore: fen,
+              played: played.san,
+              playedUci: uci,
+              best: bestBefore.san,
+              bestUci: bestBefore.uci,
+              evalPlayed: after.eval,
+              kind,
+            },
+          ]
+          say(coachSays.roast(kind), kind)
+        } else if (Math.random() < 0.25) {
           say(coachSays.good())
         }
+      }
+      if (gameStatus(replay(next)).kind !== 'playing') {
+        setThinking(false)
+        return announceEnd(next)
       }
       await botMove(next, after.bestMove?.uci ?? null)
     } catch (e) {
@@ -262,10 +285,11 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
 
   function takeBack() {
     // Back to the user's last turn: their move and the coach's answer.
-    const keep = turn === userColor ? moves.length - 2 : moves.length - 1
+    const keep = Math.max(0, turn === userColor ? moves.length - 2 : moves.length - 1)
     gameRef.current++
+    mistakesRef.current = mistakesRef.current.filter((m) => m.ply <= keep)
     setThinking(false)
-    setMoves(moves.slice(0, Math.max(0, keep)))
+    setMoves(moves.slice(0, keep))
     setHint({ stage: 0 })
     say(coachSays.takeBack())
   }
@@ -273,19 +297,32 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
   function resign() {
     gameRef.current++
     setThinking(false)
+    setResigned(true)
     say(coachSays.resign())
-    setUserColor(null)
+    void startReview()
   }
 
   const shapes = useMemo<DrawShape[]>(() => {
+    // Review: what you played (red) and what was better (green).
+    if (viewing) {
+      const arrow = (uci: string, brush: string): DrawShape => ({
+        orig: uci.slice(0, 2) as Key,
+        dest: uci.slice(2, 4) as Key,
+        brush,
+      })
+      return [arrow(viewing.playedUci, 'red'), arrow(viewing.bestUci, 'green')]
+    }
     if (hint.stage === 0) return []
     if (hint.stage === 1) return [{ orig: hint.from as Key, brush: 'green' }]
     return [{ orig: hint.from as Key, dest: hint.to as Key, brush: 'green' }]
-  }, [hint])
+  }, [hint, viewing])
 
-  const live = useEvaluation(settings.showEvalBar && userColor ? fen : null)
+  // No evaluation while playing: that would give the game away. After it, yes.
+  const showEval = settings.showEvalBar && over
+  const boardFen = viewing?.fenBefore ?? fen
+  const live = useEvaluation(showEval ? boardFen : null)
   const evalPoint: EvalPoint | null =
-    status.kind === 'checkmate'
+    status.kind === 'checkmate' && !viewing
       ? { eval: { mate: 0 }, winPercent: status.winner === 'white' ? 100 : 0 }
       : live.point
 
@@ -318,13 +355,13 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
 
   return (
     <section className="play">
-      <div className={`play-board-column${settings.showEvalBar ? ' with-eval' : ''}`}>
+      <div className={`play-board-column${showEval ? ' with-eval' : ''}`}>
         {bar(other(orientation))}
         <div className="board-row">
-          {settings.showEvalBar && (
+          {showEval && (
             <EvalBar
               point={evalPoint}
-              turn={turn}
+              turn={viewing ? toSide(new Chess(viewing.fenBefore).turn()) : turn}
               orientation={orientation}
               emptyHint={live.error ?? 'Bewertung lädt …'}
             />
@@ -332,12 +369,12 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
           <div className="play-board">
             <ChessBoard
               key={pendingPromotion ? 'promoting' : 'normal'}
-              fen={fen}
+              fen={boardFen}
               orientation={orientation}
               turnColor={turn}
-              dests={dests}
-              lastMove={lastMove}
-              inCheck={chess.inCheck()}
+              dests={viewing ? undefined : dests}
+              lastMove={viewing ? undefined : lastMove}
+              inCheck={!viewing && chess.inCheck()}
               onMove={handleMove}
               shapes={shapes}
             />
@@ -371,7 +408,11 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
               </p>
             )}
 
-            <Chat messages={messages} thinking={thinking} error={error} />
+            {over && review.kind !== 'none' ? (
+              <CoachReview review={review} viewing={viewing} onView={setViewing} />
+            ) : (
+              <Chat messages={messages} thinking={thinking} error={error} />
+            )}
 
             {pendingPromotion && (
               <div className="promotion">
@@ -395,7 +436,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
             </div>
 
             <div className="panel-actions coach-actions">
-              {status.kind === 'playing' ? (
+              {playing ? (
                 <>
                   <button
                     className="hint-button"
@@ -424,9 +465,12 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
                   </button>
                 </>
               ) : (
-                <button className="hint-button" onClick={() => setUserColor(null)}>
-                  Neue Partie
-                </button>
+                <>
+                  <button className="hint-button" onClick={() => setUserColor(null)}>
+                    Neue Partie
+                  </button>
+                  {viewing && <button onClick={() => setViewing(null)}>Zur Endstellung</button>}
+                </>
               )}
             </div>
           </>
@@ -455,8 +499,8 @@ function CoachSetup({
           ♞
         </span>
         <p className="coach-bubble">
-          Spiel gegen mich! Ich kommentiere deine Züge und gebe dir Tipps, wenn du nicht
-          weiterweißt.
+          Spiel gegen mich! Während der Partie gibt es nur Sprüche, nach der Partie die ehrliche
+          Nachbesprechung mit Merksätzen. Wenn du hängst, drück auf Tipp.
         </p>
       </div>
 
