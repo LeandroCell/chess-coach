@@ -22,6 +22,7 @@ export type ApiResponseRef = {
 export const fixtureResponses = {
   'games-list.json': [{ path: '/api/games', method: 'get', status: 200 }],
   'game-0001-detail.json': [{ path: '/api/games/{gameId}', method: 'get', status: 200 }],
+  'evaluate-startpos.json': [{ path: '/api/evaluate', method: 'post', status: 200 }],
   'game-0001-analysis.json': [{ path: '/api/games/{gameId}/analysis', method: 'get', status: 200 }],
   'analysis-status-running.json': [
     { path: '/api/games/{gameId}/analysis/status', method: 'get', status: 200 },

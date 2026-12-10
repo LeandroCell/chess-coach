@@ -1,3 +1,5 @@
+import os
+
 from fastapi.testclient import TestClient
 
 from api.main import API_VERSION, app
@@ -18,3 +20,18 @@ def test_health_matches_contract_operation():
 
     assert operation["operationId"] == "getHealth"
     assert operation["tags"] == ["meta"]
+
+
+def test_env_file_fills_missing_variables_only(tmp_path, monkeypatch):
+    from api.main import load_env_file
+
+    env = tmp_path / ".env"
+    env.write_text('# comment\nCC_TEST_A="from file"\nCC_TEST_B=from file\n\n', encoding="utf-8")
+    monkeypatch.delenv("CC_TEST_A", raising=False)
+    monkeypatch.setenv("CC_TEST_B", "from shell")
+
+    load_env_file(env)
+
+    assert os.environ["CC_TEST_A"] == "from file"
+    assert os.environ["CC_TEST_B"] == "from shell"
+    monkeypatch.delenv("CC_TEST_A")

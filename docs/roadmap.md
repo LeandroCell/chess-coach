@@ -51,12 +51,12 @@ Zusätzlich erledigt (nicht geplant):
 
 **A – Backend**
 - [x] A: Formeln und Schwellen in `docs/analysis-notes.md` gegen die Lichess-Quelle prüfen und festschreiben
-- [ ] A: Stockfish-Worker (UCI über `python-chess`), Einstellungen konfigurierbar, Pfad aus `.env`
-- [ ] A: Bewertungs-Cache pro FEN + Einstellungen
-- [ ] A: Hintergrundjob mit Status (wartend, läuft, fertig, Fehler)
-- [ ] A: Klassifikation (Ungenauigkeit, Fehler, Patzer) und Genauigkeit pro Partie
-- [ ] A: Wendepunkte (3–5 pro Partie)
-- [ ] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis
+- [x] A: Stockfish-Worker (UCI über `python-chess`), Einstellungen konfigurierbar, Pfad aus `.env`
+- [x] A: Bewertungs-Cache pro FEN + Einstellungen
+- [x] A: Hintergrundjob mit Status (wartend, läuft, fertig, Fehler)
+- [x] A: Klassifikation (Ungenauigkeit, Fehler, Patzer) und Genauigkeit pro Partie
+- [x] A: Wendepunkte (3–5 pro Partie)
+- [x] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis, dazu `POST /api/evaluate` für Einzelstellungen (Issue #17)
 
 **B – Web**
 - [ ] B: Analyse-Ansicht: Zugliste mit Klassifikations-Symbolen (aus Fixture)
@@ -70,8 +70,8 @@ Zusätzlich erledigt (nicht geplant):
 
 ## Phase 3 – Puzzles (grob)
 
-- [ ] A: Lichess-Puzzle-CSV importieren (Skript lädt, Backend liest ein), Themen-Index
-- [ ] A: Puzzle-Endpunkte: nächste Aufgabe, Lösung prüfen, Rating-Update (Glicko o. ä.)
+- [x] A: Lichess-Puzzle-CSV importieren (Skript lädt, Backend liest ein), Themen-Index
+- [x] A: Puzzle-Endpunkte: nächste Aufgabe, Lösung prüfen, Rating-Update (Glicko-2, Start aus dem Chess.com-Rating)
 - [ ] B: Puzzle-Modus: erster Lösungszug automatisch (Gegnerzug), Eingabe prüfen, Rating anzeigen
 
 ## Phase 4 – Profil und Bots (grob, Vertrag v2)

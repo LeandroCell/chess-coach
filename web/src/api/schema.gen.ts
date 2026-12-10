@@ -124,6 +124,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate a single position quickly (cached per FEN and engine settings) */
+        post: operations["evaluatePosition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/puzzles/next": {
         parameters: {
             query?: never;
@@ -342,6 +359,22 @@ export interface components {
             /** @description 3-5 turning points, ordered by ply */
             criticalMoments: components["schemas"]["CriticalMoment"][];
         };
+        EvaluateRequest: {
+            /** @description Position in FEN; must be a legal standard-chess position */
+            fen: string;
+        };
+        /** @description Quick engine evaluation of one position. Same winPercent formula as the game analysis. */
+        PositionEvaluation: {
+            /** @description The evaluated position, as sent */
+            fen: string;
+            eval: components["schemas"]["Eval"];
+            /** @description White's win probability, 0-100 */
+            winPercent: number;
+            /** @description null if the game is over (checkmate or stalemate) */
+            bestMove: components["schemas"]["MoveRef"] | null;
+            /** @description Search depth reached */
+            depth: number;
+        };
         Puzzle: {
             id: string;
             /** @enum {string} */
@@ -419,6 +452,8 @@ export type MoveRef = components['schemas']['MoveRef'];
 export type AnalyzedMove = components['schemas']['AnalyzedMove'];
 export type CriticalMoment = components['schemas']['CriticalMoment'];
 export type GameAnalysis = components['schemas']['GameAnalysis'];
+export type EvaluateRequest = components['schemas']['EvaluateRequest'];
+export type PositionEvaluation = components['schemas']['PositionEvaluation'];
 export type Puzzle = components['schemas']['Puzzle'];
 export type PuzzleAttemptRequest = components['schemas']['PuzzleAttemptRequest'];
 export type RatingUpdate = components['schemas']['RatingUpdate'];
@@ -641,6 +676,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     requestAnalysis: {
@@ -672,6 +716,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     getAnalysisStatus: {
@@ -696,6 +749,57 @@ export interface operations {
             };
             /** @description Game not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluatePosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionEvaluation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Engine not available (STOCKFISH_PATH missing or engine failed) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -733,6 +837,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

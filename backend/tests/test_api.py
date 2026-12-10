@@ -36,7 +36,7 @@ def fixture_raw_game() -> dict:
 OUR_VALUES = {
     "id": "chesscom-live-0000000000",
     "opening": {"eco": "C50", "name": None},  # fixture PGN has no ECOUrl
-    "analysisStatus": "none",  # analysis comes in phase 2
+    "analysisStatus": "none",  # no analysis requested in these tests
 }
 
 

@@ -14,6 +14,7 @@
 | `game-0001-detail.json` | `GameDetail` | `GET /api/games/{id}` |
 | `game-0001-analysis.json` | `GameAnalysis` | `GET /api/games/{id}/analysis` |
 | `analysis-status-running.json` | `AnalysisStatus` | `GET /api/games/{id}/analysis/status` |
+| `evaluate-startpos.json` | `PositionEvaluation` | `POST /api/evaluate` (Startstellung; Wert und Tiefe von Hand gesetzt) |
 | `import-job-running.json` | `ImportJob` | `POST /api/imports`, `GET /api/imports/{id}` |
 | `puzzle-next.json` | `Puzzle` | `GET /api/puzzles/next` |
 | `puzzle-attempt-*.json` | `PuzzleAttemptResult` | `POST /api/puzzles/{id}/attempt` |
