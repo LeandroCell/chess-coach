@@ -114,6 +114,11 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
         </Card>
 
         <Card icon="✎" title="Züge">
+          <Toggle
+            label="Bewertungsbalken in der Partie-Wiedergabe"
+            checked={settings.showEvalBar}
+            onChange={(showEvalBar) => update({ showEvalBar })}
+          />
           <Row label="Schreibweise">
             <Segmented
               options={NOTATIONS.map((n) => ({

@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { EvalBar } from '../analysis/EvalBar.tsx'
+import { evalAt } from '../analysis/evalBar.ts'
+import { useAnalysis } from '../analysis/useAnalysis.ts'
 import { api, errorMessage } from '../api/client.ts'
 import type { GameDetail } from '../api/schema.gen.ts'
 import { ChessBoard } from '../board/ChessBoard.tsx'
@@ -71,6 +74,7 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
   const clocks = clocksAt(moves, ply, startSeconds(game.timeControl))
   const lastMove = useMemo(() => lastMoveAt(moves, ply), [moves, ply])
   const atEnd = ply === moves.length
+  const analysis = useAnalysis(game.id, moves.length)
 
   const bar = (color: Side) => {
     const clock = clocks[color]
@@ -87,18 +91,24 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
     )
   }
 
+  const showEval = settings.showEvalBar
+  const evalPoint = analysis.kind === 'ready' ? evalAt(analysis.analysis, ply) : null
+
   return (
     <section className="play">
-      <div className="play-board-column">
+      <div className={`play-board-column${showEval ? ' with-eval' : ''}`}>
         {bar(orientation === 'white' ? 'black' : 'white')}
-        <div className="play-board">
-          <ChessBoard
-            fen={fenAt(initialFen, moves, ply)}
-            orientation={orientation}
-            turnColor={turn}
-            lastMove={lastMove}
-            inCheck={chess.inCheck()}
-          />
+        <div className="board-row">
+          {showEval && <EvalBar point={evalPoint} turn={turn} orientation={orientation} />}
+          <div className="play-board">
+            <ChessBoard
+              fen={fenAt(initialFen, moves, ply)}
+              orientation={orientation}
+              turnColor={turn}
+              lastMove={lastMove}
+              inCheck={chess.inCheck()}
+            />
+          </div>
         </div>
         {bar(orientation)}
       </div>

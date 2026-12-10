@@ -72,6 +72,8 @@ export interface Settings {
   highlightLastMove: boolean
   /** Piece animation in milliseconds, 0 = off. */
   animationMs: number
+  /** Stockfish evaluation bar next to the board (game replay). */
+  showEvalBar: boolean
   notation: NotationId
   /** Time spent per move in the replay move list. */
   showMoveTimes: boolean
@@ -91,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showDests: true,
   highlightLastMove: true,
   animationMs: 200,
+  showEvalBar: true,
   notation: 'en',
   showMoveTimes: true,
   appTheme: 'system',
@@ -120,6 +123,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   showDests: isBool,
   highlightLastMove: isBool,
   animationMs: inRange(0, 600),
+  showEvalBar: isBool,
   notation: oneOf(ids(NOTATIONS)),
   showMoveTimes: isBool,
   appTheme: oneOf(['system', 'light', 'dark']),
