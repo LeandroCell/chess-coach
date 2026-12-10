@@ -1,0 +1,229 @@
+/* Layout around the board: player bars above/below, panel on the right. */
+.play {
+  /* Board fits the window height (minus header and player bars), at most 640px. */
+  --board-max: min(640px, calc(100vh - 12rem));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+.play-board-column {
+  flex: 1 1 340px;
+  max-width: max(320px, var(--board-max));
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.play-board {
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+/* chessground fills its container; the container needs a real size. */
+.chess-board {
+  width: 100%;
+  height: 100%;
+}
+
+/* --- Player bars --- */
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 6px;
+  min-height: 2.6rem;
+}
+
+.player-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 4px;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.player-avatar-white {
+  background: #e8e4dc;
+  color: #2b2926;
+}
+
+.player-avatar-black {
+  background: #3a3733;
+  color: #e8e4dc;
+}
+
+.player-name {
+  font-weight: 600;
+}
+
+.player-rating {
+  margin-left: 0.35rem;
+  color: var(--muted);
+}
+
+.player-captured {
+  display: flex;
+  align-items: center;
+  min-height: 1.1rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.captured-piece {
+  margin-right: -0.2rem;
+}
+
+.captured-white {
+  color: #f4f1ec;
+  -webkit-text-stroke: 0.6px #555;
+}
+
+.captured-black {
+  color: #3a3733;
+  -webkit-text-stroke: 0.4px #999;
+}
+
+.player-lead {
+  margin-left: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Side to move: subtle highlight like a running clock. */
+.player-bar-active {
+  background: var(--panel-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* --- Right panel --- */
+.play-panel {
+  flex: 0 1 300px;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-bg);
+  border-radius: 8px;
+  overflow: hidden;
+  /* As tall as the board column; the move list scrolls inside. */
+  align-self: stretch;
+  max-height: calc(max(320px, var(--board-max)) + 6.5rem);
+}
+
+.panel-header {
+  padding: 0.7rem 1rem;
+  font-weight: 700;
+  text-align: center;
+  border-bottom: 1px solid light-dark(#e2ddd4, #3a3733);
+}
+
+.status {
+  margin: 0;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+}
+
+.status-checkmate {
+  color: #e05a4f;
+}
+
+.status-draw {
+  color: var(--muted);
+}
+
+.promotion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0 1rem 0.5rem;
+  padding: 0.5rem;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+}
+
+.panel-moves {
+  flex: 1;
+  min-height: 8rem;
+  overflow-y: auto;
+}
+
+.panel-moves .hint {
+  padding: 0 1rem;
+}
+
+/* --- Move list --- */
+.move-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-list li {
+  display: grid;
+  grid-template-columns: 3rem 1fr 1fr;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+}
+
+.move-row-even {
+  background: light-dark(#ebe7df, #2c2a26);
+}
+
+.move-number {
+  color: var(--muted);
+  padding-left: 0.5rem;
+}
+
+.move {
+  justify-self: start;
+  border: none;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.move:hover {
+  background: light-dark(#ddd7cc, #3a3733);
+}
+
+.move-current {
+  background: light-dark(#d8cbb8, #4b4640);
+}
+
+/* --- Navigation and actions --- */
+.move-nav {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.3rem;
+  padding: 0.5rem;
+  border-top: 1px solid light-dark(#e2ddd4, #3a3733);
+}
+
+.move-nav button {
+  border: none;
+  background: light-dark(#e2ddd4, #3a3733);
+  font-size: 1.1rem;
+  padding: 0.5rem 0;
+}
+
+.move-nav button:not(:disabled):hover {
+  background: light-dark(#d4cec2, #4b4640);
+}
+
+.panel-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0 0.5rem 0.6rem;
+}
+
+.panel-actions button {
+  flex: 1;
+  white-space: nowrap;
+}

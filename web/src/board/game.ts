@@ -76,9 +76,61 @@ export function gameStatus(chess: Chess): GameStatus {
   return { kind: 'playing', turn: toSide(chess.turn()), inCheck: chess.inCheck() }
 }
 
-/** Groups SAN moves into numbered rows: [[1, 'e4', 'e5'], [2, 'Nf3', undefined]]. */
-export function moveRows(moves: readonly PlayedMove[]): [number, string, string | undefined][] {
-  const rows: [number, string, string | undefined][] = []
-  for (let i = 0; i < moves.length; i += 2) rows.push([i / 2 + 1, moves[i].san, moves[i + 1]?.san])
+export interface MoveCell {
+  san: string
+  /** Position index after this move: 1 = after the first move. */
+  ply: number
+}
+
+export interface MoveRow {
+  number: number
+  white: MoveCell
+  black?: MoveCell
+}
+
+/** Groups SAN moves into numbered rows: 1. e4 e5, 2. Nf3 ... */
+export function moveRows(moves: readonly { san: string }[]): MoveRow[] {
+  const rows: MoveRow[] = []
+  for (let i = 0; i < moves.length; i += 2) {
+    rows.push({
+      number: i / 2 + 1,
+      white: { san: moves[i].san, ply: i + 1 },
+      black: moves[i + 1] && { san: moves[i + 1].san, ply: i + 2 },
+    })
+  }
   return rows
+}
+
+export type PieceSymbol = 'p' | 'n' | 'b' | 'r' | 'q' | 'k'
+
+/** Usual piece values, only for showing who is ahead in material. */
+export const PIECE_VALUES: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+
+export interface MaterialInfo {
+  /** Pieces each side has captured (so `white` lists black pieces), most valuable first. */
+  captured: Record<Side, PieceSymbol[]>
+  /** Material lead per side; 0 for the side that is behind or level. */
+  lead: Record<Side, number>
+}
+
+/** Captured pieces from the move history (chess.js), material lead from the board. */
+export function materialInfo(chess: Chess): MaterialInfo {
+  const captured: Record<Side, PieceSymbol[]> = { white: [], black: [] }
+  for (const move of chess.history({ verbose: true })) {
+    if (move.captured) captured[toSide(move.color)].push(move.captured)
+  }
+  const byValue = (a: PieceSymbol, b: PieceSymbol) => PIECE_VALUES[b] - PIECE_VALUES[a]
+  captured.white.sort(byValue)
+  captured.black.sort(byValue)
+
+  let balance = 0 // white minus black
+  for (const row of chess.board()) {
+    for (const square of row) {
+      if (square) balance += (square.color === 'w' ? 1 : -1) * PIECE_VALUES[square.type]
+    }
+  }
+  return {
+    captured,
+    lead: { white: Math.max(balance, 0), black: Math.max(-balance, 0) },
+  }
 }
