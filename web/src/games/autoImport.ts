@@ -9,8 +9,6 @@ import type { ImportJob } from '../api/schema.gen.ts'
  * games exist in the Chess.com archives; nothing here touches running games.
  */
 
-/** How often to check for new games while the app is open. */
-export const AUTO_IMPORT_INTERVAL_MS = 3 * 60_000
 /** Returning to the tab checks again, but not more often than this. */
 export const AUTO_IMPORT_MIN_GAP_MS = 60_000
 

@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { formatSan } from '../settings/settings.ts'
+import { useSettings } from '../settings/useSettings.ts'
 import { moveRows } from './game.ts'
 
 interface MoveListProps {
@@ -13,6 +15,7 @@ interface MoveListProps {
 /** Numbered two-column move list; the shown move is highlighted and every move is clickable. */
 export function MoveList({ moves, ply, onSelect, note }: MoveListProps) {
   const listRef = useRef<HTMLOListElement>(null)
+  const { settings } = useSettings()
 
   // Keep the highlighted move in view while stepping through a long game.
   useEffect(() => {
@@ -33,7 +36,7 @@ export function MoveList({ moves, ply, onSelect, note }: MoveListProps) {
                   className={`move${cell.ply === ply ? ' move-current' : ''}`}
                   onClick={() => onSelect(cell.ply)}
                 >
-                  {cell.san}
+                  {formatSan(cell.san, settings.notation)}
                 </button>
                 {note?.(cell.ply) && <span className="move-note">{note(cell.ply)}</span>}
               </span>

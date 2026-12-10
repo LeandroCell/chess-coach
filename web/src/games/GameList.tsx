@@ -9,6 +9,8 @@ import {
   timeControlLabel,
   type Outcome,
 } from './gameList.ts'
+import { myUsername } from '../settings/settings.ts'
+import { useSettings } from '../settings/useSettings.ts'
 import './games.css'
 import { openingName } from './openingName.ts'
 
@@ -38,6 +40,7 @@ type Load = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: '
 
 /** The imported games, newest first, seen from the player's side. */
 export function GameList({ onOpen }: { onOpen: (gameId: string) => void }) {
+  const { settings } = useSettings()
   const [games, setGames] = useState<GameSummary[]>([])
   const [total, setTotal] = useState(0)
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
@@ -62,7 +65,7 @@ export function GameList({ onOpen }: { onOpen: (gameId: string) => void }) {
     void fetchPage(0)
   }, [fetchPage])
 
-  const me = homePlayer(games, import.meta.env.VITE_CHESSCOM_USERNAME)
+  const me = homePlayer(games, myUsername(settings) ?? undefined)
   const views = games.map((game) => ({ game, side: perspective(game, me) }))
   const count = (outcome: Outcome) => views.filter((v) => v.side?.outcome === outcome).length
 

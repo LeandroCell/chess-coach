@@ -3,10 +3,15 @@ import { PlayBoard } from './board/PlayBoard.tsx'
 import { GameList } from './games/GameList.tsx'
 import { GameReplay } from './games/GameReplay.tsx'
 import { useAutoImport } from './games/useAutoImport.ts'
+import { myUsername } from './settings/settings.ts'
+import { SettingsPage } from './settings/SettingsPage.tsx'
+import { useSettings } from './settings/useSettings.ts'
 
+/** Main tabs; settings always stay last (far right). */
 const VIEWS = [
   { id: 'games', label: 'Meine Partien' },
   { id: 'board', label: 'Freies Brett' },
+  { id: 'settings', label: '⚙ Einstellungen' },
 ] as const
 
 type View = (typeof VIEWS)[number]['id']
@@ -17,7 +22,11 @@ export default function App() {
   const [view, setView] = useState<View>('games')
   /** Game shown in the replay; null = the list. */
   const [openGame, setOpenGame] = useState<string | null>(null)
-  const imports = useAutoImport(import.meta.env.VITE_CHESSCOM_USERNAME)
+  const { settings } = useSettings()
+  const imports = useAutoImport(myUsername(settings), {
+    enabled: settings.autoImport,
+    intervalMinutes: settings.autoImportMinutes,
+  })
   const { newGames, dismiss } = imports
 
   useEffect(() => {
@@ -25,6 +34,11 @@ export default function App() {
     const timer = setTimeout(dismiss, NOTICE_MS)
     return () => clearTimeout(timer)
   }, [newGames, dismiss])
+
+  function show(id: View) {
+    setView(id)
+    setOpenGame(null)
+  }
 
   return (
     <main>
@@ -36,10 +50,7 @@ export default function App() {
               key={id}
               className={id === view ? 'tab tab-active' : 'tab'}
               aria-current={id === view ? 'page' : undefined}
-              onClick={() => {
-                setView(id)
-                setOpenGame(null)
-              }}
+              onClick={() => show(id)}
             >
               {label}
             </button>
@@ -47,17 +58,19 @@ export default function App() {
         </nav>
       </header>
 
-      {/* New key after an import: the list loads again and shows the new games. */}
-      {view === 'board' ? (
+      {view === 'settings' ? (
+        <SettingsPage imports={imports} />
+      ) : view === 'board' ? (
         <PlayBoard />
       ) : openGame ? (
         <GameReplay gameId={openGame} onBack={() => setOpenGame(null)} />
       ) : (
+        // New key after an import: the list loads again and shows the new games.
         <GameList key={imports.revision} onOpen={setOpenGame} />
       )}
 
       {newGames > 0 && (
-        <button className="toast" onClick={() => setView('games')}>
+        <button className="toast" onClick={() => show('games')}>
           {newGames === 1 ? '1 neue Partie' : `${newGames} neue Partien`} importiert
         </button>
       )}

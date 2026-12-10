@@ -45,6 +45,12 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
 - Automatischer Import (`src/games/useAutoImport.ts`): nur im api-Modus mit `VITE_CHESSCOM_USERNAME`. Startet `POST /api/imports` mit `since` = aktueller UTC-Monat beim Start, alle 3 min und bei Fensterfokus; das Backend speichert nur neue Partien. Nur abgeschlossene Partien (Archiv), nie laufende.
 - Fehlt ein Feld, zuerst eine Vertragsänderung vorschlagen, nicht im Frontend erfinden.
 
+## Einstellungen
+
+- Reiter „Einstellungen“ steht immer ganz rechts (`src/settings/SettingsPage.tsx`).
+- Werte in `localStorage` (`chess-coach.settings.v1`), geprüft in `parseSettings` (`src/settings/settings.ts`), bereitgestellt über `SettingsProvider` / `useSettings()`.
+- Aussehen läuft über CSS-Variablen auf `:root` (`--board-light`, `--board-dark`, `--coord-scale`, `--accent`) und `data-pieces`. Design-Wünsche als neue Option dort einbauen, nicht fest im Code ändern.
+
 ## Funktionen
 
 - Brett und PGN-Wiedergabe

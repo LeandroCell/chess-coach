@@ -7,6 +7,8 @@ import { MoveList, MoveNav } from '../board/MoveList.tsx'
 import { PlayerBar } from '../board/PlayerBar.tsx'
 import '../board/play.css'
 import { perspective, terminationLabel, timeControlLabel } from './gameList.ts'
+import { useSettings } from '../settings/useSettings.ts'
+import { myUsername } from '../settings/settings.ts'
 import { openingName } from './openingName.ts'
 import {
   chessAt,
@@ -58,7 +60,8 @@ export function GameReplay({ gameId, onBack }: { gameId: string; onBack: () => v
 
 function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) {
   const [ply, setPly] = useState(0)
-  const side = perspective(game, import.meta.env.VITE_CHESSCOM_USERNAME ?? null)
+  const { settings } = useSettings()
+  const side = perspective(game, myUsername(settings))
   const [orientation, setOrientation] = useState<Side>(side?.myColor ?? 'white')
 
   const { moves, initialFen } = game
@@ -129,6 +132,7 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
             ply={ply}
             onSelect={setPly}
             note={(p) => {
+              if (!settings.showMoveTimes) return undefined
               const spent = moves[p - 1]?.timeSpentSeconds
               return spent == null ? undefined : formatSpent(spent)
             }}

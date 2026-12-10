@@ -6,10 +6,7 @@ type State =
 
 const MODE_LABEL = { fixtures: 'Beispieldaten', api: 'Backend' } as const
 
-/**
- * Shows where data comes from and whether it is reachable.
- * Not shown in the main UI on purpose: meant for the future settings page.
- */
+/** Shows where data comes from and whether it is reachable (settings page). */
 export function DataSourceBadge() {
   const [state, setState] = useState<State>({ kind: 'loading' })
 
@@ -35,9 +32,9 @@ export function DataSourceBadge() {
     <p className={`data-source data-source-${state.kind}`}>
       <span className="data-source-dot" />
       Datenquelle: <strong>{MODE_LABEL[apiMode]}</strong>
-      {state.kind === 'loading' && ' Â· lÃ¤dt â€¦'}
-      {state.kind === 'ok' && ` Â· ${state.total} ${state.total === 1 ? 'Partie' : 'Partien'}`}
-      {state.kind === 'error' && ` Â· Fehler: ${state.message}`}
+      {state.kind === 'loading' && ' · lädt …'}
+      {state.kind === 'ok' && ` · ${state.total} ${state.total === 1 ? 'Partie' : 'Partien'}`}
+      {state.kind === 'error' && ` · Fehler: ${state.message}`}
     </p>
   )
 }

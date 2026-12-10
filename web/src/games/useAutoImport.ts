@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, apiMode } from '../api/client.ts'
-import { AUTO_IMPORT_INTERVAL_MS, AUTO_IMPORT_MIN_GAP_MS, importRecentGames } from './autoImport.ts'
+import { AUTO_IMPORT_MIN_GAP_MS, importRecentGames } from './autoImport.ts'
 
 export interface AutoImportState {
   /** Increases whenever new games arrived; use it to reload lists. */
@@ -8,53 +8,74 @@ export interface AutoImportState {
   /** Number of games from the latest import that brought new ones, until dismissed. */
   newGames: number
   dismiss: () => void
+  /** Whether imports can run at all (real backend and a username). */
+  available: boolean
+  running: boolean
+  lastCheck: { at: Date; newGames: number; error?: string } | null
+  /** Check right away, e.g. from the settings page. */
+  checkNow: () => void
 }
 
 /**
- * Imports finished games of `username` in the background: on start, every few minutes
- * and when the window gets focus again. Only with the real backend (fixtures cannot import).
- * Failures stay in the console; the app keeps working with the games it has.
+ * Imports finished games of `username` in the background: on start, every
+ * `intervalMinutes` and when the window gets focus again. Only with the real
+ * backend (fixtures cannot import). Failures are kept in `lastCheck`; the app
+ * keeps working with the games it has.
  */
-export function useAutoImport(username: string | undefined): AutoImportState {
+export function useAutoImport(
+  username: string | null,
+  options: { enabled: boolean; intervalMinutes: number },
+): AutoImportState {
   const [revision, setRevision] = useState(0)
   const [newGames, setNewGames] = useState(0)
-  const running = useRef(false)
+  const [running, setRunning] = useState(false)
+  const [lastCheck, setLastCheck] = useState<AutoImportState['lastCheck']>(null)
+  const busy = useRef(false)
   const lastRun = useRef(0)
+  const available = apiMode === 'api' && !!username
 
-  useEffect(() => {
-    if (apiMode !== 'api' || !username) return
-    const user = username
-    let cancelled = false
-
-    async function check(force: boolean) {
-      if (running.current) return
+  const check = useCallback(
+    async (force: boolean) => {
+      if (!available || !username || busy.current) return
       if (!force && Date.now() - lastRun.current < AUTO_IMPORT_MIN_GAP_MS) return
-      running.current = true
+      busy.current = true
       lastRun.current = Date.now()
+      setRunning(true)
       try {
-        const count = await importRecentGames(api, user)
-        if (count > 0 && !cancelled) {
+        const count = await importRecentGames(api, username)
+        setLastCheck({ at: new Date(), newGames: count })
+        if (count > 0) {
           setNewGames(count)
           setRevision((r) => r + 1)
         }
       } catch (error) {
-        console.warn('Automatischer Import fehlgeschlagen:', error)
+        setLastCheck({
+          at: new Date(),
+          newGames: 0,
+          error: error instanceof Error ? error.message : String(error),
+        })
       } finally {
-        running.current = false
+        busy.current = false
+        setRunning(false)
       }
-    }
+    },
+    [available, username],
+  )
 
-    void check(true)
-    const timer = setInterval(() => void check(true), AUTO_IMPORT_INTERVAL_MS)
+  useEffect(() => {
+    if (!options.enabled) return
+    const first = setTimeout(() => void check(false), 0)
+    const timer = setInterval(() => void check(true), options.intervalMinutes * 60_000)
     const onFocus = () => void check(false)
     window.addEventListener('focus', onFocus)
     return () => {
-      cancelled = true
+      clearTimeout(first)
       clearInterval(timer)
       window.removeEventListener('focus', onFocus)
     }
-  }, [username])
+  }, [check, options.enabled, options.intervalMinutes])
 
   const dismiss = useCallback(() => setNewGames(0), [])
-  return { revision, newGames, dismiss }
+  const checkNow = useCallback(() => void check(true), [check])
+  return { revision, newGames, dismiss, available, running, lastCheck, checkNow }
 }
