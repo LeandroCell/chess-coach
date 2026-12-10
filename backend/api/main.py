@@ -16,7 +16,7 @@ from pydantic import BaseModel, WithJsonSchema
 
 from analysis.engine import Engine, SharedEngine
 from analysis.jobs import default_engine
-from api import analysis, games, imports, profile, puzzles
+from api import analysis, bot, games, imports, profile, puzzles
 from db.session import database_url, make_engine, make_session_factory
 from importer.chesscom import ChessComClient
 
@@ -65,8 +65,11 @@ def create_app(
         app.state.client_factory = client_factory
         app.state.engine_factory = engine_factory
         app.state.quick_engine = SharedEngine(engine_factory)
+        # Own process for the bot, so its strength options never touch the evaluations.
+        app.state.bot_engine = SharedEngine(engine_factory)
         yield
         app.state.quick_engine.close()
+        app.state.bot_engine.close()
         engine.dispose()
 
     app = FastAPI(title="Chess Coach API", version=API_VERSION, lifespan=lifespan)
@@ -86,6 +89,7 @@ def create_app(
     app.include_router(analysis.router)
     app.include_router(puzzles.router)
     app.include_router(profile.router)
+    app.include_router(bot.router)
     return app
 
 

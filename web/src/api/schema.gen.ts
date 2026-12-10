@@ -209,6 +209,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bot/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move of the bot at the given strength */
+        post: operations["botMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -398,6 +415,8 @@ export interface components {
             winPercent: number;
             /** @description null if the game is over (checkmate or stalemate) */
             bestMove: components["schemas"]["MoveRef"] | null;
+            /** @description Main line starting with bestMove, at most 6 plies; empty if the game is over */
+            pv: components["schemas"]["MoveRef"][];
             /** @description Search depth reached */
             depth: number;
         };
@@ -532,6 +551,21 @@ export interface components {
             openings: components["schemas"]["OpeningStats"][];
             timeTrouble: components["schemas"]["ProfileTimeTrouble"];
         };
+        BotMoveRequest: {
+            /** @description Position in FEN; must be a legal standard-chess position with a move to play */
+            fen: string;
+            /** @description Playing strength, roughly like Chess.com Elo */
+            elo: number;
+        };
+        /** @description A move of the bot. Stockfish limits its own strength from 1320 Elo up; below that a weaker move is chosen at random from several engine lines. */
+        BotMove: {
+            move: components["schemas"]["MoveRef"];
+            /**
+             * @description Engine that chose the move
+             * @enum {string}
+             */
+            engine: "stockfish" | "maia";
+        };
     };
     responses: never;
     parameters: never;
@@ -581,6 +615,8 @@ export type MotifCount = components['schemas']['MotifCount'];
 export type OpeningStats = components['schemas']['OpeningStats'];
 export type ProfileTimeTrouble = components['schemas']['ProfileTimeTrouble'];
 export type PlayerProfile = components['schemas']['PlayerProfile'];
+export type BotMoveRequest = components['schemas']['BotMoveRequest'];
+export type BotMove = components['schemas']['BotMove'];
 export type $defs = Record<string, never>;
 export interface operations {
     getHealth: {
@@ -1072,6 +1108,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    botMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotMove"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Engine not available (STOCKFISH_PATH missing or engine failed) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

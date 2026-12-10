@@ -126,11 +126,28 @@ def evaluate(body: EvaluateRequest, request: Request, session: SessionDep) -> Po
     except Exception as error:  # engine crashed or timed out
         raise HTTPException(503, f"Engine failed: {error}") from error
     session.commit()
-    best = result.best_move
+    pv = to_move_refs(board, result.lines[0].pv[:PV_PLIES] if result.lines else [])
     return PositionEvaluation(
         fen=body.fen,
         eval=result.score.as_dict(),
         win_percent=round(win_percent(result.score, board.turn == chess.WHITE), 1),
-        best_move=MoveRef(uci=best, san=board.san(chess.Move.from_uci(best))) if best else None,
+        best_move=pv[0] if pv else None,
+        pv=pv,
         depth=result.depth,
     )
+
+
+PV_PLIES = 6
+
+
+def to_move_refs(board: chess.Board, uci_moves: list[str]) -> list[MoveRef]:
+    """UCI moves from this position as MoveRefs; stops at the first illegal move."""
+    board = board.copy(stack=False)
+    refs = []
+    for uci in uci_moves:
+        move = chess.Move.from_uci(uci)
+        if move not in board.legal_moves:
+            break
+        refs.append(MoveRef(uci=uci, san=board.san(move)))
+        board.push(move)
+    return refs

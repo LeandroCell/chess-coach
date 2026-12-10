@@ -133,6 +133,8 @@ def test_evaluate_matches_the_fixture_shape(client):
     assert body["depth"] == 12
     assert body["bestMove"]["uci"] == "a2a3"  # fake engine: first move in UCI order
     assert body["bestMove"]["san"] == "a3"
+    # Fake engine line: best move, then the first reply in UCI order.
+    assert body["pv"] == [{"uci": "a2a3", "san": "a3"}, {"uci": "a7a5", "san": "a5"}]
 
 
 def test_evaluate_of_a_finished_game_has_no_best_move(client):
@@ -142,6 +144,7 @@ def test_evaluate_of_a_finished_game_has_no_best_move(client):
 
     assert body["eval"] == {"mate": 0}
     assert body["bestMove"] is None
+    assert body["pv"] == []
 
 
 @pytest.mark.parametrize("fen", ["not a fen", "8/8/8/8/8/8/8/8 w - - 0 1"])
@@ -205,3 +208,31 @@ def test_analysis_stored_before_v2_gets_the_tags(client, tmp_path):
     with Session(engine) as session:
         assert "phases" in session.get(GameAnalysis, "chesscom-live-0000000000").result
     engine.dispose()
+
+
+def test_bot_endpoint_matches_the_fixture_shape(client):
+    response = client.post("/api/bot/move", json={"fen": START_FEN, "elo": 1800})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == set(load_fixture("bot-move.json"))
+    assert body == {"move": {"uci": "a2a3", "san": "a3"}, "engine": "stockfish"}
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"fen": START_FEN, "elo": 99},
+        {"fen": START_FEN, "elo": 3001},
+        {"fen": "not a fen", "elo": 800},
+        {"fen": "R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1", "elo": 800},  # checkmated
+    ],
+)
+def test_bot_endpoint_rejects_bad_input(client, payload):
+    assert client.post("/api/bot/move", json=payload).status_code == 422
+
+
+def test_bot_endpoint_without_engine_is_503(client_without_engine):
+    response = client_without_engine.post("/api/bot/move", json={"fen": START_FEN, "elo": 800})
+
+    assert response.status_code == 503
