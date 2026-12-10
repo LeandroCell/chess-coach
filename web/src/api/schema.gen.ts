@@ -148,7 +148,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Next puzzle near the current puzzle rating */
+        /**
+         * Next puzzle near the current puzzle rating
+         * @description source=own-game returns the own mistake that has been due the longest (spaced repetition, theme is ignored) and 404 when none is due. Otherwise an untried puzzle near the current rating.
+         */
         get: operations["getNextPuzzle"];
         put?: never;
         post?: never;
@@ -167,7 +170,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check the player's moves so far; finishing (solved/failed) updates the rating once */
+        /**
+         * Check the player's moves so far; finishing (solved/failed) updates the rating once
+         * @description Own-game puzzles never change the rating (ratingUpdate stays null); every finished try schedules their next repetition.
+         */
         post: operations["attemptPuzzle"];
         delete?: never;
         options?: never;
@@ -220,6 +226,23 @@ export interface paths {
         put?: never;
         /** Move of the bot at the given strength */
         post: operations["botMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Today's training tasks: due own mistakes, weakest motif, rated puzzles */
+        get: operations["getDailyPlan"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -566,6 +589,32 @@ export interface components {
              */
             engine: "stockfish" | "maia";
         };
+        DailyPlan: {
+            /**
+             * Format: date
+             * @description Local calendar day of the backend
+             */
+            date: string;
+            /** @description Own-game puzzles due now (may exceed the review target) */
+            reviewsDue: number;
+            tasks: components["schemas"]["DailyTask"][];
+        };
+        /** @description One task of today. Fetch its puzzles with GET /api/puzzles/next?source=...&theme=... */
+        DailyTask: {
+            /**
+             * @description review: own mistakes due for repetition; motif: Lichess puzzles on the most often missed motif; puzzles: further rated Lichess puzzles
+             * @enum {string}
+             */
+            kind: "review" | "motif" | "puzzles";
+            /** @description Puzzles to do today */
+            target: number;
+            /** @description Puzzles finished today, at most target */
+            done: number;
+            /** @enum {string} */
+            source: "lichess" | "own-game";
+            /** @description Theme filter for /api/puzzles/next; null = none */
+            theme: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -617,6 +666,8 @@ export type ProfileTimeTrouble = components['schemas']['ProfileTimeTrouble'];
 export type PlayerProfile = components['schemas']['PlayerProfile'];
 export type BotMoveRequest = components['schemas']['BotMoveRequest'];
 export type BotMove = components['schemas']['BotMove'];
+export type DailyPlan = components['schemas']['DailyPlan'];
+export type DailyTask = components['schemas']['DailyTask'];
 export type $defs = Record<string, never>;
 export interface operations {
     getHealth: {
@@ -1150,6 +1201,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getDailyPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyPlan"];
                 };
             };
         };

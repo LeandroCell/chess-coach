@@ -2,6 +2,8 @@
 
 Rules (docs/decisions.md): one rating per local installation, starting from the Chess.com
 rating of the most recently imported account; only the first finished try of a puzzle counts.
+Own-game puzzles (puzzles/own.py) never change the rating; they are repeated by spaced
+repetition instead (puzzles/review.py).
 """
 
 import random
@@ -18,8 +20,10 @@ from db.models import (
     Puzzle,
     PuzzleAttempt,
     PuzzleRatingState,
+    PuzzleReview,
     PuzzleTheme,
 )
+from puzzles import own, review
 from puzzles.glicko2 import Rating, update
 
 DEFAULT_RATING = 1500.0
@@ -94,6 +98,10 @@ def next_puzzle(
     that direction, it walks the other way.
     """
     rng = rng or random.Random()
+    if source == own.SOURCE:
+        # Own mistakes come back by spaced repetition: the longest-due one, theme ignored.
+        own.extract_pending(session)
+        return review.next_due(session)
     rating = current_rating(session).rating
     target = rating + rng.uniform(-WINDOW, WINDOW)
     query = select(Puzzle).where(~exists().where(PuzzleAttempt.puzzle_id == Puzzle.id))
@@ -193,6 +201,14 @@ def attempt(session: Session, puzzle: Puzzle, moves: list[str]) -> AttemptResult
         return AttemptResult(status, reply, None)
 
     solution = puzzle.moves.split()[1:]
+    if puzzle.source == own.SOURCE:
+        # Every finished try counts for the repetition; the rating stays as it is.
+        state = session.get(PuzzleReview, puzzle.id)
+        if state is None:
+            state = PuzzleReview(puzzle_id=puzzle.id, box=0, reviews=0, lapses=0)
+            session.add(state)
+        review.schedule(state, status == "solved")
+        return AttemptResult(status, None, solution)
     if session.get(PuzzleAttempt, puzzle.id) is not None:  # tried before: no rating change
         return AttemptResult(status, None, solution)
 

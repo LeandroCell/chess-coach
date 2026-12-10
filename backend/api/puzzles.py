@@ -58,6 +58,7 @@ def get_next_puzzle(
     ] = None,
 ) -> Puzzle:
     row = next_puzzle(session, theme=theme, source=source)
+    session.commit()  # own-game puzzles created from new analyses
     if row is None:
         raise HTTPException(
             404, "No matching puzzle (import puzzles with python -m puzzles.lichess)"

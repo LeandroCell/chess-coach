@@ -32,6 +32,9 @@
     },
     {
       "name": "bot"
+    },
+    {
+      "name": "daily"
     }
   ],
   "paths": {
@@ -543,7 +546,8 @@
               }
             }
           }
-        }
+        },
+        "description": "source=own-game returns the own mistake that has been due the longest (spaced repetition, theme is ignored) and 404 when none is due. Otherwise an untried puzzle near the current rating."
       }
     },
     "/api/puzzles/{puzzleId}/attempt": {
@@ -604,7 +608,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Own-game puzzles never change the rating (ratingUpdate stays null); every finished try schedules their next repetition."
       }
     },
     "/api/puzzles/rating": {
@@ -738,6 +743,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/daily": {
+      "get": {
+        "tags": [
+          "daily"
+        ],
+        "summary": "Today's training tasks: due own mistakes, weakest motif, rated puzzles",
+        "operationId": "getDailyPlan",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPlan"
                 }
               }
             }
@@ -2147,6 +2173,79 @@
           "move",
           "engine"
         ]
+      },
+      "DailyPlan": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Local calendar day of the backend"
+          },
+          "reviewsDue": {
+            "type": "integer",
+            "description": "Own-game puzzles due now (may exceed the review target)"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/DailyTask"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "reviewsDue",
+          "tasks"
+        ]
+      },
+      "DailyTask": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "review",
+              "motif",
+              "puzzles"
+            ],
+            "description": "review: own mistakes due for repetition; motif: Lichess puzzles on the most often missed motif; puzzles: further rated Lichess puzzles"
+          },
+          "target": {
+            "type": "integer",
+            "description": "Puzzles to do today"
+          },
+          "done": {
+            "type": "integer",
+            "description": "Puzzles finished today, at most target"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "lichess",
+              "own-game"
+            ]
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Theme filter for /api/puzzles/next; null = none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "target",
+          "done",
+          "source",
+          "theme"
+        ],
+        "description": "One task of today. Fetch its puzzles with GET /api/puzzles/next?source=...&theme=..."
       }
     }
   }

@@ -3,6 +3,7 @@
 They are separate from the ORM models in db/models.py (see docs/decisions.md).
 """
 
+import datetime as dt
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -440,3 +441,34 @@ class PlayerProfile(ApiModel):
     motifs: list[MotifCount] = Field(description="Most often missed first")
     openings: list[OpeningStats] = Field(description="Most played first")
     time_trouble: ProfileTimeTrouble
+
+
+# --- Daily plan ---------------------------------------------------------------------------
+
+DailyTaskKind = Annotated[
+    Literal["review", "motif", "puzzles"],
+    WithJsonSchema(
+        {
+            "type": "string",
+            "enum": ["review", "motif", "puzzles"],
+            "description": "review: own mistakes due for repetition; motif: Lichess puzzles "
+            "on the most often missed motif; puzzles: further rated Lichess puzzles",
+        }
+    ),
+]
+
+
+class DailyTask(ApiModel):
+    """One task of today. Fetch its puzzles with GET /api/puzzles/next?source=...&theme=..."""
+
+    kind: DailyTaskKind
+    target: int = Field(description="Puzzles to do today")
+    done: int = Field(description="Puzzles finished today, at most target")
+    source: PuzzleSource
+    theme: str | None = Field(description="Theme filter for /api/puzzles/next; null = none")
+
+
+class DailyPlan(ApiModel):
+    date: dt.date = Field(description="Local calendar day of the backend")
+    reviews_due: int = Field(description="Own-game puzzles due now (may exceed the review target)")
+    tasks: list[DailyTask]

@@ -16,7 +16,7 @@ from pydantic import BaseModel, WithJsonSchema
 
 from analysis.engine import Engine, SharedEngine
 from analysis.jobs import default_engine
-from api import analysis, bot, games, imports, profile, puzzles
+from api import analysis, bot, daily, games, imports, profile, puzzles
 from db.session import database_url, make_engine, make_session_factory
 from importer.chesscom import ChessComClient
 
@@ -90,6 +90,7 @@ def create_app(
     app.include_router(puzzles.router)
     app.include_router(profile.router)
     app.include_router(bot.router)
+    app.include_router(daily.router)
     return app
 
 

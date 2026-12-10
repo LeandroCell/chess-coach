@@ -196,6 +196,8 @@ class GameAnalysis(Base):
     result: Mapped[dict | None] = mapped_column(JSON)
     requested_at: Mapped[datetime] = mapped_column(default=utcnow)
     finished_at: Mapped[datetime | None]
+    # When own-game puzzles were taken from this analysis (puzzles/own.py); None = not yet.
+    puzzles_extracted_at: Mapped[datetime | None]
 
     game: Mapped[Game] = relationship(back_populates="analysis")
 
@@ -271,3 +273,23 @@ class PuzzleAttempt(Base):
     rating_after: Mapped[float]
     deviation_after: Mapped[float]
     finished_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class PuzzleReview(Base):
+    """Spaced-repetition state of an own-game puzzle (Leitner boxes, see puzzles/review.py).
+
+    Created together with the puzzle, due at once. Every finished try moves it to another box.
+    """
+
+    __tablename__ = "puzzle_reviews"
+    __table_args__ = (Index("ix_puzzle_reviews_due_at", "due_at"),)
+
+    puzzle_id: Mapped[str] = mapped_column(
+        ForeignKey("puzzles.id", ondelete="CASCADE"), primary_key=True
+    )
+    box: Mapped[int] = mapped_column(default=0)
+    due_at: Mapped[datetime] = mapped_column(default=utcnow)
+    reviews: Mapped[int] = mapped_column(default=0)
+    lapses: Mapped[int] = mapped_column(default=0)
+    last_reviewed_at: Mapped[datetime | None]
+    last_solved: Mapped[bool | None]
