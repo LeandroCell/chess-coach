@@ -21,10 +21,12 @@ interface PlayerBarProps {
   lead: number
   /** Highlights the bar of the side to move. */
   active: boolean
+  /** Remaining time, already formatted ("4:58"); omitted = no clock. */
+  clock?: string
 }
 
-/** Name, rating and captured pieces above or below the board. */
-export function PlayerBar({ name, rating, side, captured, lead, active }: PlayerBarProps) {
+/** Name, rating, captured pieces and clock above or below the board. */
+export function PlayerBar({ name, rating, side, captured, lead, active, clock }: PlayerBarProps) {
   const capturedSide = side === 'white' ? 'black' : 'white'
   return (
     <div className={`player-bar${active ? ' player-bar-active' : ''}`}>
@@ -45,6 +47,7 @@ export function PlayerBar({ name, rating, side, captured, lead, active }: Player
           {lead > 0 && <span className="player-lead">+{lead}</span>}
         </div>
       </div>
+      {clock && <span className={`player-clock player-clock-${side}`}>{clock}</span>}
     </div>
   )
 }

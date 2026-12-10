@@ -41,6 +41,7 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
   - Datenschicht: `src/api/client.ts` exportiert `api` (typisierter Client über `openapi-fetch`). Aufrufe immer darüber, z. B. `api.GET('/api/games/{gameId}', { params: { path: { gameId } } })`.
   - `VITE_API_MODE=fixtures` (Standard) beantwortet alles lokal über `src/api/fixtureFetch.ts`; `VITE_API_MODE=api` nutzt das Backend. Lokal in `web/.env.local` setzen (Vorlage `.env.example`). Im Dev-Server leitet Vite `/api` an `http://127.0.0.1:8000` weiter.
   - Fehlertexte mit `errorMessage(error)` anzeigen: `detail` ist bei 422 eine Liste.
+- Partie-Wiedergabe: `src/games/GameReplay.tsx` lädt `/api/games/{gameId}`; Stellungen kommen aus `fenAfter`, Uhren aus `clockSeconds` (`src/games/replay.ts`). Brett-Bausteine `PlayerBar`, `MoveList`/`MoveNav` (Pfeiltasten) teilt sie mit dem freien Brett.
 - Automatischer Import (`src/games/useAutoImport.ts`): nur im api-Modus mit `VITE_CHESSCOM_USERNAME`. Startet `POST /api/imports` mit `since` = aktueller UTC-Monat beim Start, alle 3 min und bei Fensterfokus; das Backend speichert nur neue Partien. Nur abgeschlossene Partien (Archiv), nie laufende.
 - Fehlt ein Feld, zuerst eine Vertragsänderung vorschlagen, nicht im Frontend erfinden.
 

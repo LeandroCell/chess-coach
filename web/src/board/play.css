@@ -200,6 +200,42 @@
   background: light-dark(#ddd7cc, #3a3733);
 }
 
+.move-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.move-note {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.player-clock {
+  margin-left: auto;
+  min-width: 5.5rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  text-align: right;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-clock-white {
+  background: #e8e4dc;
+  color: #2b2926;
+}
+
+.player-clock-black {
+  background: #2b2926;
+  color: #e8e4dc;
+}
+
+.player-bar:not(.player-bar-active) .player-clock {
+  opacity: 0.55;
+}
+
 .move-current {
   background: light-dark(#d8cbb8, #4b4640);
 }
@@ -222,6 +258,47 @@
 
 .move-nav button:not(:disabled):hover {
   background: light-dark(#d4cec2, #4b4640);
+}
+
+/* --- Game replay panel --- */
+.replay-header {
+  display: grid;
+  grid-template-columns: 2rem 1fr 2rem;
+  align-items: center;
+}
+
+.replay-back {
+  border: none;
+  padding: 0.2rem;
+  font-size: 1.1rem;
+}
+
+.replay-meta {
+  margin: 0.2rem 0 0.6rem;
+  padding: 0 1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.replay-outcome {
+  margin-right: 0.5rem;
+  font-weight: 700;
+}
+
+.replay-outcome.outcome-win {
+  color: #4caf50;
+}
+
+.replay-outcome.outcome-loss {
+  color: #e05a4f;
+}
+
+.replay-link {
+  flex: 1;
+  text-align: center;
+  padding: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .panel-actions {

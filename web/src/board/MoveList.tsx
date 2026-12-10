@@ -6,10 +6,12 @@ interface MoveListProps {
   /** Position shown on the board: 0 = start, n = after the n-th move. */
   ply: number
   onSelect: (ply: number) => void
+  /** Small extra text after a move, e.g. the time spent on it. */
+  note?: (ply: number) => string | undefined
 }
 
 /** Numbered two-column move list; the shown move is highlighted and every move is clickable. */
-export function MoveList({ moves, ply, onSelect }: MoveListProps) {
+export function MoveList({ moves, ply, onSelect, note }: MoveListProps) {
   const listRef = useRef<HTMLOListElement>(null)
 
   // Keep the highlighted move in view while stepping through a long game.
@@ -26,13 +28,15 @@ export function MoveList({ moves, ply, onSelect }: MoveListProps) {
           <span className="move-number">{number}.</span>
           {[white, black].map((cell, i) =>
             cell ? (
-              <button
-                key={i}
-                className={`move${cell.ply === ply ? ' move-current' : ''}`}
-                onClick={() => onSelect(cell.ply)}
-              >
-                {cell.san}
-              </button>
+              <span key={i} className="move-cell">
+                <button
+                  className={`move${cell.ply === ply ? ' move-current' : ''}`}
+                  onClick={() => onSelect(cell.ply)}
+                >
+                  {cell.san}
+                </button>
+                {note?.(cell.ply) && <span className="move-note">{note(cell.ply)}</span>}
+              </span>
             ) : (
               <span key={i} />
             ),

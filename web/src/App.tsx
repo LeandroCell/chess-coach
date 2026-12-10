@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PlayBoard } from './board/PlayBoard.tsx'
 import { GameList } from './games/GameList.tsx'
+import { GameReplay } from './games/GameReplay.tsx'
 import { useAutoImport } from './games/useAutoImport.ts'
 
 const VIEWS = [
@@ -14,6 +15,8 @@ const NOTICE_MS = 6000
 
 export default function App() {
   const [view, setView] = useState<View>('games')
+  /** Game shown in the replay; null = the list. */
+  const [openGame, setOpenGame] = useState<string | null>(null)
   const imports = useAutoImport(import.meta.env.VITE_CHESSCOM_USERNAME)
   const { newGames, dismiss } = imports
 
@@ -33,7 +36,10 @@ export default function App() {
               key={id}
               className={id === view ? 'tab tab-active' : 'tab'}
               aria-current={id === view ? 'page' : undefined}
-              onClick={() => setView(id)}
+              onClick={() => {
+                setView(id)
+                setOpenGame(null)
+              }}
             >
               {label}
             </button>
@@ -42,7 +48,13 @@ export default function App() {
       </header>
 
       {/* New key after an import: the list loads again and shows the new games. */}
-      {view === 'games' ? <GameList key={imports.revision} /> : <PlayBoard />}
+      {view === 'board' ? (
+        <PlayBoard />
+      ) : openGame ? (
+        <GameReplay gameId={openGame} onBack={() => setOpenGame(null)} />
+      ) : (
+        <GameList key={imports.revision} onOpen={setOpenGame} />
+      )}
 
       {newGames > 0 && (
         <button className="toast" onClick={() => setView('games')}>

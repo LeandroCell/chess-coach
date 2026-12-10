@@ -37,7 +37,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', {
 type Load = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready' }
 
 /** The imported games, newest first, seen from the player's side. */
-export function GameList() {
+export function GameList({ onOpen }: { onOpen: (gameId: string) => void }) {
   const [games, setGames] = useState<GameSummary[]>([])
   const [total, setTotal] = useState(0)
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
@@ -108,7 +108,19 @@ export function GameList() {
           {views.map(({ game, side }) => {
             const outcome = side?.outcome ?? 'unknown'
             return (
-              <li key={game.id} className={`game-row outcome-${outcome}`}>
+              <li
+                key={game.id}
+                className={`game-row outcome-${outcome}`}
+                role="button"
+                tabIndex={0}
+                onClick={() => onOpen(game.id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    onOpen(game.id)
+                  }
+                }}
+              >
                 <span className="game-result">{side ? OUTCOME_LABEL[outcome] : game.result}</span>
 
                 <div className="game-main">

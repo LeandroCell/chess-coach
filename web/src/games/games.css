@@ -76,6 +76,17 @@
   border-left: 4px solid var(--draw);
 }
 
+.game-row {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.game-row:hover,
+.game-row:focus-visible {
+  background: light-dark(#ebe7df, #2f2c28);
+  outline: none;
+}
+
 .game-row.outcome-win {
   border-left-color: var(--win);
 }
