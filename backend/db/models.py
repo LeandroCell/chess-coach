@@ -240,3 +240,30 @@ class PuzzleTheme(Base):
     puzzle_id: Mapped[str] = mapped_column(
         ForeignKey("puzzles.id", ondelete="CASCADE"), primary_key=True
     )
+
+
+class PuzzleRatingState(Base):
+    """The local player's puzzle rating (Glicko-2). One row; created at the first rated try."""
+
+    __tablename__ = "puzzle_rating"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    rating: Mapped[float]
+    deviation: Mapped[float]
+    volatility: Mapped[float]
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
+class PuzzleAttempt(Base):
+    """The first finished try of a puzzle; only this one changes the rating."""
+
+    __tablename__ = "puzzle_attempts"
+
+    puzzle_id: Mapped[str] = mapped_column(
+        ForeignKey("puzzles.id", ondelete="CASCADE"), primary_key=True
+    )
+    solved: Mapped[bool]
+    rating_before: Mapped[float]
+    rating_after: Mapped[float]
+    deviation_after: Mapped[float]
+    finished_at: Mapped[datetime] = mapped_column(default=utcnow)
