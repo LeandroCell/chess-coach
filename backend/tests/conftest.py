@@ -12,3 +12,9 @@ def session(tmp_path) -> Session:
     with make_session_factory(engine)() as session:
         yield session
     engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def no_auto_analysis(monkeypatch):
+    """Imports in tests do not analyse games on their own; test_auto_analysis turns it on."""
+    monkeypatch.setenv("CHESS_COACH_AUTO_ANALYZE", "0")
