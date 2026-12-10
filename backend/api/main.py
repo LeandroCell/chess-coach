@@ -14,7 +14,9 @@ from alembic.config import Config
 from fastapi import FastAPI
 from pydantic import BaseModel, WithJsonSchema
 
-from api import games, imports
+from analysis.engine import Engine, SharedEngine
+from analysis.jobs import default_engine
+from api import analysis, games, imports, puzzles
 from db.session import database_url, make_engine, make_session_factory
 from importer.chesscom import ChessComClient
 
@@ -48,8 +50,10 @@ def migrate(db_url: str) -> None:
 def create_app(
     db_url: str | None = None,
     client_factory: Callable[[], ChessComClient] = ChessComClient,
+    engine_factory: Callable[[], Engine] = default_engine,
 ) -> FastAPI:
-    """Tests pass their own database URL and a Chess.com client without network."""
+    """Tests pass their own database URL, a Chess.com client without network and a fake
+    engine."""
     load_env_file()
     db_url = db_url or database_url()
 
@@ -59,7 +63,10 @@ def create_app(
         engine = make_engine(db_url)
         app.state.session_factory = make_session_factory(engine)
         app.state.client_factory = client_factory
+        app.state.engine_factory = engine_factory
+        app.state.quick_engine = SharedEngine(engine_factory)
         yield
+        app.state.quick_engine.close()
         engine.dispose()
 
     app = FastAPI(title="Chess Coach API", version=API_VERSION, lifespan=lifespan)
@@ -76,6 +83,8 @@ def create_app(
 
     app.include_router(imports.router)
     app.include_router(games.router)
+    app.include_router(analysis.router)
+    app.include_router(puzzles.router)
     return app
 
 

@@ -1,0 +1,159 @@
+import sys
+from pathlib import Path
+
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+
+from analysis.engine import Engine, EngineUnavailable
+from api.main import create_app
+from importer.cache import ArchiveCache
+from importer.chesscom import ChessComClient
+from tests.test_api import BASE, fixture_raw_game, import_games, load_fixture
+
+FAKE_ENGINE = [sys.executable, str(Path(__file__).with_name("fake_uci.py"))]
+GAME = "/api/games/chesscom-live-0000000000"
+START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+
+def make_client(tmp_path, engine_factory):
+    routes = {
+        f"{BASE}/archives": httpx2.Response(200, json={"archives": [f"{BASE}/2026/11"]}),
+        f"{BASE}/2026/11": httpx2.Response(200, json={"games": [fixture_raw_game()]}),
+    }
+
+    def client_factory() -> ChessComClient:
+        return ChessComClient(
+            cache=ArchiveCache(tmp_path / "cache"),
+            http=httpx2.Client(
+                transport=httpx2.MockTransport(
+                    lambda request: routes.get(str(request.url), httpx2.Response(404))
+                )
+            ),
+        )
+
+    app = create_app(
+        f"sqlite:///{(tmp_path / 'api.db').as_posix()}", client_factory, engine_factory
+    )
+    return TestClient(app)
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHESS_COACH_ANALYSIS_DEPTH", "3")
+    with make_client(tmp_path, lambda: Engine(FAKE_ENGINE)) as test_client:
+        import_games(test_client)
+        yield test_client
+
+
+@pytest.fixture
+def client_without_engine(tmp_path):
+    def no_engine() -> Engine:
+        raise EngineUnavailable("STOCKFISH_PATH is not set")
+
+    with make_client(tmp_path, no_engine) as test_client:
+        import_games(test_client)
+        yield test_client
+
+
+def test_status_is_none_before_any_request(client):
+    status = client.get(f"{GAME}/analysis/status").json()
+
+    assert status == {
+        "gameId": "chesscom-live-0000000000",
+        "status": "none",
+        "pliesTotal": None,
+        "pliesDone": None,
+        "error": None,
+    }
+    assert client.get(f"{GAME}/analysis").status_code == 409
+
+
+def test_requested_analysis_runs_and_matches_the_fixture_shape(client):
+    response = client.post(f"{GAME}/analysis")
+    assert response.status_code == 202
+    assert response.json()["status"] == "queued"
+    assert set(response.json()) == set(load_fixture("analysis-status-running.json"))
+
+    # TestClient runs background tasks before returning, so the analysis is finished.
+    status = client.get(f"{GAME}/analysis/status").json()
+    assert status["status"] == "done"
+    assert status["pliesDone"] == status["pliesTotal"] == 14
+
+    analysis = client.get(f"{GAME}/analysis").json()
+    fixture = load_fixture("game-0001-analysis.json")
+    assert set(analysis) == set(fixture)
+    assert len(analysis["moves"]) == len(fixture["moves"]) == 14
+    assert set(analysis["moves"][0]) == set(fixture["moves"][0])
+    assert analysis["engine"]["depth"] == 3
+    assert [move["san"] for move in analysis["moves"]] == [m["san"] for m in fixture["moves"]]
+
+    assert client.get(GAME).json()["analysisStatus"] == "done"
+    assert client.get("/api/games").json()["items"][0]["analysisStatus"] == "done"
+
+
+def test_second_request_returns_the_current_status(client):
+    client.post(f"{GAME}/analysis")
+
+    again = client.post(f"{GAME}/analysis")
+
+    assert again.status_code == 202
+    assert again.json()["status"] == "done"
+
+
+def test_failed_analysis_reports_the_error(client_without_engine):
+    client_without_engine.post(f"{GAME}/analysis")
+
+    status = client_without_engine.get(f"{GAME}/analysis/status").json()
+    assert status["status"] == "failed"
+    assert status["error"] == "STOCKFISH_PATH is not set"
+    assert client_without_engine.get(f"{GAME}/analysis").status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [("post", "/analysis"), ("get", "/analysis"), ("get", "/analysis/status")],
+)
+def test_unknown_game_is_404(client, method, path):
+    response = client.request(method, f"/api/games/nope{path}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Game not found"}
+
+
+def test_evaluate_matches_the_fixture_shape(client):
+    response = client.post("/api/evaluate", json={"fen": START_FEN})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == set(load_fixture("evaluate-startpos.json"))
+    assert body["fen"] == START_FEN
+    assert body["eval"] == {"cp": 0}
+    assert body["winPercent"] == 50.0
+    assert body["depth"] == 12
+    assert body["bestMove"]["uci"] == "a2a3"  # fake engine: first move in UCI order
+    assert body["bestMove"]["san"] == "a3"
+
+
+def test_evaluate_of_a_finished_game_has_no_best_move(client):
+    mated = "R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1"
+
+    body = client.post("/api/evaluate", json={"fen": mated}).json()
+
+    assert body["eval"] == {"mate": 0}
+    assert body["bestMove"] is None
+
+
+@pytest.mark.parametrize("fen", ["not a fen", "8/8/8/8/8/8/8/8 w - - 0 1"])
+def test_evaluate_rejects_invalid_positions(client, fen):
+    response = client.post("/api/evaluate", json={"fen": fen})
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "fen"]
+
+
+def test_evaluate_without_engine_is_503(client_without_engine):
+    response = client_without_engine.post("/api/evaluate", json={"fen": START_FEN})
+
+    assert response.status_code == 503
+    assert "STOCKFISH_PATH" in response.json()["detail"]
