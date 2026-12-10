@@ -1,0 +1,102 @@
+/* Evaluation bar left of the board, chess.com style. */
+.eval-bar {
+  --eval-white: #f2f0ec;
+  --eval-black: #403d39;
+  position: relative;
+  flex: none;
+  width: var(--eval-width);
+  align-self: stretch;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--eval-black);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
+}
+
+/* White's part: grows from White's edge of the board. */
+.eval-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--eval-white);
+  transition: height 0.45s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+
+.eval-bar-white .eval-fill {
+  bottom: 0;
+}
+
+.eval-bar-black .eval-fill {
+  top: 0;
+}
+
+/* Middle line, like chess.com: shows where equal is. */
+.eval-bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: rgb(214 79 66 / 55%);
+  pointer-events: none;
+}
+
+.eval-bar-empty {
+  opacity: 0.45;
+}
+
+.eval-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  z-index: 1;
+}
+
+.eval-label-top {
+  top: 0.35rem;
+}
+
+.eval-label-bottom {
+  bottom: 0.35rem;
+}
+
+.eval-label-white {
+  color: #403d39;
+}
+
+.eval-label-black {
+  color: #f2f0ec;
+}
+
+/* Board row: bar + board side by side; the board stays square. */
+.board-row {
+  display: flex;
+  gap: var(--eval-gap);
+}
+
+.board-row .play-board {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Player bars line up with the board, not with the eval bar. */
+.with-eval {
+  --eval-width: 1.75rem;
+  --eval-gap: 0.4rem;
+}
+
+/* The bar adds to the column width, so the board keeps its size. */
+.play-board-column.with-eval {
+  max-width: calc(max(320px, var(--board-max)) + var(--eval-width) + var(--eval-gap));
+}
+
+.with-eval > .player-bar {
+  margin-left: calc(var(--eval-width) + var(--eval-gap));
+}

@@ -7,6 +7,7 @@ import type { Api } from '@lichess-org/chessground/api'
 import type { Config } from '@lichess-org/chessground/config'
 import type { Square } from 'chess.js'
 import { useEffect, useRef } from 'react'
+import { useSettings } from '../settings/useSettings.ts'
 import type { Side } from './game.ts'
 
 export interface ChessBoardProps {
@@ -21,18 +22,17 @@ export interface ChessBoardProps {
 }
 
 /**
- * Thin React wrapper around chessground (the lichess board).
- * chessground keeps its own DOM, so we create it once and push changes with `api.set`.
+ * Thin React wrapper around chessground (the lichess board), styled by the user settings.
+ * chessground draws coordinates only when it is created, so the board is rebuilt
+ * when that setting changes; everything else is pushed with `api.set`.
  */
-export function ChessBoard({
-  fen,
-  orientation,
-  turnColor,
-  dests,
-  lastMove,
-  inCheck,
-  onMove,
-}: ChessBoardProps) {
+export function ChessBoard(props: ChessBoardProps) {
+  const { settings } = useSettings()
+  return <Board key={settings.coordinates ? 'coords' : 'plain'} {...props} />
+}
+
+function Board({ fen, orientation, turnColor, dests, lastMove, inCheck, onMove }: ChessBoardProps) {
+  const { settings } = useSettings()
   const elementRef = useRef<HTMLDivElement>(null)
   const apiRef = useRef<Api | null>(null)
   // Keep the latest callback without recreating the board on every render.
@@ -41,10 +41,30 @@ export function ChessBoard({
     onMoveRef.current = onMove
   }, [onMove])
 
+  const config: Config = {
+    fen,
+    orientation,
+    turnColor,
+    lastMove,
+    check: inCheck ? turnColor : false,
+    viewOnly: dests === undefined,
+    movable: { color: dests ? turnColor : undefined, dests, showDests: settings.showDests },
+    animation: { enabled: settings.animationMs > 0, duration: settings.animationMs },
+    highlight: { lastMove: settings.highlightLastMove, check: true },
+  }
+  // Latest config for the creation effect, which runs only once per mount.
+  const configRef = useRef(config)
+  useEffect(() => {
+    configRef.current = config
+  })
+
   useEffect(() => {
     if (!elementRef.current) return
     const api = Chessground(elementRef.current, {
+      ...configRef.current,
+      coordinates: settings.coordinates,
       movable: {
+        ...configRef.current.movable,
         free: false,
         events: { after: (from, to) => onMoveRef.current?.(from as Square, to as Square) },
       },
@@ -56,20 +76,23 @@ export function ChessBoard({
       api.destroy()
       apiRef.current = null
     }
+    // settings.coordinates is fixed per mount (see the key in ChessBoard).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    const config: Config = {
-      fen,
-      orientation,
-      turnColor,
-      lastMove,
-      check: inCheck ? turnColor : false,
-      viewOnly: dests === undefined,
-      movable: { color: dests ? turnColor : undefined, dests },
-    }
-    apiRef.current?.set(config)
-  }, [fen, orientation, turnColor, dests, lastMove, inCheck])
+    apiRef.current?.set(configRef.current)
+  }, [
+    fen,
+    orientation,
+    turnColor,
+    dests,
+    lastMove,
+    inCheck,
+    settings.showDests,
+    settings.animationMs,
+    settings.highlightLastMove,
+  ])
 
   return <div ref={elementRef} className="chess-board" />
 }

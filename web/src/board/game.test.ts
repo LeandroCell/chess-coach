@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   gameStatus,
   legalDests,
+  materialInfo,
   moveRows,
   needsPromotion,
   playMove,
@@ -69,10 +70,21 @@ describe('board game logic', () => {
     expect(moves?.[0]).toMatchObject({ san: 'a8=N', promotion: 'n' })
   })
 
-  it('groups moves into numbered rows', () => {
+  it('groups moves into numbered rows with their position index', () => {
     expect(moveRows(play('e2e4', 'e7e5', 'g1f3'))).toEqual([
-      [1, 'e4', 'e5'],
-      [2, 'Nf3', undefined],
+      { number: 1, white: { san: 'e4', ply: 1 }, black: { san: 'e5', ply: 2 } },
+      { number: 2, white: { san: 'Nf3', ply: 3 }, black: undefined },
     ])
+  })
+
+  it('lists captured pieces and the material lead', () => {
+    expect(materialInfo(replay([]))).toEqual({
+      captured: { white: [], black: [] },
+      lead: { white: 0, black: 0 },
+    })
+    // 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qxa2 4.Rxa2: white took pawn + queen, black took two pawns.
+    const info = materialInfo(replay(play('e2e4', 'd7d5', 'e4d5', 'd8d5', 'b1c3', 'd5a2', 'a1a2')))
+    expect(info.captured).toEqual({ white: ['q', 'p'], black: ['p', 'p'] })
+    expect(info.lead).toEqual({ white: 8, black: 0 })
   })
 })

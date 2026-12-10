@@ -1,0 +1,192 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { EvalBar } from '../analysis/EvalBar.tsx'
+import { evalAt } from '../analysis/evalBar.ts'
+import { useAnalysis } from '../analysis/useAnalysis.ts'
+import { useEvaluation } from '../analysis/useEvaluation.ts'
+import { api, errorMessage } from '../api/client.ts'
+import type { GameDetail } from '../api/schema.gen.ts'
+import { ChessBoard } from '../board/ChessBoard.tsx'
+import { materialInfo, toSide, type Side } from '../board/game.ts'
+import { MoveList, MoveNav } from '../board/MoveList.tsx'
+import { PlayerBar } from '../board/PlayerBar.tsx'
+import { WinCelebration } from '../board/WinCelebration.tsx'
+import '../board/play.css'
+import { perspective, terminationLabel, timeControlLabel } from './gameList.ts'
+import { useSettings } from '../settings/useSettings.ts'
+import { myUsername } from '../settings/settings.ts'
+import { openingName } from './openingName.ts'
+import {
+  chessAt,
+  clocksAt,
+  fenAt,
+  formatClock,
+  formatSpent,
+  lastMoveAt,
+  startSeconds,
+} from './replay.ts'
+
+const OUTCOME_TEXT = { win: 'Sieg', loss: 'Niederlage', draw: 'Remis', unknown: 'Offen' }
+
+type Load =
+  { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; game: GameDetail }
+
+/** Loads one imported game and replays it move by move. */
+export function GameReplay({ gameId, onBack }: { gameId: string; onBack: () => void }) {
+  const [load, setLoad] = useState<Load>({ kind: 'loading' })
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .GET('/api/games/{gameId}', { params: { path: { gameId } } })
+      .then(({ data, error }) => {
+        if (cancelled) return
+        setLoad(
+          data ? { kind: 'ready', game: data } : { kind: 'error', message: errorMessage(error) },
+        )
+      })
+      .catch(() => !cancelled && setLoad({ kind: 'error', message: 'Server nicht erreichbar' }))
+    return () => {
+      cancelled = true
+    }
+  }, [gameId])
+
+  if (load.kind !== 'ready') {
+    return (
+      <section>
+        <button onClick={onBack}>← Zurück zur Liste</button>
+        <p className={load.kind === 'error' ? 'games-error' : 'hint'}>
+          {load.kind === 'error' ? `Partie konnte nicht geladen werden: ${load.message}` : 'Lädt …'}
+        </p>
+      </section>
+    )
+  }
+  return <ReplayView key={load.game.id} game={load.game} onBack={onBack} />
+}
+
+function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) {
+  const [ply, setPly] = useState(0)
+  const { settings } = useSettings()
+  const side = perspective(game, myUsername(settings))
+  const [orientation, setOrientation] = useState<Side>(side?.myColor ?? 'white')
+
+  const { moves, initialFen } = game
+  const chess = useMemo(() => chessAt(initialFen, moves, ply), [initialFen, moves, ply])
+  const material = materialInfo(chess)
+  const turn = toSide(chess.turn())
+  const clocks = clocksAt(moves, ply, startSeconds(game.timeControl))
+  const lastMove = useMemo(() => lastMoveAt(moves, ply), [moves, ply])
+  const atEnd = ply === moves.length
+  const analysis = useAnalysis(game.id, moves.length)
+  // Celebrate once per opened game, when the final position of a won game is reached.
+  const [celebrated, setCelebrated] = useState(false)
+  const endCelebration = useCallback(() => setCelebrated(true), [])
+  const celebrate = settings.winCelebration && atEnd && side?.outcome === 'win' && !celebrated
+
+  const bar = (color: Side) => {
+    const clock = clocks[color]
+    return (
+      <PlayerBar
+        name={game[color].username}
+        rating={game[color].rating}
+        side={color}
+        captured={material.captured[color]}
+        lead={material.lead[color]}
+        active={!atEnd && turn === color}
+        clock={clock == null ? undefined : formatClock(clock)}
+      />
+    )
+  }
+
+  const showEval = settings.showEvalBar
+  // The full game analysis if there is one, else a quick evaluation of the shown position.
+  const fen = fenAt(initialFen, moves, ply)
+  const live = useEvaluation(showEval && analysis.kind === 'missing' ? fen : null)
+  const evalPoint = analysis.kind === 'ready' ? evalAt(analysis.analysis, ply) : live.point
+
+  return (
+    <section className="play">
+      <div className={`play-board-column${showEval ? ' with-eval' : ''}`}>
+        {bar(orientation === 'white' ? 'black' : 'white')}
+        <div className="board-row">
+          {showEval && (
+            <EvalBar
+              point={evalPoint}
+              turn={turn}
+              orientation={orientation}
+              emptyHint={live.error ?? 'Bewertung lädt …'}
+            />
+          )}
+          <div className="play-board">
+            <ChessBoard
+              fen={fen}
+              orientation={orientation}
+              turnColor={turn}
+              lastMove={lastMove}
+              inCheck={chess.inCheck()}
+            />
+            {celebrate && side && (
+              <WinCelebration
+                title="Sieg!"
+                subtitle={`${terminationLabel(game.termination)} gegen ${side.opponent.username}`}
+                onDone={endCelebration}
+              />
+            )}
+          </div>
+        </div>
+        {bar(orientation)}
+      </div>
+
+      <aside className="play-panel">
+        <header className="panel-header replay-header">
+          <button className="replay-back" onClick={onBack} aria-label="Zurück zur Liste">
+            ←
+          </button>
+          <span>
+            {side
+              ? `gegen ${side.opponent.username}`
+              : `${game.white.username} – ${game.black.username}`}
+          </span>
+        </header>
+
+        <p className="panel-opening">{openingName(game.opening.name)}</p>
+        <p className="replay-meta">
+          {side && (
+            <span className={`replay-outcome outcome-${side.outcome}`}>
+              {OUTCOME_TEXT[side.outcome]}
+            </span>
+          )}
+          {terminationLabel(game.termination)} · {timeControlLabel(game.timeControl)} ·{' '}
+          {new Date(game.playedAt).toLocaleDateString('de-DE')}
+        </p>
+
+        <div className="panel-moves">
+          <MoveList
+            moves={moves}
+            ply={ply}
+            onSelect={setPly}
+            note={(p) => {
+              if (!settings.showMoveTimes) return undefined
+              const spent = moves[p - 1]?.timeSpentSeconds
+              return spent == null ? undefined : formatSpent(spent)
+            }}
+          />
+        </div>
+
+        <MoveNav
+          ply={ply}
+          last={moves.length}
+          onSelect={setPly}
+          onFlip={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
+        />
+
+        {game.url && (
+          <div className="panel-actions">
+            <a className="replay-link" href={game.url} target="_blank" rel="noreferrer">
+              Auf Chess.com ansehen ↗
+            </a>
+          </div>
+        )}
+      </aside>
+    </section>
+  )
+}

@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   font-family: system-ui, sans-serif;
   color-scheme: light dark;
   --panel-bg: light-dark(#f4f1ec, #262421);
@@ -12,69 +12,65 @@ body {
 }
 
 main {
-  max-width: 1040px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 1.5rem 1rem;
 }
 
 h1 {
-  margin: 0 0 1rem;
+  margin: 0;
   font-size: 1.6rem;
 }
 
-.play {
+.app-header {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.5rem;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
 }
 
-.play-board {
-  width: min(560px, 100%);
-  aspect-ratio: 1;
-  container-type: inline-size;
-}
-
-/* chessground fills its container; the container needs a real size. */
-.chess-board {
-  width: 100%;
-  height: 100%;
-}
-
-.play-panel {
-  flex: 1 1 260px;
+.tabs {
+  display: flex;
+  gap: 0.25rem;
   background: var(--panel-bg);
   border-radius: 8px;
-  padding: 1rem;
+  padding: 0.25rem;
 }
 
-.status {
-  margin: 0 0 1rem;
-  font-weight: 600;
-  font-size: 1.1rem;
+.tab {
+  border: none;
+  border-radius: 6px;
 }
 
-.status-checkmate {
-  color: #c0392b;
+.tab-active {
+  background: var(--accent);
+  color: #fff;
 }
 
-.status-draw {
+.data-source {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
-.controls,
-.promotion {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  align-items: center;
+.data-source-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--muted);
 }
 
-.promotion {
-  padding: 0.5rem;
-  border: 2px solid var(--accent);
-  border-radius: 6px;
+.data-source-ok .data-source-dot {
+  background: #3fa34d;
+}
+
+.data-source-error .data-source-dot {
+  background: #c0392b;
 }
 
 button {
@@ -91,22 +87,28 @@ button:disabled {
   cursor: default;
 }
 
-.move-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 340px;
-  overflow-y: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-.move-list li {
-  display: grid;
-  grid-template-columns: 2.5rem 5rem 5rem;
-  padding: 0.15rem 0;
-}
-
-.move-number,
 .hint {
   color: var(--muted);
+}
+
+/* Short notice, e.g. after the automatic import brought new games. */
+.toast {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  padding: 0.7rem 1.1rem;
+  border: none;
+  border-radius: 8px;
+  background: #4caf50;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+  animation: toast-in 0.25s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(1rem);
+    opacity: 0;
+  }
 }

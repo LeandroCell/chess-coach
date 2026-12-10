@@ -1,12 +1,24 @@
-﻿/*
+/*
  * Board look on top of chessground's default theme.
- * Colors are CSS variables so board themes (later: settings) can override them.
+ * Colors come from CSS variables set by the settings (SettingsProvider).
  */
 .chess-board {
-  --coord-on-light: #7a5a3f; /* label color on light squares */
-  --coord-on-dark: #ffffff; /* label color on dark squares */
-  /* Size labels relative to the board (needs container-type on the wrapper). */
-  --coord-size: clamp(12px, 3.1cqi, 19px);
+  /* Labels use the opposite square color, so they fit every board theme. */
+  --coord-on-light: var(--board-dark, #b58863);
+  --coord-on-dark: var(--board-light, #f0d9b5);
+  /* Size relative to the board itself, scaled by the coordinate setting. */
+  --coord-size: calc(clamp(12px, 3.1cqi, 19px) * var(--coord-scale, 1));
+  container-type: inline-size;
+}
+
+/* Board colors: a 2x2 checker tile repeated, light square top left (a8). */
+.chess-board.cg-wrap cg-board {
+  background-color: var(--board-light, #f0d9b5);
+  background-image: repeating-conic-gradient(
+    var(--board-dark, #b58863) 0 25%,
+    var(--board-light, #f0d9b5) 0 50%
+  );
+  background-size: 25% 25%;
 }
 
 /* Bigger, bold, fully opaque labels (chessground default: 9px at 80% opacity). */
@@ -43,17 +55,40 @@
   padding: 0 0.3em 0.2em 0;
 }
 
-/* Alternating label colors: same selectors as chessground's theme, our colors. */
-.chess-board.orientation-white .ranks :nth-child(odd),
+/*
+ * Alternating label colors. chessground lists ranks 1..8 and files a..h.
+ * White view: rank labels sit on the a-file (a1 dark), file labels on rank 1 (a1 dark).
+ * Black view: rank labels sit on the h-file (h1 light), file labels on rank 8 (a8 light).
+ */
+.chess-board.orientation-white .ranks :nth-child(even),
 .chess-board.orientation-white .files :nth-child(even),
-.chess-board.orientation-black .ranks :nth-child(even),
+.chess-board.orientation-black .ranks :nth-child(odd),
 .chess-board.orientation-black .files :nth-child(odd) {
   color: var(--coord-on-light);
 }
 
-.chess-board.orientation-white .ranks :nth-child(even),
+.chess-board.orientation-white .ranks :nth-child(odd),
 .chess-board.orientation-white .files :nth-child(odd),
-.chess-board.orientation-black .ranks :nth-child(odd),
+.chess-board.orientation-black .ranks :nth-child(even),
 .chess-board.orientation-black .files :nth-child(even) {
   color: var(--coord-on-dark);
+}
+
+/*
+ * Piece styles on top of the classic (cburnett) pieces, chosen via <html data-pieces="...">.
+ * Also used by the samples on the settings page (.pieces-<id>).
+ */
+:root[data-pieces='shadow'] .cg-wrap:not(.piece-sample) piece,
+.pieces-shadow piece {
+  filter: drop-shadow(0 0.18em 0.12em rgb(0 0 0 / 45%));
+}
+
+:root[data-pieces='contrast'] .cg-wrap:not(.piece-sample) piece.white,
+.pieces-contrast piece.white {
+  filter: drop-shadow(0 0 0.04em #000) drop-shadow(0 0 0.04em #000) contrast(1.15);
+}
+
+:root[data-pieces='contrast'] .cg-wrap:not(.piece-sample) piece.black,
+.pieces-contrast piece.black {
+  filter: drop-shadow(0 0 0.05em rgb(255 255 255 / 85%)) drop-shadow(0 0 0.03em #fff);
 }
