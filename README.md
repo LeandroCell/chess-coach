@@ -115,12 +115,12 @@ cd backend && uv run python -m puzzles.lichess   # Puzzles einlesen (--limit N z
 |---|---|---|---|
 | **Leandro** ([@LeandroCell](https://github.com/LeandroCell)) | Daten & Analyse | `backend/` | `a/…` |
 | **Justin** ([@Vae03](https://github.com/Vae03)) | Spielen & Trainieren | `web/` | `b/…` |
-| offen | Engine | `engine/` | `e/…` |
+| **Leandro** (Justin reviewt) | Engine | `engine/` | `e/…` |
 
 ```
 backend/     Python, FastAPI, Stockfish-Analyse, Puzzles     (Leandro)
 web/         React + TypeScript + Vite, Brett, Training      (Justin)
-engine/      eigene Engine in Rust, nur UCI                  (offen)
+engine/      eigene Engine in Rust, nur UCI                  (Leandro)
 contracts/   openapi.json + Fixtures = Schnittstelle         (beide)
 scripts/     Downloads: Puzzle-DB, Stockfish, Maia           (beide)
 docs/        Roadmap, Entscheidungen, Workflow, Briefing     (beide)

@@ -1,0 +1,29 @@
+//! Own chess engine for the chess coach. Talks UCI only (see `main.rs`).
+//!
+//! The library holds everything the binary needs, so tests can call it directly.
+//! Planned modules: board and FEN parser, legal move generation (checked by perft),
+//! search and evaluation.
+
+/// Engine name as reported to UCI GUIs (`id name ...`).
+pub const NAME: &str = "Chess Coach Engine";
+
+/// Engine author as reported to UCI GUIs (`id author ...`).
+pub const AUTHOR: &str = "Leandro";
+
+/// Name and version, e.g. "Chess Coach Engine 0.1.0".
+pub fn full_name() -> String {
+    format!("{NAME} {}", env!("CARGO_PKG_VERSION"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn full_name_contains_the_crate_version() {
+        assert_eq!(
+            full_name(),
+            format!("Chess Coach Engine {}", env!("CARGO_PKG_VERSION"))
+        );
+    }
+}

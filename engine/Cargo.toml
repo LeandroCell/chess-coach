@@ -1,0 +1,15 @@
+[package]
+name = "chess-coach-engine"
+version = "0.1.0"
+edition = "2024"
+description = "Own chess engine for the chess coach: a UCI opponent written to learn engine programming"
+publish = false
+
+# No dependencies on purpose: move generation, search and evaluation are written by hand.
+[dependencies]
+
+[profile.release]
+# Engines live on raw speed: optimise across the whole crate and drop unwinding.
+lto = true
+codegen-units = 1
+panic = "abort"
