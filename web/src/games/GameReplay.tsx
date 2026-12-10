@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { EvalBar } from '../analysis/EvalBar.tsx'
 import { evalAt } from '../analysis/evalBar.ts'
 import { useAnalysis } from '../analysis/useAnalysis.ts'
+import { useEvaluation } from '../analysis/useEvaluation.ts'
 import { api, errorMessage } from '../api/client.ts'
 import type { GameDetail } from '../api/schema.gen.ts'
 import { ChessBoard } from '../board/ChessBoard.tsx'
@@ -92,17 +93,27 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
   }
 
   const showEval = settings.showEvalBar
-  const evalPoint = analysis.kind === 'ready' ? evalAt(analysis.analysis, ply) : null
+  // The full game analysis if there is one, else a quick evaluation of the shown position.
+  const fen = fenAt(initialFen, moves, ply)
+  const live = useEvaluation(showEval && analysis.kind === 'missing' ? fen : null)
+  const evalPoint = analysis.kind === 'ready' ? evalAt(analysis.analysis, ply) : live.point
 
   return (
     <section className="play">
       <div className={`play-board-column${showEval ? ' with-eval' : ''}`}>
         {bar(orientation === 'white' ? 'black' : 'white')}
         <div className="board-row">
-          {showEval && <EvalBar point={evalPoint} turn={turn} orientation={orientation} />}
+          {showEval && (
+            <EvalBar
+              point={evalPoint}
+              turn={turn}
+              orientation={orientation}
+              emptyHint={live.error ?? 'Bewertung lädt …'}
+            />
+          )}
           <div className="play-board">
             <ChessBoard
-              fen={fenAt(initialFen, moves, ply)}
+              fen={fen}
               orientation={orientation}
               turnColor={turn}
               lastMove={lastMove}

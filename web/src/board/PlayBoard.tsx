@@ -2,6 +2,7 @@ import type { Square } from 'chess.js'
 import { useMemo, useState } from 'react'
 import { EvalBar } from '../analysis/EvalBar.tsx'
 import type { EvalPoint } from '../analysis/evalBar.ts'
+import { useEvaluation } from '../analysis/useEvaluation.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import { ChessBoard } from './ChessBoard.tsx'
 import {
@@ -126,11 +127,12 @@ export function PlayBoard() {
     />
   )
 
-  // No engine for free positions yet (backend endpoint pending); a checkmate is known from the rules.
+  // Stockfish via the backend; a checkmate is already known from the rules.
+  const live = useEvaluation(settings.showEvalBar ? chess.fen() : null)
   const evalPoint: EvalPoint | null =
     status.kind === 'checkmate'
       ? { eval: { mate: 0 }, winPercent: status.winner === 'white' ? 100 : 0 }
-      : null
+      : live.point
 
   return (
     <section className="play">
@@ -142,7 +144,7 @@ export function PlayBoard() {
               point={evalPoint}
               turn={turn}
               orientation={orientation}
-              emptyHint="Stellungsbewertung kommt, sobald das Backend Stellungen bewerten kann"
+              emptyHint={live.error ?? 'Bewertung lädt …'}
             />
           )}
           <div className="play-board">
