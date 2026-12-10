@@ -54,8 +54,8 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Stockfish-Worker (UCI über `python-chess`), Einstellungen konfigurierbar, Pfad aus `.env`
 - [x] A: Bewertungs-Cache pro FEN + Einstellungen
 - [ ] A: Hintergrundjob mit Status (wartend, läuft, fertig, Fehler)
-- [ ] A: Klassifikation (Ungenauigkeit, Fehler, Patzer) und Genauigkeit pro Partie
-- [ ] A: Wendepunkte (3–5 pro Partie)
+- [x] A: Klassifikation (Ungenauigkeit, Fehler, Patzer) und Genauigkeit pro Partie
+- [x] A: Wendepunkte (3–5 pro Partie)
 - [ ] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis
 
 **B – Web**
