@@ -32,7 +32,8 @@ import { useSettings } from '../settings/useSettings.ts'
 import { engineLine } from '../explain/engineLine.ts'
 import { explainMistake } from '../explain/explain.ts'
 import { SpeakButton } from '../explain/SpeakButton.tsx'
-import { speak, stopSpeaking } from '../explain/speech.ts'
+import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
+import { VoiceStatus } from '../explain/VoiceStatus.tsx'
 import { classifyMove, coachSays, ELO_MAX, ELO_MIN, pickBotMove, strengthLabel } from './coach.ts'
 import './coach.css'
 
@@ -128,11 +129,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
         if (!next) return setThinking(false)
         setMoves(next)
         setThinking(false)
-        say(
-          coachSays.botMove(formatSan(next.at(-1)!.san, settings.notation), next.length),
-          undefined,
-          true,
-        )
+        say(coachSays.botMove(formatSan(next.at(-1)!.san, settings.notation)), undefined, true)
         announceEnd(next)
       } catch (e) {
         if (game === gameRef.current) fail(e)
@@ -178,8 +175,8 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
 
   function announceEnd(played: PlayedMove[]) {
     const s = gameStatus(replay(played))
-    if (s.kind === 'checkmate') say(s.winner === userColor ? coachSays.win : coachSays.loss)
-    else if (s.kind === 'draw') say(coachSays.draw)
+    if (s.kind === 'checkmate') say(s.winner === userColor ? coachSays.win() : coachSays.loss())
+    else if (s.kind === 'draw') say(coachSays.draw())
   }
 
   function start() {
@@ -191,6 +188,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
         : settings.coachColor
     gameRef.current++
     update({ coachElo: elo })
+    if (settings.speech) prepareVoice()
     setUserColor(color)
     setMoves([])
     setHint({ stage: 0 })
@@ -221,7 +219,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
       const bestBefore = before.bestMove
       const n = next.length
       if (bestBefore && bestBefore.uci === `${from}${to}${played.promotion ?? ''}`) {
-        say(coachSays.best(san, n), 'best')
+        say(coachSays.best(san), 'best')
       } else {
         const kind = classifyMove(before.winPercent, after.winPercent, userColor)
         if (kind && bestBefore) {
@@ -230,7 +228,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
           const verdict = coachSays.mistake(kind, san, formatSan(bestBefore.san, settings.notation))
           say(why ? `${verdict} ${why}` : verdict, kind)
         } else if (n % 3 === 1) {
-          say(coachSays.good(n))
+          say(coachSays.good())
         }
       }
       await botMove(next, after.bestMove?.uci ?? null)
@@ -269,13 +267,13 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     setThinking(false)
     setMoves(moves.slice(0, Math.max(0, keep)))
     setHint({ stage: 0 })
-    say(coachSays.takeBack)
+    say(coachSays.takeBack())
   }
 
   function resign() {
     gameRef.current++
     setThinking(false)
-    say(coachSays.resign)
+    say(coachSays.resign())
     setUserColor(null)
   }
 
@@ -561,6 +559,7 @@ function Chat({
           </p>
         </div>
       )}
+      <VoiceStatus />
       {error && <p className="coach-error">{error}</p>}
       <div ref={endRef} />
     </div>

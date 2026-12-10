@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { evalWords, explainMistake, materialWords } from './explain.ts'
-import { toSpeech } from './speech.ts'
+import { sentences, toSpeech } from './speech.ts'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 // After 1.Nf3 d5: White's 2.e4? loses a pawn to dxe4.
@@ -88,5 +88,11 @@ describe('toSpeech', () => {
     expect(toSpeech('8…e8=Q# und ♘f3 und Sf3')).toBe(
       'e8, wird Dame, Matt und Springer f3 und Springer f3',
     )
+  })
+})
+
+describe('sentences', () => {
+  it('splits for streaming playback', () => {
+    expect(sentences('Oh nein. Wirklich?! Ja')).toEqual(['Oh nein.', 'Wirklich?!', 'Ja'])
   })
 })

@@ -231,3 +231,9 @@
 .speak-button:hover {
   opacity: 1;
 }
+
+.voice-status {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}

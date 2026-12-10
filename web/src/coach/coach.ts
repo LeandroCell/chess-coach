@@ -88,38 +88,134 @@ const PIECE_NAMES: Record<string, string> = {
   k: 'König',
 }
 
-/** Rotate through phrasings so the coach does not repeat itself every move. */
-const pick = (options: readonly string[], n: number) => options[n % options.length]
+/** One of several phrasings, so the coach does not sound like a broken record. */
+export const pick = (options: readonly string[], random: () => number = Math.random) =>
+  options[Math.floor(random() * options.length) % options.length]
+
+/** Cheeky one-liners after your own mistakes, by severity. Friendly roasting only. */
+export const ROASTS: Record<Mistake, readonly string[]> = {
+  inaccuracy: [
+    'Hm. Nicht falsch, aber auch nicht richtig.',
+    'Ganz okay. So okay wie lauwarmer Kaffee.',
+    'Kann man spielen. Muss man aber nicht.',
+    'Da war mehr drin. Viel mehr. Ich sag ja nur.',
+    'Mutig. Falsch, aber mutig.',
+  ],
+  mistake: [
+    'Uff. Hast du gerade mit geschlossenen Augen gezogen?',
+    'Interessant. Stockfish hat kurz geweint.',
+    'Okay, das war ein Fehler. Ich bin nicht sauer, nur enttäuscht.',
+    'Ich hab schon Tauben besser Schach spielen sehen. Und die werfen die Figuren um.',
+    'Das war ein Geschenk. Danke, wär aber nicht nötig gewesen.',
+  ],
+  blunder: [
+    'Oh nein. Oh nein, nein, nein.',
+    'Wow. Das war so schlecht, dass ich kurz dachte, ich bin dran.',
+    'Weltklasse! Also für mich. Für dich eher nicht.',
+    'Hast du das Brett gerade verkehrt herum angeschaut?',
+    'Das Video davon würd ich nicht hochladen.',
+    'Patzer des Monats. Glückwunsch, ehrlich verdient.',
+  ],
+}
+
+type Random = () => number
 
 export const coachSays = {
-  greet: (elo: number, color: 'white' | 'black') =>
-    `Hi! Ich spiele heute mit etwa ${elo} Elo (${strengthLabel(elo)}). Du hast ${
-      color === 'white' ? 'Weiß und fängst an' : 'Schwarz, ich fange an'
-    }. Wenn du nicht weiterweißt: frag nach einem Tipp.`,
-  best: (san: string, n: number) =>
+  greet: (elo: number, color: 'white' | 'black', random?: Random) =>
+    `${pick(
+      [
+        `Na, bereit für eine Lektion? Ich spiele heute mit etwa ${elo} Elo, ${strengthLabel(elo)}.`,
+        `Servus! ${elo} Elo, ${strengthLabel(elo)}. Reicht trotzdem locker gegen dich.`,
+        `Ah, frisches Opfer. Ich bin heute auf ${elo} Elo eingestellt, ${strengthLabel(elo)}.`,
+      ],
+      random,
+    )} Du hast ${color === 'white' ? 'Weiß, fang an' : 'Schwarz, ich fang an'}. Wenn du hängst: Tipp drücken, ich lach auch nur ein bisschen.`,
+  best: (san: string, random?: Random) =>
     pick(
       [
-        `${san}, genau das hätte Stockfish auch gespielt.`,
-        `Stark! ${san} ist der beste Zug.`,
-        `${san}: Top-Zug.`,
+        `${san}! Okay, wer hat dir das verraten?`,
+        `${san}. Genau das hätte Stockfish gespielt. Verdächtig.`,
+        `Stark, ${san} ist der beste Zug. Ich bin beeindruckt. Ein bisschen.`,
+        `${san}, sauber. Siehst du, du kannst es ja, wenn du willst.`,
+        `${san}, bester Zug. Schreib dir das auf, das passiert nicht oft.`,
       ],
-      n,
+      random,
     ),
-  good: (n: number) => pick(['Guter Zug.', 'Solide.', 'Passt.', 'Sauber gespielt.'], n),
-  mistake: (kind: Mistake, san: string, bestSan: string) =>
-    ({
-      inaccuracy: `${san} ist etwas ungenau. Besser war ${bestSan}.`,
-      mistake: `Hm, ${san} war ein Fehler. Stärker war ${bestSan}.`,
-      blunder: `Autsch, ${san} ist ein Patzer! ${bestSan} hätte die Stellung gehalten.`,
-    })[kind],
-  botMove: (san: string, n: number) =>
-    pick([`Ich spiele ${san}.`, `${san}. Du bist dran.`, `Mein Zug: ${san}.`], n),
-  hintPiece: (piece: string, square: string) =>
-    `Tipp: Schau dir deinen ${PIECE_NAMES[piece] ?? 'Stein'} auf ${square} an.`,
-  hintMove: (san: string) => `Am stärksten ist hier ${san}.`,
-  takeBack: 'Okay, wir nehmen das zurück. Versuch es nochmal!',
-  win: 'Glückwunsch, du hast mich mattgesetzt! 🎉',
-  loss: 'Schachmatt. Diesmal hab ich gewonnen. Revanche?',
-  draw: 'Remis! Gut gekämpft.',
-  resign: 'Du hast aufgegeben. Beim nächsten Mal klappt es!',
+  good: (random?: Random) =>
+    pick(
+      ['Solide.', 'Passt.', 'Kann man machen.', 'Okay, okay.', 'Nicht schlecht, Herr Specht.'],
+      random,
+    ),
+  mistake: (kind: Mistake, san: string, bestSan: string, random?: Random) =>
+    `${pick(ROASTS[kind], random)} ${
+      {
+        inaccuracy: `${san} ist ungenau, besser war ${bestSan}.`,
+        mistake: `${san} ist ein Fehler, ${bestSan} war stärker.`,
+        blunder: `${san} ist ein Patzer, ${bestSan} hätte gehalten.`,
+      }[kind]
+    }`,
+  botMove: (san: string, random?: Random) =>
+    pick(
+      [
+        `Ich spiele ${san}.`,
+        `${san}. Du bist dran.`,
+        `${san}. Viel Glück damit.`,
+        `${san}. Na, was machst du jetzt?`,
+      ],
+      random,
+    ),
+  hintPiece: (piece: string, square: string, random?: Random) =>
+    `${pick(['Na gut, ich helf dir.', 'Schon wieder ratlos?', 'Okay, kleiner Schubs.'], random)} Schau dir mal deinen ${
+      PIECE_NAMES[piece] ?? 'Stein'
+    } auf ${square} an.`,
+  hintMove: (san: string, random?: Random) =>
+    pick(
+      [
+        `${san}. Bitte, gern geschehen.`,
+        `Spiel ${san}. Ich sag es keinem.`,
+        `Am stärksten ist ${san}. Jetzt du.`,
+      ],
+      random,
+    ),
+  takeBack: (random?: Random) =>
+    pick(
+      [
+        'Zurücknehmen, klar. Im echten Turnier geht das übrigens nicht.',
+        'Okay, wir tun so, als wär das nie passiert.',
+        'Na gut, zweite Chance. Nutz sie.',
+      ],
+      random,
+    ),
+  win: (random?: Random) =>
+    pick(
+      [
+        'Matt. Okay, du hast gewonnen. Ich hab dich gewinnen lassen. Vielleicht.',
+        'Schachmatt! Respekt, das hab ich nicht kommen sehen. 🎉',
+      ],
+      random,
+    ),
+  loss: (random?: Random) =>
+    pick(
+      [
+        'Schachmatt. War schön mit dir. Für mich jedenfalls. Revanche?',
+        'Matt! Keine Sorge, ich erzähl es niemandem. Fast niemandem.',
+      ],
+      random,
+    ),
+  draw: (random?: Random) =>
+    pick(
+      [
+        'Remis. Langweilig, aber gerecht.',
+        'Unentschieden. Wir sind beide Gewinner. Ich ein bisschen mehr.',
+      ],
+      random,
+    ),
+  resign: (random?: Random) =>
+    pick(
+      [
+        'Aufgegeben? Verständlich, ehrlich.',
+        'Die weiße Fahne. Klug, das wär eh nichts mehr geworden.',
+      ],
+      random,
+    ),
 }

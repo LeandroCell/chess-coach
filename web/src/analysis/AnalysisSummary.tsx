@@ -1,8 +1,10 @@
 import { useEffect, useMemo } from 'react'
 import type { Color, GameAnalysis, GameDetail } from '../api/schema.gen.ts'
+import { pick, ROASTS } from '../coach/coach.ts'
 import { explainAnalysedMove } from '../explain/fromAnalysis.ts'
 import { SpeakButton } from '../explain/SpeakButton.tsx'
-import { speak, stopSpeaking } from '../explain/speech.ts'
+import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
+import { VoiceStatus } from '../explain/VoiceStatus.tsx'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import {
@@ -32,17 +34,21 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
   const kind = mistakeAt(analysis, ply)
   const move = analysis.moves[ply - 1]
   const notation = settings.notation
-  const explanation = useMemo(
-    () =>
-      explainAnalysedMove(analysis, ply, {
-        format: (san) => formatSan(san, notation),
-        own: myColor !== undefined && analysis.moves[ply - 1]?.color === myColor,
-      }),
-    [analysis, ply, notation, myColor],
-  )
+  const explanation = useMemo(() => {
+    const own = myColor !== undefined && analysis.moves[ply - 1]?.color === myColor
+    const text = explainAnalysedMove(analysis, ply, {
+      format: (san) => formatSan(san, notation),
+      own,
+    })
+    const mistake = mistakeAt(analysis, ply)
+    if (!text || !own || !mistake) return text
+    // A cheeky line for your own mistakes; fixed per move so it does not change on re-render.
+    return `${pick(ROASTS[mistake], () => (ply * 0.618) % 1)} ${text}`
+  }, [analysis, ply, notation, myColor])
 
   // Read the explanation aloud when stepping onto a mistake.
   useEffect(() => {
+    if (settings.speech) prepareVoice()
     if (settings.speech && explanation) speak(explanation)
   }, [settings.speech, explanation])
   useEffect(() => stopSpeaking, [])
@@ -95,6 +101,7 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
           <SpeakButton text={explanation} />
         </p>
       )}
+      {settings.speech && <VoiceStatus />}
     </div>
   )
 }

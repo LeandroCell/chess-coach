@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { bestMoveChance, classifyMove, coachSays, pickBotMove, strengthLabel } from './coach.ts'
+import {
+  bestMoveChance,
+  classifyMove,
+  coachSays,
+  pickBotMove,
+  ROASTS,
+  strengthLabel,
+} from './coach.ts'
 
 describe('strengthLabel', () => {
   it.each([
@@ -55,6 +62,17 @@ describe('classifyMove', () => {
 describe('coachSays', () => {
   it('names the move and the better one', () => {
     expect(coachSays.mistake('blunder', 'Qh5', 'Nf3')).toContain('Nf3')
-    expect(coachSays.hintPiece('n', 'g1')).toBe('Tipp: Schau dir deinen Springer auf g1 an.')
+    expect(coachSays.hintPiece('n', 'g1', () => 0)).toBe(
+      'Na gut, ich helf dir. Schau dir mal deinen Springer auf g1 an.',
+    )
+  })
+})
+
+describe('roasts', () => {
+  it('every severity has several lines and the verdict names both moves', () => {
+    for (const lines of Object.values(ROASTS)) expect(lines.length).toBeGreaterThan(3)
+    const text = coachSays.mistake('blunder', 'Ba6', 'Nf3', () => 0)
+    expect(text.startsWith(ROASTS.blunder[0])).toBe(true)
+    expect(text).toContain('Ba6 ist ein Patzer, Nf3 hätte gehalten.')
   })
 })

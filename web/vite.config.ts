@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config'
 // https://vite.dev/config/ and https://vitest.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // ONNX Runtime (Piper voice) finds its .wasm via explicit URLs; pre-bundling would break that.
+  optimizeDeps: { exclude: ['onnxruntime-web', '@mintplex-labs/piper-tts-web'] },
   server: {
     // In 'api' mode the app calls /api/... on its own origin; forward that to the backend.
     proxy: { '/api': 'http://127.0.0.1:8000' },
