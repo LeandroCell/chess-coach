@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { MISTAKE_INFO, type Mistake } from '../analysis/classification.ts'
+import '../analysis/analysis.css'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import { moveRows } from './game.ts'
@@ -10,10 +12,12 @@ interface MoveListProps {
   onSelect: (ply: number) => void
   /** Small extra text after a move, e.g. the time spent on it. */
   note?: (ply: number) => string | undefined
+  /** Engine verdict on a move (?!, ?, ??), from the game analysis. */
+  mark?: (ply: number) => Mistake | undefined
 }
 
 /** Numbered two-column move list; the shown move is highlighted and every move is clickable. */
-export function MoveList({ moves, ply, onSelect, note }: MoveListProps) {
+export function MoveList({ moves, ply, onSelect, note, mark }: MoveListProps) {
   const listRef = useRef<HTMLOListElement>(null)
   const { settings } = useSettings()
 
@@ -29,21 +33,23 @@ export function MoveList({ moves, ply, onSelect, note }: MoveListProps) {
       {moveRows(moves).map(({ number, white, black }) => (
         <li key={number} className={number % 2 === 0 ? 'move-row-even' : undefined}>
           <span className="move-number">{number}.</span>
-          {[white, black].map((cell, i) =>
-            cell ? (
+          {[white, black].map((cell, i) => {
+            if (!cell) return <span key={i} />
+            const kind = mark?.(cell.ply)
+            return (
               <span key={i} className="move-cell">
                 <button
-                  className={`move${cell.ply === ply ? ' move-current' : ''}`}
+                  className={`move${cell.ply === ply ? ' move-current' : ''}${kind ? ` move-${kind}` : ''}`}
                   onClick={() => onSelect(cell.ply)}
+                  title={kind && MISTAKE_INFO[kind].label}
                 >
                   {formatSan(cell.san, settings.notation)}
+                  {kind && <span className="move-mark">{MISTAKE_INFO[kind].symbol}</span>}
                 </button>
                 {note?.(cell.ply) && <span className="move-note">{note(cell.ply)}</span>}
               </span>
-            ) : (
-              <span key={i} />
-            ),
-          )}
+            )
+          })}
         </li>
       ))}
     </ol>

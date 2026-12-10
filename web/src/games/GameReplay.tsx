@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AnalysisSummary } from '../analysis/AnalysisSummary.tsx'
+import { mistakeAt } from '../analysis/classification.ts'
 import { EvalBar } from '../analysis/EvalBar.tsx'
 import { evalAt } from '../analysis/evalBar.ts'
 import { useAnalysis } from '../analysis/useAnalysis.ts'
@@ -159,11 +161,20 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
           {new Date(game.playedAt).toLocaleDateString('de-DE')}
         </p>
 
+        {analysis.kind === 'ready' ? (
+          <AnalysisSummary game={game} analysis={analysis.analysis} ply={ply} />
+        ) : (
+          analysis.kind === 'missing' && (
+            <p className="analysis-hint">Noch keine Engine-Analyse für diese Partie.</p>
+          )
+        )}
+
         <div className="panel-moves">
           <MoveList
             moves={moves}
             ply={ply}
             onSelect={setPly}
+            mark={analysis.kind === 'ready' ? (p) => mistakeAt(analysis.analysis, p) : undefined}
             note={(p) => {
               if (!settings.showMoveTimes) return undefined
               const spent = moves[p - 1]?.timeSpentSeconds

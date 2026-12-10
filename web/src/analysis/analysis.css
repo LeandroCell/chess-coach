@@ -1,0 +1,94 @@
+/* Mistake colours as on chess.com: inaccuracy yellow, mistake orange, blunder red. */
+.move-inaccuracy {
+  --mark: #e6b33c;
+}
+
+.move-mistake {
+  --mark: #e58f2a;
+}
+
+.move-blunder {
+  --mark: #d9443a;
+}
+
+.move-mark {
+  margin-left: 0.1rem;
+  color: var(--mark);
+  font-weight: 800;
+}
+
+.move.move-mistake,
+.move.move-blunder {
+  color: var(--mark);
+}
+
+/* --- Summary block in the replay panel --- */
+.analysis-summary {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid light-dark(#ddd7cc, #3a3733);
+}
+
+.analysis-player {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.analysis-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+}
+
+.dot-white {
+  background: #f0ede6;
+}
+
+.dot-black {
+  background: #2b2926;
+}
+
+.analysis-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.analysis-accuracy {
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-counts {
+  display: flex;
+  gap: 0.4rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-count.count-zero {
+  opacity: 0.35;
+}
+
+.analysis-verdict {
+  margin: 0.2rem 0 0;
+  padding: 0.35rem 0.55rem;
+  border-left: 3px solid var(--mark);
+  border-radius: 4px;
+  background: light-dark(#ece7de, #2f2c28);
+  font-size: 0.85rem;
+}
+
+.analysis-hint {
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

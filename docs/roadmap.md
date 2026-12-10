@@ -59,7 +59,7 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis, dazu `POST /api/evaluate` für Einzelstellungen (Issue #17)
 
 **B – Web**
-- [ ] B: Analyse-Ansicht: Zugliste mit Klassifikations-Symbolen (aus Fixture)
+- [x] B: Analyse-Ansicht: Zugliste mit Klassifikations-Symbolen (aus Fixture) – `b/analysis-view`, mit echten Daten; dazu Genauigkeit und Fehlerzahl pro Spieler
 - [ ] B: Bewertungskurve, Klick springt zur Stellung
 - [ ] B: Wendepunkte hervorheben, bester Zug als Pfeil
 - [ ] B: Analysestatus anzeigen und abfragen (Polling)

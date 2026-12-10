@@ -55,6 +55,7 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
 
 - `src/analysis/EvalBar.tsx` neben jedem Brett (abschaltbar). Werte nur vom Backend: in der Wiedergabe aus `GET /api/games/{id}/analysis` (`useAnalysis`), sonst pro Stellung aus `POST /api/evaluate` (`useEvaluation`: 250 ms Pause, Cache pro FEN). Darstellung in `evalBar.ts` mit Tests.
 - Ohne Engine im Backend (`503`) bleibt der Balken grau; Stockfish-Pfad steht in `backend/.env` (`STOCKFISH_PATH`).
+- Klassifikation (`src/analysis/classification.ts`): Symbole ?! ? ?? in der Zugliste (`MoveList` `mark`), Genauigkeit und Fehlerzahl pro Spieler sowie „besser war …“ zum gezeigten Zug in `AnalysisSummary.tsx`. Nur aus der fertigen Partie-Analyse.
 - `src/board/WinCelebration.tsx`: Konfetti und Banner bei eigenem Sieg (Wiedergabe, Endstellung) und bei Matt auf dem freien Brett; abschaltbar, respektiert `prefers-reduced-motion`.
 
 ## Funktionen
