@@ -70,7 +70,10 @@
             "c4"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 2,
@@ -124,7 +127,10 @@
             "d6"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 3,
@@ -178,7 +184,10 @@
             "Nf3"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 4,
@@ -232,7 +241,10 @@
             "d6"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 5,
@@ -286,7 +298,10 @@
             "d3"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 6,
@@ -340,7 +355,10 @@
             "Nf6"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 7,
@@ -394,7 +412,10 @@
             "Qxf3"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 8,
@@ -448,7 +469,10 @@
             "Qxe4+"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 9,
@@ -502,7 +526,10 @@
             "Rf1"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 10,
@@ -560,7 +587,10 @@
             "Qxg2"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 11,
@@ -600,7 +630,10 @@
             "Nf3#"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 12,
@@ -638,7 +671,10 @@
             "Nf3#"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 13,
@@ -688,7 +724,10 @@
             "Qxe2+"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     },
     {
       "ply": 14,
@@ -722,7 +761,10 @@
             "Nf3#"
           ]
         }
-      ]
+      ],
+      "phase": "opening",
+      "inTimeTrouble": false,
+      "missedMotifs": []
     }
   ],
   "criticalMoments": [
@@ -733,7 +775,8 @@
       "winPercentBefore": 52.3,
       "winPercentAfter": 58.7,
       "playedSan": "Nd4",
-      "bestMoveSan": "Nf6"
+      "bestMoveSan": "Nf6",
+      "missedMotifs": []
     },
     {
       "ply": 7,
@@ -742,7 +785,8 @@
       "winPercentBefore": 58.7,
       "winPercentAfter": 40,
       "playedSan": "Nxe5",
-      "bestMoveSan": "Nxd4"
+      "bestMoveSan": "Nxd4",
+      "missedMotifs": []
     },
     {
       "ply": 9,
@@ -751,7 +795,27 @@
       "winPercentBefore": 40,
       "winPercentAfter": 0,
       "playedSan": "Nxf7",
-      "bestMoveSan": "Bxf7+"
+      "bestMoveSan": "Bxf7+",
+      "missedMotifs": []
     }
-  ]
+  ],
+  "phases": {
+    "middlegameStart": null,
+    "endgameStart": null
+  },
+  "timeTrouble": {
+    "thresholdSeconds": 30.0,
+    "white": {
+      "moves": 0,
+      "errors": 0,
+      "movesOtherwise": 7,
+      "errorsOtherwise": 2
+    },
+    "black": {
+      "moves": 0,
+      "errors": 0,
+      "movesOtherwise": 7,
+      "errorsOtherwise": 1
+    }
+  }
 }

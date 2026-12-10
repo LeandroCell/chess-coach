@@ -1,0 +1,135 @@
+{
+  "username": "player_a_example",
+  "timeClass": null,
+  "gamesTotal": 32,
+  "gamesAnalyzed": 4,
+  "averageAccuracy": 73.5,
+  "accuracyHistory": [
+    {
+      "gameId": "chesscom-fixture-0001",
+      "playedAt": "2026-11-28T19:43:05Z",
+      "timeClass": "blitz",
+      "color": "white",
+      "accuracy": 79.8
+    },
+    {
+      "gameId": "chesscom-fixture-0002",
+      "playedAt": "2026-11-29T18:02:41Z",
+      "timeClass": "rapid",
+      "color": "black",
+      "accuracy": 71.4
+    },
+    {
+      "gameId": "chesscom-fixture-0003",
+      "playedAt": "2026-11-30T20:15:09Z",
+      "timeClass": "rapid",
+      "color": "white",
+      "accuracy": 64.8
+    },
+    {
+      "gameId": "chesscom-fixture-0004",
+      "playedAt": "2026-11-30T21:40:33Z",
+      "timeClass": "rapid",
+      "color": "black",
+      "accuracy": 78.2
+    }
+  ],
+  "phases": {
+    "opening": {
+      "moves": 48,
+      "inaccuracies": 3,
+      "mistakes": 1,
+      "blunders": 1,
+      "averageWinPercentLoss": 2.9
+    },
+    "middlegame": {
+      "moves": 61,
+      "inaccuracies": 5,
+      "mistakes": 3,
+      "blunders": 2,
+      "averageWinPercentLoss": 5.4
+    },
+    "endgame": {
+      "moves": 19,
+      "inaccuracies": 1,
+      "mistakes": 1,
+      "blunders": 1,
+      "averageWinPercentLoss": 6.1
+    }
+  },
+  "motifs": [
+    {
+      "motif": "fork",
+      "missed": 4
+    },
+    {
+      "motif": "hangingPiece",
+      "missed": 3
+    },
+    {
+      "motif": "mateIn2",
+      "missed": 1
+    },
+    {
+      "motif": "backRankMate",
+      "missed": 1
+    }
+  ],
+  "openings": [
+    {
+      "opening": {
+        "eco": "C50",
+        "name": "Italian Game"
+      },
+      "color": "white",
+      "games": 9,
+      "wins": 4,
+      "draws": 1,
+      "losses": 4,
+      "averageAccuracy": 79.8
+    },
+    {
+      "opening": {
+        "eco": "B01",
+        "name": "Scandinavian Defense"
+      },
+      "color": "black",
+      "games": 6,
+      "wins": 2,
+      "draws": 0,
+      "losses": 4,
+      "averageAccuracy": 71.4
+    },
+    {
+      "opening": {
+        "eco": "C00",
+        "name": "French Defense"
+      },
+      "color": "black",
+      "games": 4,
+      "wins": 3,
+      "draws": 0,
+      "losses": 1,
+      "averageAccuracy": 78.2
+    },
+    {
+      "opening": {
+        "eco": null,
+        "name": null
+      },
+      "color": "white",
+      "games": 2,
+      "wins": 1,
+      "draws": 0,
+      "losses": 1,
+      "averageAccuracy": null
+    }
+  ],
+  "timeTrouble": {
+    "moves": 14,
+    "errors": 5,
+    "movesOtherwise": 114,
+    "errorsOtherwise": 13,
+    "gamesLostOnTime": 3
+  }
+}

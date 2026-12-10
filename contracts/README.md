@@ -2,7 +2,7 @@
 
 Änderungen nur per PR: beide stimmen inhaltlich zu, Leandro gibt frei (siehe `CODEOWNERS`).
 
-- `openapi.json`: **Vertrag v1, Entwurf.** Er ist von Hand geschrieben, bis das Backend ihn aus FastAPI erzeugt. Ab dann wird er generiert, und Abweichungen zum Entwurf werden als Vertrags-PR besprochen.
+- `openapi.json`: **Vertrag v2, Entwurf** (v1 plus Spielphase, Zeitnot und Motiv-Tags in der Analyse, dazu das Spielerprofil `GET /api/profile`). Er ist von Hand geschrieben, bis das Backend ihn aus FastAPI erzeugt. Ab dann wird er generiert, und Abweichungen zum Entwurf werden als Vertrags-PR besprochen.
 - `fixtures/`: Beispielantworten im Vertragsformat. Web arbeitet dagegen, solange das Backend fehlt. Backend-Tests können sie als erwartete Ausgabe nutzen.
 
 ## Fixtures
@@ -19,8 +19,11 @@
 | `puzzle-next.json` | `Puzzle` | `GET /api/puzzles/next` |
 | `puzzle-attempt-*.json` | `PuzzleAttemptResult` | `POST /api/puzzles/{id}/attempt` |
 | `puzzle-rating.json` | `PuzzleRating` | `GET /api/puzzles/rating` |
+| `profile.json` | `PlayerProfile` | `GET /api/profile` (alle Zahlen von Hand gesetzt, in sich stimmig) |
 
 **Wichtig:** Die Partie (Blackburne-Kostić-Falle, 14 Halbzüge, endet mit Matt) ist echt spielbar. Züge, FENs, SAN und Hauptvarianten wurden mit `chess.js` erzeugt und geprüft. Die **Bewertungen, Klassifikationen und Genauigkeitswerte sind aber von Hand gesetzt** und nur plausibel, keine echte Stockfish-Ausgabe. Sie dienen nur zum Bauen der Oberfläche. Usernamen und Link sind Platzhalter.
+
+Die v2-Felder in `game-0001-analysis.json` (`phase`, `inTimeTrouble`, `missedMotifs`, `phases`, `timeTrouble`) sind mit der Backend-Logik aus dieser Partie berechnet: Nach 14 Halbzügen ist noch Eröffnung, es gibt keine Zeitnot, und in den Hauptvarianten der Fehlerzüge erkennt das Backend kein Motiv. Beispiele mit Motiven zeigt `profile.json`.
 
 Alle JSON-Fixtures wurden gegen die Schemas in `openapi.json` validiert.
 
@@ -30,4 +33,7 @@ Alle JSON-Fixtures wurden gegen die Schemas in `openapi.json` validiert.
 - `winPercent` = Gewinnwahrscheinlichkeit von Weiß (0–100), `winPercentLoss` = Verlust für den Ziehenden.
 - `lines` eines Zugs gehören zur Stellung **vor** dem Zug (damit Retry-Modus und „bester Zug“-Pfeil funktionieren).
 - Züge im UCI-Format (`e2e4`) für die Logik, SAN (`e4`) nur für die Anzeige.
+- Spielphase pro Zug nach dem Lichess-`Divider`; `phases.middlegameStart`/`endgameStart` = Halbzug des ersten Zugs der Phase, `null`, wenn die Partie sie nicht erreicht.
+- `missedMotifs`: Motive in der besten Linie (`lines[0]`) bei Ungenauigkeit, Fehler oder Patzer, sonst leer. Namen wie die Lichess-Puzzle-Themen; unbekannte Namen als Text anzeigen.
+- Profil: Zugstatistiken nur aus analysierten Partien und nur aus den eigenen Zügen.
 - Puzzle: `fen` ist die Stellung **vor** dem Gegnerzug, `opponentMove` spielt das Frontend automatisch, danach ist der Spieler dran.
