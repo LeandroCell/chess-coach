@@ -122,6 +122,13 @@
   border-bottom: 1px solid light-dark(#e2ddd4, #3a3733);
 }
 
+.panel-opening {
+  margin: 0;
+  padding: 0.6rem 1rem 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .status {
   margin: 0;
   padding: 0.6rem 1rem;

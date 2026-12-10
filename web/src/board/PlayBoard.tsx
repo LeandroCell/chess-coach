@@ -15,6 +15,7 @@ import {
   type Side,
 } from './game.ts'
 import { MoveList, MoveNav } from './MoveList.tsx'
+import { detectOpening } from './openings.ts'
 import { PlayerBar } from './PlayerBar.tsx'
 import './play.css'
 
@@ -62,6 +63,7 @@ export function PlayBoard() {
   const chess = useMemo(() => replay(shown), [shown])
   const status = gameStatus(chess)
   const material = materialInfo(chess)
+  const opening = useMemo(() => detectOpening(shown), [shown])
   const turn = toSide(chess.turn())
   const last = shown.at(-1)
   const lastMove = useMemo<[Square, Square] | undefined>(
@@ -142,6 +144,7 @@ export function PlayBoard() {
       <aside className="play-panel">
         <header className="panel-header">Freies Brett</header>
 
+        {opening && <p className="panel-opening">{opening}</p>}
         <p className={`status status-${status.kind}`}>{statusText(status)}</p>
 
         {pendingPromotion && (
