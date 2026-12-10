@@ -1,5 +1,5 @@
 import type { Square } from 'chess.js'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { EvalBar } from '../analysis/EvalBar.tsx'
 import type { EvalPoint } from '../analysis/evalBar.ts'
 import { useEvaluation } from '../analysis/useEvaluation.ts'
@@ -20,6 +20,7 @@ import {
 } from './game.ts'
 import { MoveList, MoveNav } from './MoveList.tsx'
 import { detectOpening } from './openings.ts'
+import '../games/opening.css'
 import { PlayerBar } from './PlayerBar.tsx'
 import { WinCelebration } from './WinCelebration.tsx'
 import './play.css'
@@ -56,7 +57,7 @@ function statusText(status: GameStatus): string {
  * Free play on our own board: both sides are moved by hand, chess.js checks legality.
  * Earlier positions can be viewed; a move played there continues the game from that point.
  */
-export function PlayBoard() {
+export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
   const [moves, setMoves] = useState<PlayedMove[]>([])
   const [ply, setPly] = useState(0)
   const [orientation, setOrientation] = useState<Side>('white')
@@ -179,9 +180,18 @@ export function PlayBoard() {
       </div>
 
       <aside className="play-panel">
-        <header className="panel-header">Freies Brett</header>
+        <header className="panel-header">{modeSwitch ?? 'Freies Brett'}</header>
 
-        {opening && <p className="panel-opening">{opening}</p>}
+        {opening && (
+          <p className="panel-opening">
+            <span className="opening-label">
+              <span className="opening-family">{opening.split(': ')[0]}</span>
+              {opening.includes(': ') && (
+                <span className="opening-variation">{opening.split(': ')[1]}</span>
+              )}
+            </span>
+          </p>
+        )}
         <p className={`status status-${status.kind}`}>{statusText(status)}</p>
 
         {pendingPromotion && (

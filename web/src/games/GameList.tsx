@@ -12,7 +12,7 @@ import {
 import { myUsername } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import './games.css'
-import { openingName } from './openingName.ts'
+import { OpeningLabel } from './OpeningLabel.tsx'
 
 const PAGE_SIZE = 50
 
@@ -144,7 +144,9 @@ export function GameList({ onOpen }: { onOpen: (gameId: string) => void }) {
                       </strong>
                     )}
                   </div>
-                  <div className="game-opening">{openingName(game.opening.name)}</div>
+                  <div className="game-opening">
+                    <OpeningLabel name={game.opening.name} />
+                  </div>
                 </div>
 
                 <div className="game-meta">
