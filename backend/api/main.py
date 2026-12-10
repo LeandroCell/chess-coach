@@ -12,6 +12,7 @@ from typing import Annotated, Literal
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, WithJsonSchema
 
 from analysis.engine import Engine, SharedEngine
@@ -48,6 +49,32 @@ def migrate(db_url: str) -> None:
     command.upgrade(config, "head")
 
 
+# The web app on Vercel runs in the browser and calls this backend on the user's own machine
+# (http://127.0.0.1:8000). Only these origins may read the responses: the production domain
+# and every preview of the project, whose URLs end in the team slug (unique to the account).
+DEFAULT_CORS_ORIGINS = "https://chess-coach-five-beta.vercel.app"
+DEFAULT_CORS_ORIGIN_REGEX = r"https://chess-coach-[a-z0-9-]+-leandro-5a61\.vercel\.app"
+
+
+def add_cors(app: FastAPI) -> None:
+    """Allow the deployed web app to call the local backend.
+
+    `CHESS_COACH_CORS_ORIGINS` (comma-separated) and `CHESS_COACH_CORS_ORIGIN_REGEX` replace
+    the defaults; an empty value switches that part off. `allow_private_network` answers
+    Chrome's preflight for requests from a public site to 127.0.0.1.
+    """
+    origins = os.environ.get("CHESS_COACH_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+    regex = os.environ.get("CHESS_COACH_CORS_ORIGIN_REGEX", DEFAULT_CORS_ORIGIN_REGEX)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in origins.split(",") if o.strip()],
+        allow_origin_regex=regex or None,
+        allow_methods=["*"],
+        allow_headers=["*"],
+        allow_private_network=True,
+    )
+
+
 def create_app(
     db_url: str | None = None,
     client_factory: Callable[[], ChessComClient] = ChessComClient,
@@ -76,6 +103,7 @@ def create_app(
         engine.dispose()
 
     app = FastAPI(title="Chess Coach API", version=API_VERSION, lifespan=lifespan)
+    add_cors(app)
 
     @app.get(
         "/api/health",

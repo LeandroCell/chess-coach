@@ -35,6 +35,8 @@ uv run alembic revision --autogenerate --rev-id 0003 -m "..."   # neue Migration
 
 Konfiguration: Umgebungsvariablen, beim Start ergänzt aus `backend/.env` (Vorlage: `.env.example`, u. a. `STOCKFISH_PATH`).
 
+CORS: Die Web-App auf Vercel ruft das Backend im Browser unter `http://127.0.0.1:8000` auf. Erlaubt sind nur ihre Produktions-Domain und Preview-URLs (`add_cors` in `api/main.py`, änderbar per `CHESS_COACH_CORS_ORIGINS`/`CHESS_COACH_CORS_ORIGIN_REGEX`), inklusive Chromes Private-Network-Preflight.
+
 Datenbank: SQLite über SQLAlchemy 2.0 (siehe `docs/decisions.md`); DB-Modelle getrennt von den Pydantic-Schemas der API. Die DB-Datei liegt nicht im Repo (`backend/data/`, per `CHESS_COACH_DB_URL` änderbar). Zeiten werden als naive UTC gespeichert. Partien speichern Weiß/Schwarz als Username + Rating; `players` enthält nur die importierten Accounts.
 
 ## Datenquellen
