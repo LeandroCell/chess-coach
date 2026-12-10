@@ -22,73 +22,126 @@
   color: var(--mark);
 }
 
-/* --- Summary block in the replay panel --- */
+/* --- Summary block in the replay panel: accuracy as two clock faces --- */
 .analysis-summary {
   display: grid;
-  gap: 0.35rem;
-  padding: 0.6rem 0.9rem;
-  border-bottom: 1px solid light-dark(#ddd7cc, #3a3733);
-}
-
-.analysis-player {
-  display: flex;
-  align-items: center;
   gap: 0.5rem;
-  font-size: 0.9rem;
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid var(--line);
 }
 
-.analysis-dot {
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  border: 1px solid var(--muted);
+.accuracy-duel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
 }
 
-.dot-white {
-  background: #f0ede6;
-}
-
-.dot-black {
-  background: #2b2926;
-}
-
-.analysis-name {
-  flex: 1;
+.accuracy-face {
+  display: grid;
+  gap: 0.1rem;
   min-width: 0;
+  padding: 0.5rem 0.65rem 0.45rem;
+  border-radius: var(--radius-sm);
+}
+
+/* Same faces as the player clocks: chalk for White, ink for Black. */
+.face-white {
+  background: #e8e4dc;
+  color: #2b2926;
+}
+
+.face-black {
+  background: #0f1813;
+  color: #e8eee4;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.face-mine {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.accuracy-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 560;
+  opacity: 0.75;
 }
 
-.analysis-accuracy {
-  white-space: nowrap;
-  font-weight: 700;
+.accuracy-value {
+  font-size: 1.7rem;
+  font-weight: 780;
+  font-stretch: 78%;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 
-.analysis-counts {
+.accuracy-counts {
   display: flex;
-  gap: 0.4rem;
-  white-space: nowrap;
+  gap: 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
-.analysis-count.count-zero {
+.accuracy-count .move-mark {
+  margin: 0 0.12rem 0 0;
+}
+
+.accuracy-count.count-zero {
   opacity: 0.35;
 }
 
+/* Darker mark colours on the light face so they stay readable. */
+.face-white .move-inaccuracy {
+  --mark: #a87a10;
+}
+
+.face-white .move-mistake {
+  --mark: #b8620c;
+}
+
+.face-white .move-blunder {
+  --mark: #c0332a;
+}
+
 .analysis-verdict {
-  margin: 0.2rem 0 0;
-  padding: 0.35rem 0.55rem;
-  border-left: 3px solid var(--mark);
-  border-radius: 4px;
-  background: light-dark(#ece7de, #2f2c28);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.5rem;
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--mark) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--mark);
   font-size: 0.85rem;
+  animation: verdict-in 0.18s ease-out;
+}
+
+.verdict-move {
+  font-weight: 750;
+  color: var(--mark);
+}
+
+@keyframes verdict-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analysis-verdict {
+    animation: none;
+  }
 }
 
 .analysis-hint {
   margin: 0;
-  padding: 0.45rem 0.9rem;
+  padding: 0.5rem 1rem;
   font-size: 0.8rem;
   color: var(--muted);
 }

@@ -43,7 +43,12 @@ export default function App() {
   return (
     <main>
       <header className="app-header">
-        <h1>Chess Coach</h1>
+        <h1 className="wordmark">
+          <span className="wordmark-knight" aria-hidden>
+            ♞
+          </span>
+          Chess Coach
+        </h1>
         <nav className="tabs">
           {VIEWS.map(({ id, label }) => (
             <button

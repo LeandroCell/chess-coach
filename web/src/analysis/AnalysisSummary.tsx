@@ -15,32 +15,36 @@ interface AnalysisSummaryProps {
   analysis: GameAnalysis
   /** Shown position: 0 = start, n = after the n-th move. */
   ply: number
+  /** The user's colour, if they played this game; their face gets marked. */
+  myColor?: Color
 }
 
-/** Accuracy and mistake counts per player, plus the engine's verdict on the shown move. */
-export function AnalysisSummary({ game, analysis, ply }: AnalysisSummaryProps) {
+/**
+ * Accuracy of both players as two clock faces (white and black), with their
+ * mistake counts, plus the engine's verdict on the shown move.
+ */
+export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummaryProps) {
   const { settings } = useSettings()
   const kind = mistakeAt(analysis, ply)
   const move = analysis.moves[ply - 1]
 
-  const row = (color: Color) => {
+  const face = (color: Color) => {
     const counts = mistakeCounts(analysis, color)
     return (
-      <div className="analysis-player">
-        <span className={`analysis-dot dot-${color}`} aria-hidden />
-        <span className="analysis-name">{game[color].username}</span>
-        <span className="analysis-accuracy" title="Genauigkeit">
+      <div className={`accuracy-face face-${color}${color === myColor ? ' face-mine' : ''}`}>
+        <span className="accuracy-name">{color === myColor ? 'Du' : game[color].username}</span>
+        <span className="accuracy-value" title="Genauigkeit">
           {formatAccuracy(analysis.accuracy[color])}
         </span>
-        <span className="analysis-counts">
+        <span className="accuracy-counts">
           {MISTAKES.map((m) => (
             <span
               key={m}
-              className={`analysis-count move-${m}${counts[m] === 0 ? ' count-zero' : ''}`}
-              title={MISTAKE_INFO[m].label}
+              className={`accuracy-count move-${m}${counts[m] === 0 ? ' count-zero' : ''}`}
+              title={`${counts[m]} × ${MISTAKE_INFO[m].label}`}
             >
-              {counts[m]}
               <span className="move-mark">{MISTAKE_INFO[m].symbol}</span>
+              {counts[m]}
             </span>
           ))}
         </span>
@@ -50,16 +54,20 @@ export function AnalysisSummary({ game, analysis, ply }: AnalysisSummaryProps) {
 
   return (
     <div className="analysis-summary">
-      {row('white')}
-      {row('black')}
+      <div className="accuracy-duel" aria-label="Genauigkeit">
+        {face('white')}
+        {face('black')}
+      </div>
       {kind && move && (
         <p className={`analysis-verdict move-${kind}`}>
-          <strong>
+          <span className="verdict-move">
             {formatSan(move.san, settings.notation)}
             <span className="move-mark">{MISTAKE_INFO[kind].symbol}</span>
-          </strong>{' '}
-          {MISTAKE_INFO[kind].label} · besser war{' '}
-          <strong>{formatSan(move.bestMove.san, settings.notation)}</strong>
+          </span>
+          <span>
+            {MISTAKE_INFO[kind].label}, besser war{' '}
+            <strong>{formatSan(move.bestMove.san, settings.notation)}</strong>
+          </span>
         </p>
       )}
     </div>

@@ -162,7 +162,12 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
         </p>
 
         {analysis.kind === 'ready' ? (
-          <AnalysisSummary game={game} analysis={analysis.analysis} ply={ply} />
+          <AnalysisSummary
+            game={game}
+            analysis={analysis.analysis}
+            ply={ply}
+            myColor={side?.myColor}
+          />
         ) : (
           analysis.kind === 'missing' && (
             <p className="analysis-hint">Noch keine Engine-Analyse für diese Partie.</p>
