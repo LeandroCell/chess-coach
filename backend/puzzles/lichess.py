@@ -7,6 +7,9 @@ PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,Open
 Run from backend/:
     python -m puzzles.lichess [path/to/lichess_db_puzzle.csv] [--limit N]
 
+The compressed download (.csv.zst) is read directly on Python 3.14+ (compression.zstd);
+on older versions decompress it first with zstd.
+
 Importing again skips puzzles that are already stored, so an interrupted import can resume.
 """
 
@@ -24,7 +27,9 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from db.models import Puzzle, PuzzleTheme
 
-DEFAULT_CSV = Path(__file__).resolve().parents[2] / "data" / "puzzles" / "lichess_db_puzzle.csv"
+PUZZLE_DIR = Path(__file__).resolve().parents[2] / "data" / "puzzles"
+DEFAULT_CSV = PUZZLE_DIR / "lichess_db_puzzle.csv"
+DEFAULT_ZST = PUZZLE_DIR / "lichess_db_puzzle.csv.zst"
 REQUIRED_COLUMNS = ["PuzzleId", "FEN", "Moves", "Rating", "Themes"]
 BATCH_SIZE = 5000
 
@@ -114,6 +119,7 @@ def store_puzzles(engine: Engine, puzzles: Iterable[LichessPuzzle], batch_size=B
                         "popularity": p.popularity,
                         "plays": p.plays,
                         "game_url": p.game_url,
+                        "themes": " ".join(dict.fromkeys(p.themes)),
                         "opening_tags": p.opening_tags,
                     }
                     for p in new
@@ -141,14 +147,30 @@ def theme_counts(engine: Engine) -> dict[str, int]:
         return {theme: count for theme, count in rows}
 
 
+def open_csv(path: Path) -> TextIO:
+    """Open the CSV, or the zstd-compressed download where Python can read it."""
+    if path.suffix != ".zst":
+        return path.open(encoding="utf-8", newline="")
+    try:
+        from compression import zstd  # Python 3.14+
+    except ImportError:
+        raise RuntimeError(f"cannot read {path.name}: decompress it with zstd first") from None
+    return zstd.open(path, "rt", encoding="utf-8", newline="")
+
+
+def default_path() -> Path:
+    return DEFAULT_CSV if DEFAULT_CSV.is_file() or not DEFAULT_ZST.is_file() else DEFAULT_ZST
+
+
 def main(argv: list[str] | None = None) -> int:
     from api.main import load_env_file, migrate
     from db.session import database_url, make_engine
 
     parser = argparse.ArgumentParser(description="Import the Lichess puzzle CSV.")
-    parser.add_argument("csv", nargs="?", type=Path, default=DEFAULT_CSV)
+    parser.add_argument("csv", nargs="?", type=Path, default=None)
     parser.add_argument("--limit", type=int, help="import at most this many rows (for testing)")
     args = parser.parse_args(argv)
+    args.csv = args.csv or default_path()
 
     if not args.csv.is_file():
         print(f"CSV not found: {args.csv} (run scripts/download-puzzles.sh)", file=sys.stderr)
@@ -157,7 +179,12 @@ def main(argv: list[str] | None = None) -> int:
     url = database_url()
     migrate(url)
     engine = make_engine(url)
-    with args.csv.open(encoding="utf-8", newline="") as file:
+    try:
+        file = open_csv(args.csv)
+    except RuntimeError as error:
+        print(error, file=sys.stderr)
+        return 1
+    with file:
         puzzles = read_csv(file)
         if args.limit:
             puzzles = islice(puzzles, args.limit)

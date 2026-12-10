@@ -220,23 +220,23 @@ class Puzzle(Base):
     popularity: Mapped[int | None]
     plays: Mapped[int | None]
     game_url: Mapped[str | None] = mapped_column(String(255))
+    # Space-separated, e.g. "crushing hangingPiece middlegame"; puzzle_themes indexes them.
+    themes: Mapped[str] = mapped_column(Text)
     # Space-separated opening tags from Lichess, e.g. "Sicilian_Defense Sicilian_Defense_Najdorf".
     opening_tags: Mapped[str | None] = mapped_column(Text)
 
-    themes: Mapped[list["PuzzleTheme"]] = relationship(
-        back_populates="puzzle", cascade="all, delete-orphan"
-    )
-
 
 class PuzzleTheme(Base):
-    """Theme index: one row per puzzle and theme, so puzzles can be picked by theme."""
+    """Theme index: one row per theme and puzzle, so puzzles can be picked by theme.
+
+    Without rowid and with the theme first in the key, the table is its own index: the full
+    Lichess database has about 30 million rows here, so a second index would double the size.
+    """
 
     __tablename__ = "puzzle_themes"
-    __table_args__ = (Index("ix_puzzle_themes_theme", "theme"),)
+    __table_args__ = {"sqlite_with_rowid": False}
 
+    theme: Mapped[str] = mapped_column(String(64), primary_key=True)
     puzzle_id: Mapped[str] = mapped_column(
         ForeignKey("puzzles.id", ondelete="CASCADE"), primary_key=True
     )
-    theme: Mapped[str] = mapped_column(String(64), primary_key=True)
-
-    puzzle: Mapped[Puzzle] = relationship(back_populates="themes")

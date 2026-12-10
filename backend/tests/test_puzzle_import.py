@@ -98,3 +98,14 @@ def test_command_line_import(tmp_path, monkeypatch, capsys):
     assert main([str(path), "--limit", "2"]) == 0
     assert "2 new puzzles imported" in capsys.readouterr().out
     assert main([str(tmp_path / "missing.csv")]) == 1
+
+
+def test_command_line_reads_the_compressed_download(tmp_path, monkeypatch, capsys):
+    zstd = pytest.importorskip("compression.zstd")  # Python 3.14+
+    path = tmp_path / "lichess_db_puzzle.csv.zst"
+    with zstd.open(path, "wt", encoding="utf-8") as file:
+        file.write(csv_file(*ROWS).getvalue())
+    monkeypatch.setenv("CHESS_COACH_DB_URL", f"sqlite:///{(tmp_path / 'zst.db').as_posix()}")
+
+    assert main([str(path)]) == 0
+    assert "3 new puzzles imported" in capsys.readouterr().out
