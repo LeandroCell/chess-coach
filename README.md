@@ -73,14 +73,13 @@ Voraussetzungen: Git, [uv](https://docs.astral.sh/uv/) (Python), Node.js + [pnpm
 scripts/download-stockfish.sh
 ```
 
-> Unter Windows fehlt in Git Bash `unzip` ([#30](https://github.com/LeandroCell/chess-coach/issues/30)). Dann in PowerShell entpacken:
-> `Expand-Archive engines\stockfish\stockfish-windows-x86-64-universal.zip engines\stockfish`
+Das Skript entpackt auch unter Windows ohne `unzip` (über `tar.exe` von Windows oder PowerShell) und gibt am Ende die Zeile `STOCKFISH_PATH=...` für `backend/.env` aus.
 
 **2. Backend starten**
 
 ```bash
 cd backend
-cp .env.example .env          # STOCKFISH_PATH auf die Stockfish-Datei setzen
+cp .env.example .env          # STOCKFISH_PATH: die Zeile, die das Skript ausgibt
 uv sync
 uv run alembic upgrade head   # Datenbank anlegen/aktualisieren
 uv run uvicorn api.main:app --reload
