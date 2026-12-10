@@ -1,4 +1,5 @@
-"""ORM models for players, import runs, games and their moves.
+"""ORM models: players, import runs, games and moves, engine evaluations, game analyses and
+puzzles.
 
 Kept separate from the API's Pydantic schemas: the API shape follows contracts/openapi.json,
 the tables follow what the backend needs. All datetimes are stored as naive UTC.
@@ -6,7 +7,17 @@ the tables follow what the backend needs. All datetimes are stored as naive UTC.
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Enum, ForeignKey, Index, Integer, MetaData, String, Text
+from sqlalchemy import (
+    JSON,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Chess.com usernames are case-insensitive, but we keep the original spelling for display.
@@ -16,6 +27,7 @@ JOB_STATUSES = ("queued", "running", "done", "failed")
 TIME_CLASSES = ("bullet", "blitz", "rapid", "daily")
 RESULTS = ("1-0", "0-1", "1/2-1/2", "*")
 COLORS = ("white", "black")
+PUZZLE_SOURCES = ("lichess", "own-game")
 
 
 def utcnow() -> datetime:
@@ -114,6 +126,9 @@ class Game(Base):
     moves: Mapped[list["GameMove"]] = relationship(
         back_populates="game", order_by="GameMove.ply", cascade="all, delete-orphan"
     )
+    analysis: Mapped["GameAnalysis | None"] = relationship(
+        back_populates="game", cascade="all, delete-orphan"
+    )
 
 
 class GameMove(Base):
@@ -136,3 +151,123 @@ class GameMove(Base):
     time_spent_seconds: Mapped[float | None]
 
     game: Mapped[Game] = relationship(back_populates="moves")
+
+
+class PositionEvaluation(Base):
+    """Cached engine result for one position, per engine and search settings.
+
+    The position is stored as EPD (FEN without move counters), so transpositions share a row.
+    """
+
+    __tablename__ = "position_evaluations"
+    __table_args__ = (UniqueConstraint("epd", "engine", "settings"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    epd: Mapped[str] = mapped_column(String(100))
+    # Engine name and version as reported over UCI, e.g. "Stockfish 19".
+    engine: Mapped[str] = mapped_column(String(64))
+    # Search settings, e.g. "depth=18;multipv=2" (EngineSettings.key()).
+    settings: Mapped[str] = mapped_column(String(64))
+    depth: Mapped[int]
+    # Best line's score from White's point of view: exactly one of cp or mate.
+    cp: Mapped[int | None]
+    mate: Mapped[int | None]
+    # MultiPV lines: [{"rank": 1, "cp": 30, "pv": ["e2e4", ...]}, ...] (cp or mate per line).
+    lines: Mapped[list] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class GameAnalysis(Base):
+    """Analysis job and result for one game (at most one per game).
+
+    The finished analysis is stored as JSON in contract form (GameAnalysis without gameId),
+    so the API returns it unchanged.
+    """
+
+    __tablename__ = "game_analyses"
+
+    game_id: Mapped[str] = mapped_column(
+        ForeignKey("games.id", ondelete="CASCADE"), primary_key=True
+    )
+    status: Mapped[str] = mapped_column(_enum(JOB_STATUSES, "job_status"), default="queued")
+    plies_total: Mapped[int | None]
+    plies_done: Mapped[int | None]
+    error: Mapped[str | None] = mapped_column(Text)
+    result: Mapped[dict | None] = mapped_column(JSON)
+    requested_at: Mapped[datetime] = mapped_column(default=utcnow)
+    finished_at: Mapped[datetime | None]
+
+    game: Mapped[Game] = relationship(back_populates="analysis")
+
+
+class Puzzle(Base):
+    """A tactics puzzle. Lichess puzzles come from their CSV database (CC0).
+
+    `fen` is the position BEFORE the opponent's move; `moves` holds the opponent's move first,
+    then the solution, as space-separated UCI.
+    """
+
+    __tablename__ = "puzzles"
+    __table_args__ = (Index("ix_puzzles_rating", "rating"),)
+
+    # Public id, e.g. "lichess-00008": source plus the source's own id.
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source: Mapped[str] = mapped_column(_enum(PUZZLE_SOURCES, "puzzle_source"))
+    fen: Mapped[str] = mapped_column(String(100))
+    moves: Mapped[str] = mapped_column(Text)
+    rating: Mapped[int]
+    rating_deviation: Mapped[int | None]
+    popularity: Mapped[int | None]
+    plays: Mapped[int | None]
+    game_url: Mapped[str | None] = mapped_column(String(255))
+    # Space-separated, e.g. "crushing hangingPiece middlegame"; puzzle_themes indexes them.
+    themes: Mapped[str] = mapped_column(Text)
+    # Space-separated opening tags from Lichess, e.g. "Sicilian_Defense Sicilian_Defense_Najdorf".
+    opening_tags: Mapped[str | None] = mapped_column(Text)
+
+
+class PuzzleTheme(Base):
+    """Theme index: one row per theme and puzzle, so puzzles can be picked by theme.
+
+    Without rowid and with the theme first in the key, the table is its own index: the full
+    Lichess database has about 30 million rows here, so a second index would double the size.
+    """
+
+    __tablename__ = "puzzle_themes"
+    __table_args__ = {"sqlite_with_rowid": False}
+
+    theme: Mapped[str] = mapped_column(String(64), primary_key=True)
+    puzzle_id: Mapped[str] = mapped_column(
+        ForeignKey("puzzles.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+# Picking by source (GET /api/puzzles/next?source=...) walks this index instead of all puzzles.
+Index("ix_puzzles_source_rating", Puzzle.source, Puzzle.rating)
+
+
+class PuzzleRatingState(Base):
+    """The local player's puzzle rating (Glicko-2). One row; created at the first rated try."""
+
+    __tablename__ = "puzzle_rating"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    rating: Mapped[float]
+    deviation: Mapped[float]
+    volatility: Mapped[float]
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
+class PuzzleAttempt(Base):
+    """The first finished try of a puzzle; only this one changes the rating."""
+
+    __tablename__ = "puzzle_attempts"
+
+    puzzle_id: Mapped[str] = mapped_column(
+        ForeignKey("puzzles.id", ondelete="CASCADE"), primary_key=True
+    )
+    solved: Mapped[bool]
+    rating_before: Mapped[float]
+    rating_after: Mapped[float]
+    deviation_after: Mapped[float]
+    finished_at: Mapped[datetime] = mapped_column(default=utcnow)

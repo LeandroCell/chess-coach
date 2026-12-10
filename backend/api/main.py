@@ -3,6 +3,7 @@
 Run locally from backend/: uv run uvicorn api.main:app --reload
 """
 
+import os
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,7 +14,9 @@ from alembic.config import Config
 from fastapi import FastAPI
 from pydantic import BaseModel, WithJsonSchema
 
-from api import games, imports
+from analysis.engine import Engine, SharedEngine
+from analysis.jobs import default_engine
+from api import analysis, games, imports, puzzles
 from db.session import database_url, make_engine, make_session_factory
 from importer.chesscom import ChessComClient
 
@@ -24,6 +27,16 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 class Health(BaseModel):
     status: Annotated[Literal["ok"], WithJsonSchema({"type": "string", "enum": ["ok"]})]
     version: str
+
+
+def load_env_file(path: Path = BACKEND_DIR / ".env") -> None:
+    """Read KEY=VALUE lines from backend/.env; variables already set in the shell win."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and key and not key.startswith("#"):
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
 def migrate(db_url: str) -> None:
@@ -37,8 +50,11 @@ def migrate(db_url: str) -> None:
 def create_app(
     db_url: str | None = None,
     client_factory: Callable[[], ChessComClient] = ChessComClient,
+    engine_factory: Callable[[], Engine] = default_engine,
 ) -> FastAPI:
-    """Tests pass their own database URL and a Chess.com client without network."""
+    """Tests pass their own database URL, a Chess.com client without network and a fake
+    engine."""
+    load_env_file()
     db_url = db_url or database_url()
 
     @asynccontextmanager
@@ -47,7 +63,10 @@ def create_app(
         engine = make_engine(db_url)
         app.state.session_factory = make_session_factory(engine)
         app.state.client_factory = client_factory
+        app.state.engine_factory = engine_factory
+        app.state.quick_engine = SharedEngine(engine_factory)
         yield
+        app.state.quick_engine.close()
         engine.dispose()
 
     app = FastAPI(title="Chess Coach API", version=API_VERSION, lifespan=lifespan)
@@ -64,6 +83,8 @@ def create_app(
 
     app.include_router(imports.router)
     app.include_router(games.router)
+    app.include_router(analysis.router)
+    app.include_router(puzzles.router)
     return app
 
 

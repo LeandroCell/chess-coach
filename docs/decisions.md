@@ -12,6 +12,7 @@
 | Chess.com-Accounts | Leandro: `aicev2`, Justin: `JstnChessIl` (Standard-Usernamen für den Import) | 2026-12-09 |
 | ORM | SQLAlchemy 2.0 (typisierte Modelle mit `Mapped[]`). DB-Modelle bleiben getrennt von den Pydantic-Schemas der API, damit die API-Form allein dem Vertrag folgt. Gegen SQLModel, weil es DB- und API-Form koppelt. | 2026-12-09 |
 | Migrationen | Alembic von Anfang an, damit importierte Partien und spätere Analysen Schemaänderungen überleben | 2026-12-09 |
+| Puzzle-Rating | Glicko-2, ein Rating pro lokaler Installation. Startwert aus dem Chess.com-Rating des zuletzt importierten Accounts (letzte Partie in Rapid, sonst Blitz, Bullet, Daily; ohne Import 1500). Startabweichung 250, Volatilität 0.06, τ = 0.5, Abweichung nie unter 50. Jede Aufgabe zählt nur beim ersten Lösen oder Scheitern | 2026-12-10 |
 
 ## Offen
 
@@ -19,5 +20,5 @@
 |---|---|
 | Engine-Besitzer (wer `engine/` umsetzt; die andere Person reviewt) | frühestens nach Phase 2 |
 | Sprachmodell der Erklärungsschicht (API wie Claude oder lokal z. B. über Ollama) | Phase 5 |
-| Ungefähre Spielstärke beider (für Maia-Stufen und Puzzle-Startrating; lässt sich nach dem Import aus den Chess.com-Ratings ablesen) | Phase 3 |
+| Ungefähre Spielstärke beider für die Maia-Stufen (lässt sich nach dem Import aus den Chess.com-Ratings ablesen; das Puzzle-Startrating ist entschieden) | Phase 4 |
 | Werkzeug für Engine-Matches (`cutechess-cli` oder `fastchess`) | Engine-Strang |

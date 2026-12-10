@@ -7,7 +7,8 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
+import chess
+from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema, field_validator, model_serializer
 from pydantic.alias_generators import to_camel
 
 
@@ -119,3 +120,191 @@ class GameDetail(GameSummary):
     initial_fen: str
     pgn: str = Field(description="Original PGN")
     moves: list[GameMove]
+
+
+# --- Analysis -----------------------------------------------------------------------------
+
+
+class Classification(StrEnum):
+    """Move quality, based on loss of win probability for the mover"""
+
+    NONE = "none"
+    INACCURACY = "inaccuracy"
+    MISTAKE = "mistake"
+    BLUNDER = "blunder"
+
+
+# The contract's Eval is "exactly one of cp or mate"; Pydantic cannot express oneOf on fields.
+EVAL_SCHEMA = {
+    "type": "object",
+    "description": "Engine score from White's point of view. Exactly one of cp or mate.",
+    "properties": {
+        "cp": {"type": "integer", "description": "Centipawns"},
+        "mate": {"type": "integer", "description": "Moves to mate"},
+    },
+    "oneOf": [{"required": ["cp"]}, {"required": ["mate"]}],
+}
+
+
+class Eval(ApiModel):
+    model_config = ConfigDict(json_schema_extra=lambda schema, _: schema.update(EVAL_SCHEMA))
+
+    cp: int | None = None
+    mate: int | None = None
+
+    @model_serializer(mode="wrap")
+    def _only_the_set_field(self, handler):
+        # {"cp": 30} or {"mate": 2}, never both keys with one of them null.
+        return {key: value for key, value in handler(self).items() if value is not None}
+
+
+class AnalysisStatus(ApiModel):
+    game_id: str
+    status: AnalysisState
+    plies_total: int | None
+    plies_done: int | None
+    error: str | None
+
+
+class EngineSettings(ApiModel):
+    name: str = Field(description="Engine name and version")
+    depth: int | None
+    nodes: int | None
+    multi_pv: int
+
+
+class EngineLine(ApiModel):
+    rank: int = Field(description="1 = best")
+    eval: Eval
+    pv: list[str] = Field(description="Principal variation in UCI")
+    pv_san: list[str]
+
+
+class MoveRef(ApiModel):
+    uci: str
+    san: str
+
+
+class AnalyzedMove(GameMove):
+    eval: Eval
+    win_percent: float = Field(description="White's win probability after the move, 0-100")
+    win_percent_loss: float = Field(description="Loss of win probability for the mover, >= 0")
+    classification: Classification
+    best_move: MoveRef
+    lines: list[EngineLine] = Field(description="MultiPV lines for the position BEFORE this move")
+
+
+class CriticalMoment(ApiModel):
+    ply: int
+    color: Color
+    classification: Classification
+    win_percent_before: float
+    win_percent_after: float
+    played_san: str
+    best_move_san: str
+
+
+class Accuracy(ApiModel):
+    white: float
+    black: float
+
+
+Done = Annotated[Literal["done"], WithJsonSchema({"type": "string", "enum": ["done"]})]
+
+
+class GameAnalysis(ApiModel):
+    game_id: str
+    status: Done
+    engine: EngineSettings
+    analyzed_at: datetime
+    initial_fen: str
+    initial_eval: Eval
+    initial_win_percent: float
+    accuracy: Accuracy
+    moves: list[AnalyzedMove]
+    critical_moments: list[CriticalMoment] = Field(description="3-5 turning points, ordered by ply")
+
+
+class EvaluateRequest(ApiModel):
+    fen: str = Field(description="Position in FEN; must be a legal standard-chess position")
+
+    @field_validator("fen")
+    @classmethod
+    def _legal_position(cls, fen: str) -> str:
+        # Invalid FENs become a normal 422 validation error.
+        try:
+            board = chess.Board(fen)
+        except ValueError as error:
+            raise ValueError(f"invalid FEN: {error}") from None
+        if not board.is_valid():
+            raise ValueError("invalid FEN: illegal position")
+        return fen
+
+
+class PositionEvaluation(ApiModel):
+    """Quick engine evaluation of one position. Same winPercent formula as the game analysis."""
+
+    fen: str = Field(description="The evaluated position, as sent")
+    eval: Eval
+    win_percent: float = Field(description="White's win probability, 0-100")
+    best_move: MoveRef | None = Field(description="null if the game is over")
+    depth: int = Field(description="Search depth reached")
+
+
+# --- Puzzles ------------------------------------------------------------------------------
+
+PuzzleSource = Annotated[
+    Literal["lichess", "own-game"],
+    WithJsonSchema({"type": "string", "enum": ["lichess", "own-game"]}),
+]
+
+
+class Puzzle(ApiModel):
+    id: str
+    source: PuzzleSource
+    fen: str = Field(description="Position BEFORE the opponent's triggering move")
+    opponent_move: str = Field(
+        description="UCI move the frontend plays automatically before the player moves"
+    )
+    player_color: Color
+    rating: int
+    themes: list[str]
+    game_url: str | None
+
+
+class PuzzleAttemptRequest(ApiModel):
+    moves: list[str] = Field(
+        description="All player moves so far (UCI), not including opponent moves"
+    )
+
+
+class RatingUpdate(ApiModel):
+    before: float
+    after: float
+    deviation: float
+
+
+AttemptStatus = Annotated[
+    Literal["continue", "solved", "failed"],
+    WithJsonSchema(
+        {
+            "type": "string",
+            "enum": ["continue", "solved", "failed"],
+            "description": "continue: last move correct, play opponentReply next; solved; failed",
+        }
+    ),
+]
+
+
+class PuzzleAttemptResult(ApiModel):
+    status: AttemptStatus
+    opponent_reply: str | None
+    solution: list[str] | None
+    rating_update: RatingUpdate | None
+
+
+class PuzzleRating(ApiModel):
+    rating: float
+    deviation: float
+    volatility: float
+    attempts: int
