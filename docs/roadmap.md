@@ -5,7 +5,7 @@
 >
 > Kennungen: **A** = Leandro (`backend/`), **B** = Justin (`web/`), **AB** = gemeinsam, **E** = Engine (Besitzer offen).
 
-**Aktuelle Phase: 1**
+**Aktuelle Phase: 2**
 
 ---
 
@@ -50,13 +50,13 @@ Zusätzlich erledigt (nicht geplant):
 ## Phase 2 – Analyse (erster täglich nutzbarer Stand)
 
 **A – Backend**
-- [ ] A: Formeln und Schwellen in `docs/analysis-notes.md` gegen die Lichess-Quelle prüfen und festschreiben
+- [x] A: Formeln und Schwellen in `docs/analysis-notes.md` gegen die Lichess-Quelle prüfen und festschreiben
 - [ ] A: Stockfish-Worker (UCI über `python-chess`), Einstellungen konfigurierbar, Pfad aus `.env`
 - [ ] A: Bewertungs-Cache pro FEN + Einstellungen
 - [ ] A: Hintergrundjob mit Status (wartend, läuft, fertig, Fehler)
 - [ ] A: Klassifikation (Ungenauigkeit, Fehler, Patzer) und Genauigkeit pro Partie
 - [ ] A: Wendepunkte (3–5 pro Partie)
-- [x] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis
+- [ ] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis
 
 **B – Web**
 - [ ] B: Analyse-Ansicht: Zugliste mit Klassifikations-Symbolen (aus Fixture)

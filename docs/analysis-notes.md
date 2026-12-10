@@ -1,33 +1,74 @@
 # Analyse: Formeln und Schwellen
 
-> **Status: zu prüfen.** Die Werte unten stammen aus dem Gedächtnis und sind noch nicht gegen die Quelle verifiziert. Vor der Implementierung im Lichess-Quellcode (`lila`, Module für Gewinnwahrscheinlichkeit und Genauigkeit) und in der Lichess-Doku nachsehen und diese Datei mit Link und Datum aktualisieren.
+> **Status: geprüft am 2026-12-10** gegen den Lichess-Quellcode. Geprüfte Stände:
+> - `lichess-org/scalachess` @ `19e9ef9f`: `core/src/main/scala/eval.scala` (`WinPercent`, `Eval.Cp`)
+> - `lichess-org/lila` @ `fae6e174`: `modules/tree/src/main/Advice.scala` (Klassifikation), `modules/analyse/src/main/AccuracyPercent.scala` (Genauigkeit)
+> - `lichess-org/scalalib` @ `d5eceb91`: `lila/src/main/scala/Maths.scala` (Mittelwerte, Standardabweichung)
+>
+> Alle Werte unten sind die von Lichess. Eigene Festlegungen sind als **eigene Festlegung** markiert.
 
 ## Gewinnwahrscheinlichkeit
 
-Centipawns werden über eine logistische Kurve in eine Gewinnwahrscheinlichkeit umgerechnet (0–100 %). Vermutete Lichess-Form:
+Bewertungen sind aus Sicht von Weiß. Centipawns werden vorher auf ±1000 begrenzt (`Eval.Cp.CEILING = 1000`).
 
 ```
-win% = 50 + 50 * (2 / (1 + exp(-k * cp)) - 1)     # k ≈ 0.00368 (zu prüfen)
+winningChances(cp) = 2 / (1 + exp(-0.00368208 * cp)) - 1        # -1 … +1, cp auf ±1000 begrenzt
+winPercent(cp)     = 50 + 50 * winningChances(cp)                # 0 … 100, Gewinnchance Weiß
 ```
 
-Mattbewertungen werden vorher auf einen großen cp-Wert begrenzt (Wert zu prüfen).
+- Die Konstante `0.00368208` stammt aus lichess-org/lila PR #11148 (Kommentar im Code).
+- **Matt:** Matt für Weiß (`mate > 0`) zählt wie `+1000` cp, Matt für Schwarz (`mate < 0`) wie `-1000` cp (`WinPercent.fromMate`). `mate = 0` heißt, die Seite am Zug ist matt. Im Vertrag ist die Bewertung aus Sicht von Weiß, daher: Weiß am Zug und matt → `-1000`, Schwarz am Zug und matt → `+1000`.
+- Beispiel: `cp = 30` → `winPercent ≈ 52.76` (Fixture: 52.8).
 
 ## Zugklassifikation
 
-Maßgeblich ist der Verlust an Gewinnwahrscheinlichkeit aus Sicht des Ziehenden. Es gibt drei Stufen: Ungenauigkeit, Fehler, Patzer. **Die Schwellen sind noch nicht festgelegt**, Lichess-Werte nachschlagen.
+Maßgeblich ist der Verlust an Gewinnchance **aus Sicht des Ziehenden** zwischen der Stellung vor und nach dem Zug (`Advice.scala`, `CpAdvice`). Lichess rechnet mit `winningChances` (−1 … +1); die Schwellen in Prozentpunkten der `winPercent`-Skala sind halb so groß:
 
-## Genauigkeit pro Partie (geprüft 2026-12-09)
+| Stufe | `winningChances`-Verlust ≥ | entspricht `winPercent`-Verlust ≥ |
+|---|---|---|
+| Patzer (`blunder`) | 0.3 | 15 Prozentpunkte |
+| Fehler (`mistake`) | 0.2 | 10 Prozentpunkte |
+| Ungenauigkeit (`inaccuracy`) | 0.1 | 5 Prozentpunkte |
 
-Quelle: `lila`, `modules/analyse/src/main/AccuracyPercent.scala`.
+Das gilt nur, wenn **beide** Bewertungen Centipawns sind. Ist ein Matt beteiligt, gelten die Matt-Regeln (`MateAdvice`), jeweils aus Sicht des Ziehenden:
 
-- Pro Zug, mit `winDiff = winBefore - winAfter` aus Sicht des Ziehenden (in %):
-  `raw = 103.1668100711649 * exp(-0.04354415386753951 * winDiff) - 3.166924740191411`, Ergebnis `raw + 1`, begrenzt auf 0–100. Wird die Stellung nicht schlechter, ist das Ergebnis 100.
-- Pro Partie: gleitende Fenster (Größe `(n-1)/10`, begrenzt auf 2–8). Gewicht jedes Fensters = Standardabweichung der Gewinnwahrscheinlichkeiten (begrenzt auf 0.5–12). Genauigkeit = Mittelwert aus gewichtetem Mittel und harmonischem Mittel.
-- Die Umrechnung cp → Gewinnwahrscheinlichkeit (`WinPercent`) steckt nicht in `lila`, sondern in der Bibliothek `scalachess` (`chess.eval.WinPercent`). Die Konstante oben ist dort noch nicht geprüft.
-- Die Schwellen für die Klassifikation (früher `Advice.scala`) wurden unter dem alten Pfad nicht gefunden. Sie sind noch offen.
+- **Matt zugelassen** (vorher cp, jetzt Matt gegen den Ziehenden): vorher < −999 cp → Ungenauigkeit, vorher < −700 cp → Fehler, sonst Patzer.
+- **Matt verloren** (vorher Matt für den Ziehenden, jetzt cp oder Matt gegen ihn): jetzt > 999 cp → Ungenauigkeit, jetzt > 700 cp → Fehler, sonst Patzer (bei Matt gegen ihn zählt cp als 0 → Patzer).
+- Längeres, aber weiter erzwungenes Matt (`MateDelayed`) und alle anderen Fälle mit Matt → keine Klassifikation.
 
-## Engine-Einstellungen (Startwerte, anpassbar)
+`winPercentLoss` im Vertrag ist der Verlust in `winPercent`-Prozentpunkten aus Sicht des Ziehenden, mindestens 0. Er wird immer angegeben, auch wenn ein Matt beteiligt ist (dann mit den ±1000-cp-Werten).
 
-- MultiPV 2–3
-- Feste Tiefe **oder** feste Knotenzahl pro Stellung (Knoten sind reproduzierbarer über Rechner hinweg)
-- Cache-Schlüssel: FEN + Engine-Version + Einstellungen
+## Genauigkeit pro Zug
+
+`AccuracyPercent.fromWinPercents(before, after)`, beide `winPercent` aus Sicht des Ziehenden:
+
+- Wird die Stellung nicht schlechter (`after >= before`): 100.
+- Sonst mit `winDiff = before - after`:
+  `raw = 103.1668100711649 * exp(-0.04354415386753951 * winDiff) - 3.166924740191411`, Ergebnis `raw + 1`, begrenzt auf 0–100.
+
+## Genauigkeit pro Partie
+
+`AccuracyPercent.gameAccuracy`. Eingabe: die Liste der `winPercent` (Sicht Weiß) aller Stellungen inklusive Startstellung, also `n = Züge + 1` Werte; Matt wie oben als ±1000 cp.
+
+1. Fenstergröße `w = (n - 1) / 10` (ganzzahlig), begrenzt auf 2–8.
+2. Fenster: zuerst `min(w, n) - 2` Kopien der ersten `w` Werte, danach alle gleitenden Fenster der Größe `w` (`sliding`). So gibt es genau ein Fenster pro Zug.
+3. Gewicht eines Fensters = Standardabweichung der Werte (Populations-Standardabweichung, Division durch die Anzahl), begrenzt auf 0.5–12.
+4. Zug `i` (0-basiert) gehört zu Weiß, wenn `i` gerade ist und Weiß angefangen hat (sonst umgekehrt). Genauigkeit des Zuges aus Sicht des Ziehenden wie oben, mit dem Gewicht des Fensters `i`.
+5. Pro Farbe: `(gewichtetes Mittel + harmonisches Mittel) / 2`. Im harmonischen Mittel zählt jeder Wert mindestens als 1 (`1 / max(1, v)`).
+
+Sonderfall `sliding` in Scala: Hat die Liste weniger Elemente als die Fenstergröße, liefert `sliding` genau ein (kürzeres) Fenster. Bei sehr kurzen Partien so nachbauen.
+
+## Wendepunkte (eigene Festlegung)
+
+Lichess hat dafür keine feste Regel. Wir nehmen:
+
+1. Kandidaten sind alle klassifizierten Züge (Ungenauigkeit, Fehler, Patzer), sortiert nach `winPercentLoss` absteigend.
+2. Davon die bis zu 5 größten.
+3. Sind es weniger als 3, wird mit den nächstgrößten Verlusten > 0 bis auf 3 aufgefüllt (Klassifikation dann `none`).
+4. Ausgabe nach `ply` sortiert. Eine fehlerfreie Partie kann also weniger als 3 Wendepunkte haben.
+
+## Engine-Einstellungen (eigene Festlegung, Startwerte)
+
+- Partie-Analyse: feste Tiefe 18, MultiPV 2 (wie im Fixture). Feste Knotenzahl ist alternativ möglich und reproduzierbarer über Rechner hinweg; beides ist konfigurierbar.
+- Einzelstellung (`/api/evaluate`): schnell statt genau, Startwert Tiefe 12, MultiPV 1.
+- Cache-Schlüssel: FEN + Engine-Name/Version + Tiefe/Knoten + MultiPV.
