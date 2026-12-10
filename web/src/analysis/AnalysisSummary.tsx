@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import type { Color, GameAnalysis, GameDetail } from '../api/schema.gen.ts'
 import { pick, ROASTS } from '../coach/coach.ts'
-import { explainAnalysedMove } from '../explain/fromAnalysis.ts'
+import { explainAnalysedMove, lessonForAnalysedMove } from '../explain/fromAnalysis.ts'
 import { SpeakButton } from '../explain/SpeakButton.tsx'
 import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
 import { VoiceStatus } from '../explain/VoiceStatus.tsx'
@@ -45,12 +45,14 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
     // A cheeky line for your own mistakes; fixed per move so it does not change on re-render.
     return `${pick(ROASTS[mistake], () => (ply * 0.618) % 1)} ${text}`
   }, [analysis, ply, notation, myColor])
+  const lesson = useMemo(() => lessonForAnalysedMove(analysis, ply), [analysis, ply])
+  const spoken = explanation && lesson ? `${explanation} Merksatz: ${lesson.rule}` : explanation
 
   // Read the explanation aloud when stepping onto a mistake.
   useEffect(() => {
     if (settings.speech) prepareVoice()
-    if (settings.speech && explanation) speak(explanation)
-  }, [settings.speech, explanation])
+    if (settings.speech && spoken) speak(spoken)
+  }, [settings.speech, spoken])
   useEffect(() => stopSpeaking, [])
 
   const face = (color: Color) => {
@@ -98,7 +100,12 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
       {explanation && (
         <p className="analysis-explain">
           <span>{explanation}</span>
-          <SpeakButton text={explanation} />
+          <SpeakButton text={spoken ?? explanation} />
+        </p>
+      )}
+      {explanation && lesson && (
+        <p className="analysis-rule">
+          <span aria-hidden>💡</span> <strong>{lesson.title}.</strong> {lesson.rule}
         </p>
       )}
       {settings.speech && <VoiceStatus />}

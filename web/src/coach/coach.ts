@@ -121,6 +121,24 @@ export const ROASTS: Record<Mistake, readonly string[]> = {
 type Random = () => number
 
 export const coachSays = {
+  /** During the game: only a roast, the better move waits for the review. */
+  roast: (kind: Mistake, random?: Random) => pick(ROASTS[kind], random),
+  smallTalk: (random?: Random) =>
+    pick(
+      [
+        'Schönes Wetter heute, oder? Nicht für deine Stellung.',
+        'Ich hab übrigens noch nie verloren. Gut, ich bin auch erst seit gestern hier.',
+        'Nimm dir Zeit. Ich hab sowieso nichts anderes vor.',
+        'Weißt du, was Magnus jetzt spielen würde? Ich auch nicht.',
+        'Du schwitzt. Ich kann das hören.',
+        'Kaffee? Tee? Ein besserer Zug?',
+        'Ich mag dich. Deswegen mach ich es kurz und schmerzlos.',
+        'Interessante Stellung. Also für Zuschauer.',
+        'Keine Sorge, ich verrat dir erst nach der Partie, was du alles falsch gemacht hast.',
+      ],
+      random,
+    ),
+  reviewLoading: 'Okay, Partie vorbei. Gib mir kurz, ich schau mir deine Fehler genau an.',
   greet: (elo: number, color: 'white' | 'black', random?: Random) =>
     `${pick(
       [

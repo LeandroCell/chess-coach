@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { evalWords, explainMistake, materialWords } from './explain.ts'
+import {
+  evalWords,
+  explainMistake,
+  LESSONS,
+  lessonFor,
+  materialWords,
+  recurringLessons,
+} from './explain.ts'
 import { sentences, toSpeech } from './speech.ts'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -94,5 +101,41 @@ describe('toSpeech', () => {
 describe('sentences', () => {
   it('splits for streaming playback', () => {
     expect(sentences('Oh nein. Wirklich?! Ja')).toEqual(['Oh nein.', 'Wirklich?!', 'Ja'])
+  })
+})
+
+describe('lessonFor', () => {
+  const base = {
+    fenBefore: AFTER_NF3_D5,
+    mover: 'white' as const,
+    evalPlayed: { cp: -110 },
+    evalBest: { cp: 30 },
+  }
+
+  it('names the patterns from the facts', () => {
+    expect(
+      lessonFor({ ...base, played: 'e4', playedLine: ['dxe4', 'Ng5'], best: 'd4', bestLine: [] })
+        .id,
+    ).toBe('hangingPiece')
+    expect(
+      lessonFor({ ...base, played: 'a3', playedLine: [], best: 'Nc3', bestLine: ['Nf6'] }).id,
+    ).toBe('development')
+    expect(
+      lessonFor({
+        ...base,
+        played: 'a3',
+        playedLine: [],
+        best: 'd4',
+        bestLine: [],
+        evalPlayed: { mate: -2 },
+      }).id,
+    ).toBe('allowedMate')
+  })
+
+  it('counts recurring patterns', () => {
+    const { hangingPiece, plan } = LESSONS
+    expect(recurringLessons([hangingPiece, plan, hangingPiece])).toEqual([
+      { lesson: hangingPiece, count: 2 },
+    ])
   })
 })

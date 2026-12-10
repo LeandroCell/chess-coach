@@ -227,3 +227,101 @@ export function explainMistake(input: ExplainInput): string | null {
   const evals = `Stockfish ${v.view}: ${evalWords(input.evalBest, input.mover, v.own)} nach ${f(input.best)}, ${evalWords(input.evalPlayed, input.mover, v.own)} nach ${f(input.played)}.`
   return `${whyBad(input, playedLine)} ${whyBest(input, bestLine)} ${evals}`
 }
+
+// --- Lessons: the pattern behind a mistake, and how to remember it ----------
+
+export type LessonId =
+  | 'allowedMate'
+  | 'missedMate'
+  | 'hangingPiece'
+  | 'lostMaterial'
+  | 'missedWin'
+  | 'kingSafety'
+  | 'development'
+  | 'plan'
+
+export interface Lesson {
+  id: LessonId
+  title: string
+  /** Rule of thumb to remember. */
+  rule: string
+}
+
+/** Rules of thumb per pattern. Plain chess teaching, no engine claims. */
+export const LESSONS: Record<LessonId, Lesson> = {
+  allowedMate: {
+    id: 'allowedMate',
+    title: 'Matt zugelassen',
+    rule: 'Nach jedem Zug des Gegners zuerst fragen: Welche Schachs hat er jetzt? Ein König ohne Fluchtfeld ist immer in Gefahr.',
+  },
+  missedMate: {
+    id: 'missedMate',
+    title: 'Matt verpasst',
+    rule: 'Schachs, Schläge, Drohungen, in genau dieser Reihenfolge. Wer immer zuerst alle Schachs prüft, findet auch das Matt.',
+  },
+  hangingPiece: {
+    id: 'hangingPiece',
+    title: 'Figur eingestellt',
+    rule: 'Blunder-Check vor jedem Zug: Wohin ziehe ich, wer greift das Feld an, wer deckt es? Mehr Angreifer als Verteidiger heißt: weg ist sie.',
+  },
+  lostMaterial: {
+    id: 'lostMaterial',
+    title: 'Material verloren',
+    rule: 'Bevor du ziehst: Was will der Gegner nach meinem Zug? Geh seine Schlagzüge einmal im Kopf durch.',
+  },
+  missedWin: {
+    id: 'missedWin',
+    title: 'Gewinn verpasst',
+    rule: 'Ungedeckte Figuren fallen ab. Schau bei jedem Zug, ob beim Gegner etwas ungeschützt herumsteht.',
+  },
+  kingSafety: {
+    id: 'kingSafety',
+    title: 'König nicht in Sicherheit',
+    rule: 'Eröffnung in drei Schritten: Figuren entwickeln, rochieren, Türme verbinden. Der König hat in der Mitte nichts verloren.',
+  },
+  development: {
+    id: 'development',
+    title: 'Entwicklung verschlafen',
+    rule: 'Erst alle Leichtfiguren raus, Springer vor Läufer, keine Figur zweimal ziehen, solange andere noch zu Hause stehen.',
+  },
+  plan: {
+    id: 'plan',
+    title: 'Besserer Plan',
+    rule: 'Such immer zwei Kandidatenzüge und vergleiche sie, bevor du ziehst. Der erste Zug, der dir einfällt, ist selten der beste.',
+  },
+}
+
+/** The pattern behind a mistake, read from the same engine facts as the explanation. */
+export function lessonFor(input: ExplainInput): Lesson {
+  const played = playLine(input.fenBefore, input.played, input.playedLine, input.mover)
+  const best = playLine(input.fenBefore, input.best, input.bestLine, input.mover)
+  if (mateFor(input.evalPlayed, other(input.mover)) != null) return LESSONS.allowedMate
+  if (best && (best.moves[0].san.includes('#') || mateFor(input.evalBest, input.mover) != null))
+    return LESSONS.missedMate
+  if (played) {
+    const reply = played.moves[1]
+    if (reply?.captured && reply.to === played.moves[0].to && played.materialDelta <= -1)
+      return LESSONS.hangingPiece
+    if (played.materialDelta <= -1) return LESSONS.lostMaterial
+  }
+  if (best) {
+    const move = best.moves[0]
+    if (best.materialDelta >= 1 || (move.captured && best.materialDelta >= 0))
+      return LESSONS.missedWin
+    if (move.san.startsWith('O-O')) return LESSONS.kingSafety
+    const backRank = input.mover === 'white' ? '1' : '8'
+    if ((move.piece === 'n' || move.piece === 'b') && move.from[1] === backRank)
+      return LESSONS.development
+  }
+  return LESSONS.plan
+}
+
+/** Patterns that came up more than once, most frequent first. */
+export function recurringLessons(lessons: readonly Lesson[]): { lesson: Lesson; count: number }[] {
+  const counts = new Map<LessonId, number>()
+  for (const l of lessons) counts.set(l.id, (counts.get(l.id) ?? 0) + 1)
+  return [...counts]
+    .filter(([, n]) => n > 1)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, count]) => ({ lesson: LESSONS[id], count }))
+}
