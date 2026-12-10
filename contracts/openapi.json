@@ -396,6 +396,57 @@
         }
       }
     },
+    "/api/evaluate": {
+      "post": {
+        "tags": [
+          "analysis"
+        ],
+        "operationId": "evaluatePosition",
+        "summary": "Evaluate a single position quickly (cached per FEN and engine settings)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionEvaluation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Engine not available (STOCKFISH_PATH missing or engine failed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/puzzles/next": {
       "get": {
         "tags": [
@@ -1244,6 +1295,57 @@
           "accuracy",
           "moves",
           "criticalMoments"
+        ]
+      },
+      "EvaluateRequest": {
+        "type": "object",
+        "properties": {
+          "fen": {
+            "type": "string",
+            "description": "Position in FEN; must be a legal standard-chess position"
+          }
+        },
+        "required": [
+          "fen"
+        ]
+      },
+      "PositionEvaluation": {
+        "type": "object",
+        "description": "Quick engine evaluation of one position. Same winPercent formula as the game analysis.",
+        "properties": {
+          "fen": {
+            "type": "string",
+            "description": "The evaluated position, as sent"
+          },
+          "eval": {
+            "$ref": "#/components/schemas/Eval"
+          },
+          "winPercent": {
+            "type": "number",
+            "description": "White's win probability, 0-100"
+          },
+          "bestMove": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoveRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null if the game is over (checkmate or stalemate)"
+          },
+          "depth": {
+            "type": "integer",
+            "description": "Search depth reached"
+          }
+        },
+        "required": [
+          "fen",
+          "eval",
+          "winPercent",
+          "bestMove",
+          "depth"
         ]
       },
       "Puzzle": {
