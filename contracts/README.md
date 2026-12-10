@@ -2,7 +2,7 @@
 
 Änderungen nur per PR: beide stimmen inhaltlich zu, Leandro gibt frei (siehe `CODEOWNERS`).
 
-- `openapi.json`: **Vertrag v2, Entwurf** (v1 plus Spielphase, Zeitnot und Motiv-Tags in der Analyse, dazu das Spielerprofil `GET /api/profile`). Ergänzt um den Bot-Zug `POST /api/bot/move` und die Hauptvariante `pv` bei `POST /api/evaluate` (Issue #37). Er ist von Hand geschrieben, bis das Backend ihn aus FastAPI erzeugt. Ab dann wird er generiert, und Abweichungen zum Entwurf werden als Vertrags-PR besprochen.
+- `openapi.json`: **Vertrag v2, Entwurf** (v1 plus Spielphase, Zeitnot und Motiv-Tags in der Analyse, dazu das Spielerprofil `GET /api/profile`). Ergänzt um den Bot-Zug `POST /api/bot/move` und die Hauptvariante `pv` bei `POST /api/evaluate` (Issue #37) sowie den Tagesplan `GET /api/daily`. Er ist von Hand geschrieben, bis das Backend ihn aus FastAPI erzeugt. Ab dann wird er generiert, und Abweichungen zum Entwurf werden als Vertrags-PR besprochen.
 - `fixtures/`: Beispielantworten im Vertragsformat. Web arbeitet dagegen, solange das Backend fehlt. Backend-Tests können sie als erwartete Ausgabe nutzen.
 
 ## Fixtures
@@ -15,6 +15,7 @@
 | `game-0001-analysis.json` | `GameAnalysis` | `GET /api/games/{id}/analysis` |
 | `analysis-status-running.json` | `AnalysisStatus` | `GET /api/games/{id}/analysis/status` |
 | `evaluate-startpos.json` | `PositionEvaluation` | `POST /api/evaluate` (Startstellung; Wert, Tiefe und Hauptvariante `pv` von Hand gesetzt) |
+| `daily.json` | `DailyPlan` | `GET /api/daily` (Zahlen von Hand gesetzt) |
 | `bot-move.json` | `BotMove` | `POST /api/bot/move` (Zug von Hand gesetzt) |
 | `import-job-running.json` | `ImportJob` | `POST /api/imports`, `GET /api/imports/{id}` |
 | `puzzle-next.json` | `Puzzle` | `GET /api/puzzles/next` |
@@ -38,3 +39,5 @@ Alle JSON-Fixtures wurden gegen die Schemas in `openapi.json` validiert.
 - `missedMotifs`: Motive in der besten Linie (`lines[0]`) bei Ungenauigkeit, Fehler oder Patzer, sonst leer. Namen wie die Lichess-Puzzle-Themen; unbekannte Namen als Text anzeigen.
 - Profil: Zugstatistiken nur aus analysierten Partien und nur aus den eigenen Zügen.
 - Puzzle: `fen` ist die Stellung **vor** dem Gegnerzug, `opponentMove` spielt das Frontend automatisch, danach ist der Spieler dran.
+- Eigene Puzzles (`source: own-game`) stammen aus eigenen Fehlern und Patzern analysierter Partien. Die Lösung ist ein Zug, sie ändern das Rating nie und kommen per Spaced Repetition wieder. `GET /api/puzzles/next?source=own-game` liefert das am längsten fällige, sonst 404.
+- Tagesplan: Jede Aufgabe nennt `source` und `theme`. Die Puzzles dazu holt das Web über `GET /api/puzzles/next` mit genau diesen Filtern.

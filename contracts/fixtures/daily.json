@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-10",
+  "reviewsDue": 12,
+  "tasks": [
+    {
+      "kind": "review",
+      "target": 10,
+      "done": 3,
+      "source": "own-game",
+      "theme": null
+    },
+    {
+      "kind": "motif",
+      "target": 5,
+      "done": 0,
+      "source": "lichess",
+      "theme": "fork"
+    },
+    {
+      "kind": "puzzles",
+      "target": 5,
+      "done": 5,
+      "source": "lichess",
+      "theme": null
+    }
+  ]
+}

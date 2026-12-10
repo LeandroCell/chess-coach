@@ -83,7 +83,7 @@ Zusätzlich erledigt (nicht geplant):
 
 ## Phase 5 – Daily, Retry, Erklärungen (grob)
 
-- [ ] A: Daily-Aufgaben, eigene Patzer als Puzzles mit Spaced Repetition
+- [x] A: Daily-Aufgaben, eigene Patzer als Puzzles mit Spaced Repetition – `GET /api/daily`, Puzzles `own-game` mit Leitner-Wiederholung
 - [ ] A: Erklärungsschicht (Modell vorher festlegen, siehe `docs/decisions.md`)
 - [ ] B: Dashboard mit Profil und Daily-Aufgaben
 - [ ] B: Retry-Modus an Fehlerstellen

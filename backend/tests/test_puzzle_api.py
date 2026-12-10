@@ -103,3 +103,22 @@ def test_illegal_or_missing_moves_are_422(client):
 
 def test_unknown_puzzle_is_404(client):
     assert attempt(client, "e2e4", puzzle="/api/puzzles/nope").status_code == 404
+
+
+def test_daily_plan_matches_the_fixture_shape(client):
+    plan = client.get("/api/daily").json()
+
+    fixture = load_fixture("daily.json")
+    assert set(plan) == set(fixture)
+    assert set(plan["tasks"][-1]) == set(fixture["tasks"][0])
+    # Nothing imported or analysed yet: no reviews, no motif, just rated puzzles.
+    assert plan["reviewsDue"] == 0
+    assert plan["tasks"] == [
+        {"kind": "puzzles", "target": 5, "done": 0, "source": "lichess", "theme": None}
+    ]
+
+
+def test_daily_plan_counts_finished_puzzles(client):
+    attempt(client, "e6e7", "b3c1", "h6c1")
+
+    assert client.get("/api/daily").json()["tasks"][-1]["done"] == 1
