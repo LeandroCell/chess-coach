@@ -9,10 +9,17 @@ interface Props {
   turn: Side
   /** Board orientation: White's part grows from the bottom edge of the own side. */
   orientation: Side
+  /** Tooltip while there is no evaluation. */
+  emptyHint?: string
 }
 
 /** Vertical bar like on chess.com: White's share of the bar = White's winning chances. */
-export function EvalBar({ point, turn, orientation }: Props) {
+export function EvalBar({
+  point,
+  turn,
+  orientation,
+  emptyHint = 'Noch keine Stockfish-Analyse für diese Partie',
+}: Props) {
   const share = point ? whiteShare(point, turn) : 50
   const leader = point ? evalLeader(point.eval, turn) : null
   // The number sits at the end of the leading side, inside its color.
@@ -21,11 +28,7 @@ export function EvalBar({ point, turn, orientation }: Props) {
   return (
     <div
       className={`eval-bar eval-bar-${orientation}${point ? '' : ' eval-bar-empty'}`}
-      title={
-        point
-          ? `Stockfish: ${formatEvalSigned(point.eval, turn)}`
-          : 'Noch keine Stockfish-Analyse für diese Partie'
-      }
+      title={point ? `Stockfish: ${formatEvalSigned(point.eval, turn)}` : emptyHint}
       role="meter"
       aria-label="Bewertung"
       aria-valuemin={0}

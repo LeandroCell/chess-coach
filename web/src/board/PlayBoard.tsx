@@ -1,5 +1,8 @@
 import type { Square } from 'chess.js'
 import { useMemo, useState } from 'react'
+import { EvalBar } from '../analysis/EvalBar.tsx'
+import type { EvalPoint } from '../analysis/evalBar.ts'
+import { useSettings } from '../settings/useSettings.ts'
 import { ChessBoard } from './ChessBoard.tsx'
 import {
   gameStatus,
@@ -58,6 +61,8 @@ export function PlayBoard() {
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(
     null,
   )
+
+  const { settings } = useSettings()
 
   const shown = useMemo(() => moves.slice(0, ply), [moves, ply])
   const chess = useMemo(() => replay(shown), [shown])
@@ -121,22 +126,38 @@ export function PlayBoard() {
     />
   )
 
+  // No engine for free positions yet (backend endpoint pending); a checkmate is known from the rules.
+  const evalPoint: EvalPoint | null =
+    status.kind === 'checkmate'
+      ? { eval: { mate: 0 }, winPercent: status.winner === 'white' ? 100 : 0 }
+      : null
+
   return (
     <section className="play">
-      <div className="play-board-column">
+      <div className={`play-board-column${settings.showEvalBar ? ' with-eval' : ''}`}>
         {bar(other(orientation))}
-        <div className="play-board">
-          <ChessBoard
-            // Remount while a promotion is open so the pawn snaps back until a piece is chosen.
-            key={pendingPromotion ? 'promoting' : 'normal'}
-            fen={chess.fen()}
-            orientation={orientation}
-            turnColor={turn}
-            dests={dests}
-            lastMove={lastMove}
-            inCheck={chess.inCheck()}
-            onMove={handleMove}
-          />
+        <div className="board-row">
+          {settings.showEvalBar && (
+            <EvalBar
+              point={evalPoint}
+              turn={turn}
+              orientation={orientation}
+              emptyHint="Stellungsbewertung kommt, sobald das Backend Stellungen bewerten kann"
+            />
+          )}
+          <div className="play-board">
+            <ChessBoard
+              // Remount while a promotion is open so the pawn snaps back until a piece is chosen.
+              key={pendingPromotion ? 'promoting' : 'normal'}
+              fen={chess.fen()}
+              orientation={orientation}
+              turnColor={turn}
+              dests={dests}
+              lastMove={lastMove}
+              inCheck={chess.inCheck()}
+              onMove={handleMove}
+            />
+          </div>
         </div>
         {bar(orientation)}
       </div>

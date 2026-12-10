@@ -80,6 +80,11 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
 
         <Card icon="⚙" title="Brett-Verhalten">
           <Toggle
+            label="Bewertungsbalken neben dem Brett"
+            checked={settings.showEvalBar}
+            onChange={(showEvalBar) => update({ showEvalBar })}
+          />
+          <Toggle
             label="Koordinaten anzeigen"
             checked={settings.coordinates}
             onChange={(coordinates) => update({ coordinates })}
@@ -114,11 +119,6 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
         </Card>
 
         <Card icon="✎" title="Züge">
-          <Toggle
-            label="Bewertungsbalken in der Partie-Wiedergabe"
-            checked={settings.showEvalBar}
-            onChange={(showEvalBar) => update({ showEvalBar })}
-          />
           <Row label="Schreibweise">
             <Segmented
               options={NOTATIONS.map((n) => ({
