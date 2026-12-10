@@ -59,12 +59,18 @@ class TimeTroubleSummary:
 
 
 def summarize(
-    moves: list[ClockMove], classifications: list[str | None], white: bool
+    moves: list[ClockMove],
+    classifications: list[str | None],
+    white: bool,
+    white_starts: bool = True,
 ) -> TimeTroubleSummary:
-    """Errors in and outside time trouble for one side; classifications are per ply."""
+    """Errors in and outside time trouble for one side; classifications are per ply.
+
+    white_starts is False for games that start from a position with Black to move.
+    """
     in_trouble = errors = other = other_errors = 0
     for move, classification in zip(moves, classifications, strict=True):
-        if (move.ply % 2 == 1) != white:
+        if ((move.ply % 2 == 1) == white_starts) != white:
             continue
         error = classification in ("inaccuracy", "mistake", "blunder")
         if move.in_time_trouble:

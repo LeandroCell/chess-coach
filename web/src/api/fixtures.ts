@@ -43,4 +43,5 @@ export const fixtureResponses = {
     { path: '/api/puzzles/{puzzleId}/attempt', method: 'post', status: 200 },
   ],
   'puzzle-rating.json': [{ path: '/api/puzzles/rating', method: 'get', status: 200 }],
+  'profile.json': [{ path: '/api/profile', method: 'get', status: 200 }],
 } as const satisfies Record<string, readonly ApiResponseRef[]>

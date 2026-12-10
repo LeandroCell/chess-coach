@@ -17,6 +17,7 @@ from analysis.scoring import (
     win_percent,
     win_percent_loss,
 )
+from analysis.tags import add_tags
 from db.models import Game
 
 
@@ -120,7 +121,7 @@ def build_report(
         )
 
     analyzed_at = analyzed_at or datetime.now(UTC)
-    return {
+    report = {
         "status": "done",
         "engine": {
             "name": engine_name,
@@ -139,3 +140,4 @@ def build_report(
         "moves": moves,
         "criticalMoments": critical,
     }
+    return add_tags(report, game.time_control)

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Chess Coach API",
-    "version": "1.0.0-draft",
-    "description": "Contract v1 (draft). Hand-written until the backend generates it from FastAPI. Changes only via PR approved by both developers. Examples: contracts/fixtures/."
+    "version": "2.0.0-draft",
+    "description": "Contract v2 (draft): v1 plus game phases, time trouble and motif tags in the analysis, and the player profile. Changes only via PR approved by both developers. Examples: contracts/fixtures/."
   },
   "security": [],
   "servers": [
@@ -26,6 +26,9 @@
     },
     {
       "name": "meta"
+    },
+    {
+      "name": "profile"
     }
   ],
   "paths": {
@@ -615,6 +618,72 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PuzzleRating"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "operationId": "getProfile",
+        "summary": "Player profile aggregated over imported and analyzed games",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Default: the most recently imported account"
+          },
+          {
+            "name": "timeClass",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "bullet",
+                "blitz",
+                "rapid",
+                "daily"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerProfile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown player or no imported games",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1219,6 +1288,20 @@
                   "$ref": "#/components/schemas/EngineLine"
                 },
                 "description": "MultiPV lines for the position BEFORE this move"
+              },
+              "phase": {
+                "$ref": "#/components/schemas/GamePhase"
+              },
+              "inTimeTrouble": {
+                "type": "boolean",
+                "description": "Clock before the move was below the time-trouble threshold; always false for daily games or without clocks"
+              },
+              "missedMotifs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Motif"
+                },
+                "description": "Motifs in the best line (lines[0]) when the move is an inaccuracy, mistake or blunder; empty otherwise"
               }
             },
             "required": [
@@ -1227,7 +1310,10 @@
               "winPercentLoss",
               "classification",
               "bestMove",
-              "lines"
+              "lines",
+              "phase",
+              "inTimeTrouble",
+              "missedMotifs"
             ]
           }
         ]
@@ -1255,6 +1341,13 @@
           },
           "bestMoveSan": {
             "type": "string"
+          },
+          "missedMotifs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Motif"
+            },
+            "description": "Same as the move's missedMotifs"
           }
         },
         "required": [
@@ -1264,7 +1357,8 @@
           "winPercentBefore",
           "winPercentAfter",
           "playedSan",
-          "bestMoveSan"
+          "bestMoveSan",
+          "missedMotifs"
         ]
       },
       "GameAnalysis": {
@@ -1322,6 +1416,19 @@
               "$ref": "#/components/schemas/CriticalMoment"
             },
             "description": "3-5 turning points, ordered by ply"
+          },
+          "phases": {
+            "$ref": "#/components/schemas/GamePhases"
+          },
+          "timeTrouble": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeTrouble"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1334,7 +1441,9 @@
           "initialWinPercent",
           "accuracy",
           "moves",
-          "criticalMoments"
+          "criticalMoments",
+          "phases",
+          "timeTrouble"
         ]
       },
       "EvaluateRequest": {
@@ -1597,6 +1706,344 @@
           "loc",
           "msg",
           "type"
+        ]
+      },
+      "GamePhase": {
+        "type": "string",
+        "description": "Game phase as Lichess divides a game (scalachess Divider)",
+        "enum": [
+          "opening",
+          "middlegame",
+          "endgame"
+        ]
+      },
+      "Motif": {
+        "type": "string",
+        "description": "Tactical motif, named like the Lichess puzzle themes, e.g. fork, hangingPiece, mateIn2, backRankMate, smotheredMate, promotion, underPromotion, doubleCheck, enPassant, castling, mate. New names may appear without a contract change; show unknown ones as plain text."
+      },
+      "GamePhases": {
+        "type": "object",
+        "description": "Ply of the first move of each phase; null if the game never reached it",
+        "properties": {
+          "middlegameStart": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endgameStart": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "middlegameStart",
+          "endgameStart"
+        ]
+      },
+      "TimeTroubleStats": {
+        "type": "object",
+        "properties": {
+          "moves": {
+            "type": "integer",
+            "description": "Moves of this side started in time trouble"
+          },
+          "errors": {
+            "type": "integer",
+            "description": "Of these, inaccuracies, mistakes and blunders"
+          },
+          "movesOtherwise": {
+            "type": "integer"
+          },
+          "errorsOtherwise": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "moves",
+          "errors",
+          "movesOtherwise",
+          "errorsOtherwise"
+        ]
+      },
+      "TimeTrouble": {
+        "type": "object",
+        "properties": {
+          "thresholdSeconds": {
+            "type": "number",
+            "description": "A move is in time trouble if the clock before it was below max(10 % of base time, 2 x increment, 10 s)"
+          },
+          "white": {
+            "$ref": "#/components/schemas/TimeTroubleStats"
+          },
+          "black": {
+            "$ref": "#/components/schemas/TimeTroubleStats"
+          }
+        },
+        "required": [
+          "thresholdSeconds",
+          "white",
+          "black"
+        ]
+      },
+      "PhaseStats": {
+        "type": "object",
+        "properties": {
+          "moves": {
+            "type": "integer"
+          },
+          "inaccuracies": {
+            "type": "integer"
+          },
+          "mistakes": {
+            "type": "integer"
+          },
+          "blunders": {
+            "type": "integer"
+          },
+          "averageWinPercentLoss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "moves",
+          "inaccuracies",
+          "mistakes",
+          "blunders",
+          "averageWinPercentLoss"
+        ]
+      },
+      "AccuracyPoint": {
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "playedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeClass": {
+            "type": "string",
+            "enum": [
+              "bullet",
+              "blitz",
+              "rapid",
+              "daily"
+            ]
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "accuracy": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "gameId",
+          "playedAt",
+          "timeClass",
+          "color",
+          "accuracy"
+        ]
+      },
+      "MotifCount": {
+        "type": "object",
+        "properties": {
+          "motif": {
+            "$ref": "#/components/schemas/Motif"
+          },
+          "missed": {
+            "type": "integer",
+            "description": "Moves where this motif was in the best line and the player erred"
+          }
+        },
+        "required": [
+          "motif",
+          "missed"
+        ]
+      },
+      "OpeningStats": {
+        "type": "object",
+        "properties": {
+          "opening": {
+            "$ref": "#/components/schemas/Opening"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "games": {
+            "type": "integer"
+          },
+          "wins": {
+            "type": "integer"
+          },
+          "draws": {
+            "type": "integer"
+          },
+          "losses": {
+            "type": "integer"
+          },
+          "averageAccuracy": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "Over analyzed games only"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "opening",
+          "color",
+          "games",
+          "wins",
+          "draws",
+          "losses",
+          "averageAccuracy"
+        ]
+      },
+      "ProfileTimeTrouble": {
+        "type": "object",
+        "properties": {
+          "moves": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "integer"
+          },
+          "movesOtherwise": {
+            "type": "integer"
+          },
+          "errorsOtherwise": {
+            "type": "integer"
+          },
+          "gamesLostOnTime": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "moves",
+          "errors",
+          "movesOtherwise",
+          "errorsOtherwise",
+          "gamesLostOnTime"
+        ]
+      },
+      "PlayerProfile": {
+        "type": "object",
+        "description": "Aggregated over the player's imported games; move statistics only from analyzed games, from the player's own moves",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "timeClass": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "bullet",
+                  "blitz",
+                  "rapid",
+                  "daily"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gamesTotal": {
+            "type": "integer"
+          },
+          "gamesAnalyzed": {
+            "type": "integer"
+          },
+          "averageAccuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accuracyHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccuracyPoint"
+            },
+            "description": "One point per analyzed game, oldest first"
+          },
+          "phases": {
+            "type": "object",
+            "properties": {
+              "opening": {
+                "$ref": "#/components/schemas/PhaseStats"
+              },
+              "middlegame": {
+                "$ref": "#/components/schemas/PhaseStats"
+              },
+              "endgame": {
+                "$ref": "#/components/schemas/PhaseStats"
+              }
+            },
+            "required": [
+              "opening",
+              "middlegame",
+              "endgame"
+            ]
+          },
+          "motifs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MotifCount"
+            },
+            "description": "Most often missed first"
+          },
+          "openings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningStats"
+            },
+            "description": "Most played first"
+          },
+          "timeTrouble": {
+            "$ref": "#/components/schemas/ProfileTimeTrouble"
+          }
+        },
+        "required": [
+          "username",
+          "timeClass",
+          "gamesTotal",
+          "gamesAnalyzed",
+          "averageAccuracy",
+          "accuracyHistory",
+          "phases",
+          "motifs",
+          "openings",
+          "timeTrouble"
         ]
       }
     }

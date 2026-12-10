@@ -157,3 +157,51 @@ def test_evaluate_without_engine_is_503(client_without_engine):
 
     assert response.status_code == 503
     assert "STOCKFISH_PATH" in response.json()["detail"]
+
+
+def test_analysis_has_the_v2_tags(client):
+    client.post(f"{GAME}/analysis")
+    analysis = client.get(f"{GAME}/analysis").json()
+
+    # 14 plies of an open game: still the opening; 5+0 blitz -> 30 s time-trouble threshold.
+    assert analysis["phases"] == {"middlegameStart": None, "endgameStart": None}
+    assert {move["phase"] for move in analysis["moves"]} == {"opening"}
+    assert analysis["timeTrouble"]["thresholdSeconds"] == 30
+    assert not any(move["inTimeTrouble"] for move in analysis["moves"])
+    for move in analysis["moves"]:
+        if move["classification"] == "none":
+            assert move["missedMotifs"] == []
+    for moment in analysis["criticalMoments"]:
+        assert "missedMotifs" in moment
+
+
+def test_analysis_stored_before_v2_gets_the_tags(client, tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from db.models import GameAnalysis
+
+    client.post(f"{GAME}/analysis")
+    engine = create_engine(f"sqlite:///{(tmp_path / 'api.db').as_posix()}")
+    with Session(engine) as session:
+        row = session.get(GameAnalysis, "chesscom-live-0000000000")
+        old = dict(row.result)
+        for key in ("phases", "timeTrouble"):
+            old.pop(key)
+        old["moves"] = [
+            {k: v for k, v in move.items() if k not in ("phase", "inTimeTrouble", "missedMotifs")}
+            for move in old["moves"]
+        ]
+        old["criticalMoments"] = [
+            {k: v for k, v in moment.items() if k != "missedMotifs"}
+            for moment in old["criticalMoments"]
+        ]
+        row.result = old
+        session.commit()
+
+    analysis = client.get(f"{GAME}/analysis")
+    assert analysis.status_code == 200
+    assert analysis.json()["phases"] == {"middlegameStart": None, "endgameStart": None}
+    with Session(engine) as session:
+        assert "phases" in session.get(GameAnalysis, "chesscom-live-0000000000").result
+    engine.dispose()
