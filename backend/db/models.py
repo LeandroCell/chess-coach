@@ -1,4 +1,4 @@
-"""ORM models for players, import runs, games and their moves.
+"""ORM models for players, import runs, games, their moves and cached engine evaluations.
 
 Kept separate from the API's Pydantic schemas: the API shape follows contracts/openapi.json,
 the tables follow what the backend needs. All datetimes are stored as naive UTC.
@@ -6,7 +6,17 @@ the tables follow what the backend needs. All datetimes are stored as naive UTC.
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Enum, ForeignKey, Index, Integer, MetaData, String, Text
+from sqlalchemy import (
+    JSON,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Chess.com usernames are case-insensitive, but we keep the original spelling for display.
@@ -136,3 +146,27 @@ class GameMove(Base):
     time_spent_seconds: Mapped[float | None]
 
     game: Mapped[Game] = relationship(back_populates="moves")
+
+
+class PositionEvaluation(Base):
+    """Cached engine result for one position, per engine and search settings.
+
+    The position is stored as EPD (FEN without move counters), so transpositions share a row.
+    """
+
+    __tablename__ = "position_evaluations"
+    __table_args__ = (UniqueConstraint("epd", "engine", "settings"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    epd: Mapped[str] = mapped_column(String(100))
+    # Engine name and version as reported over UCI, e.g. "Stockfish 19".
+    engine: Mapped[str] = mapped_column(String(64))
+    # Search settings, e.g. "depth=18;multipv=2" (EngineSettings.key()).
+    settings: Mapped[str] = mapped_column(String(64))
+    depth: Mapped[int]
+    # Best line's score from White's point of view: exactly one of cp or mate.
+    cp: Mapped[int | None]
+    mate: Mapped[int | None]
+    # MultiPV lines: [{"rank": 1, "cp": 30, "pv": ["e2e4", ...]}, ...] (cp or mate per line).
+    lines: Mapped[list] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
