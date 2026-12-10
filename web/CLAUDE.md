@@ -38,6 +38,9 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
   - Nach `git rebase` auf `main` meldet `pnpm lint`, wenn sich der Vertrag geändert hat: dann `pnpm gen:api` ausführen und committen.
 - `src/api/fixtures.ts` ordnet jede Fixture ihrer Vertrags-Antwort zu (Pfad, Methode, Status – vom Typsystem geprüft). `src/api/fixtures.test.ts` validiert jede Fixture **streng** gegen das Schema (auch keine undeklarierten Felder). Neue Fixture → Eintrag in `fixtures.ts`, sonst schlägt der Test fehl.
 - Solange ein Endpunkt im Backend fehlt, gegen `contracts/fixtures/` arbeiten (z. B. Mock-Schicht, die Fixture-JSON liefert). Umschalten auf die echte API per Env-Variable.
+  - Datenschicht: `src/api/client.ts` exportiert `api` (typisierter Client über `openapi-fetch`). Aufrufe immer darüber, z. B. `api.GET('/api/games/{gameId}', { params: { path: { gameId } } })`.
+  - `VITE_API_MODE=fixtures` (Standard) beantwortet alles lokal über `src/api/fixtureFetch.ts`; `VITE_API_MODE=api` nutzt das Backend. Lokal in `web/.env.local` setzen (Vorlage `.env.example`). Im Dev-Server leitet Vite `/api` an `http://127.0.0.1:8000` weiter.
+  - Fehlertexte mit `errorMessage(error)` anzeigen: `detail` ist bei 422 eine Liste.
 - Fehlt ein Feld, zuerst eine Vertragsänderung vorschlagen, nicht im Frontend erfinden.
 
 ## Funktionen

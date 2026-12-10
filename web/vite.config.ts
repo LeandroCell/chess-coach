@@ -4,6 +4,10 @@ import { defineConfig } from 'vitest/config'
 // https://vite.dev/config/ and https://vitest.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: {
+    // In 'api' mode the app calls /api/... on its own origin; forward that to the backend.
+    proxy: { '/api': 'http://127.0.0.1:8000' },
+  },
   test: {
     // Logic tests run in plain Node; add a DOM environment once component tests need one.
     environment: 'node',

@@ -18,8 +18,41 @@ main {
 }
 
 h1 {
-  margin: 0 0 1rem;
+  margin: 0;
   font-size: 1.6rem;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.data-source {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.data-source-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.data-source-ok .data-source-dot {
+  background: #3fa34d;
+}
+
+.data-source-error .data-source-dot {
+  background: #c0392b;
 }
 
 .play {
