@@ -62,7 +62,7 @@ Zusätzlich erledigt (nicht geplant):
 - [x] B: Analyse-Ansicht: Zugliste mit Klassifikations-Symbolen (aus Fixture) – `b/analysis-view`, mit echten Daten; dazu Genauigkeit und Fehlerzahl pro Spieler
 - [ ] B: Bewertungskurve, Klick springt zur Stellung
 - [ ] B: Wendepunkte hervorheben, bester Zug als Pfeil
-- [ ] B: Analysestatus anzeigen und abfragen (Polling)
+- [x] B: Analysestatus anzeigen und abfragen (Polling) – PR #36: startet die Analyse beim Öffnen einer Partie, Fortschritt „x / y Züge“
 - [x] B: Bewertungsbalken wie auf chess.com neben jedem Brett, in den Einstellungen abschaltbar – `b/eval-bar`. Zeigt echte Werte, sobald das Backend sie liefert (Partie-Analyse + Stellungsbewertung, siehe Issue #17)
 
 **AB – Sync**
