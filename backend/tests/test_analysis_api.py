@@ -236,3 +236,29 @@ def test_bot_endpoint_without_engine_is_503(client_without_engine):
     response = client_without_engine.post("/api/bot/move", json={"fen": START_FEN, "elo": 800})
 
     assert response.status_code == 503
+
+
+def test_explanation_needs_a_finished_analysis_and_a_model(client):
+    assert client.post(f"{GAME}/moves/6/explanation").status_code == 409
+    client.post(f"{GAME}/analysis")
+
+    response = client.post(f"{GAME}/moves/6/explanation")
+
+    assert response.status_code == 503  # tests configure no language model
+    assert client.post("/api/games/nope/moves/1/explanation").status_code == 404
+
+
+def test_explanation_matches_the_fixture_shape(client):
+    from tests.test_explain import FakeProvider
+
+    client.post(f"{GAME}/analysis")
+    provider = FakeProvider(["Der Zug war in Ordnung."])
+    client.app.state.explain_provider_factory = lambda: provider
+
+    first = client.post(f"{GAME}/moves/6/explanation").json()
+    second = client.post(f"{GAME}/moves/6/explanation").json()
+
+    assert set(first) == set(load_fixture("move-explanation.json"))
+    assert first["text"] == "Der Zug war in Ordnung." and first["provider"] == "ollama"
+    assert (first["cached"], second["cached"]) == (False, True)
+    assert client.post(f"{GAME}/moves/99/explanation").status_code == 404

@@ -5,6 +5,7 @@ description = "Chess Coach backend: Chess.com import, Stockfish analysis, player
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "anthropic>=2.20.0",
     "chess>=2.0.0",
     "fastapi>=0.166.0",
     "httpx2>=2.18.1",

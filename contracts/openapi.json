@@ -35,6 +35,9 @@
     },
     {
       "name": "daily"
+    },
+    {
+      "name": "explain"
     }
   ],
   "paths": {
@@ -764,6 +767,88 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DailyPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{gameId}/moves/{ply}/explanation": {
+      "post": {
+        "tags": [
+          "explain"
+        ],
+        "summary": "Explain a move in words (language model, checked against the engine lines)",
+        "operationId": "explainMove",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ply",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "1-based half-move index"
+            },
+            "description": "1-based half-move index"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveExplanation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game or move not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Analysis not finished; see /analysis/status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No language model configured, model failed, or its answer named moves outside the engine lines",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2246,6 +2331,45 @@
           "theme"
         ],
         "description": "One task of today. Fetch its puzzles with GET /api/puzzles/next?source=...&theme=..."
+      },
+      "MoveExplanation": {
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "ply": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string",
+            "description": "German, two to four sentences"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "ollama"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "description": "Model name as configured, e.g. claude-opus-5-5"
+          },
+          "cached": {
+            "type": "boolean",
+            "description": "true if the stored explanation was returned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gameId",
+          "ply",
+          "text",
+          "provider",
+          "model",
+          "cached"
+        ],
+        "description": "A move explained in words by a language model, from the Stockfish analysis only.\n\nEvery move named in the text was checked against the engine lines."
       }
     }
   }

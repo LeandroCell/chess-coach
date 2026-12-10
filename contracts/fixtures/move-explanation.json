@@ -1,0 +1,8 @@
+{
+  "gameId": "chesscom-live-0000000000",
+  "ply": 6,
+  "text": "Mit Nd4 stellst du den Springer auf ein schönes Feld, lässt aber die Entwicklung liegen. Nf6 hätte eine Figur ins Spiel gebracht und e4 angegriffen; nach Nf6 d3 Bc5 stehen beide Seiten gut.",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "cached": false
+}
