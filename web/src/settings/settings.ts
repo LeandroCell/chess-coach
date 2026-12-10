@@ -85,6 +85,10 @@ export interface Settings {
   chesscomUsername: string
   autoImport: boolean
   autoImportMinutes: (typeof AUTO_IMPORT_MINUTES)[number]
+  /** Strength of the coach opponent on the free board, chess.com-like Elo. */
+  coachElo: number
+  /** Colour you take against the coach. */
+  coachColor: 'white' | 'black' | 'random'
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -104,6 +108,8 @@ export const DEFAULT_SETTINGS: Settings = {
   chesscomUsername: '',
   autoImport: true,
   autoImportMinutes: 3,
+  coachElo: 400,
+  coachColor: 'white',
 }
 
 export const STORAGE_KEY = 'chess-coach.settings.v1'
@@ -135,6 +141,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   chesscomUsername: (value) => typeof value === 'string' && value.length <= 50,
   autoImport: isBool,
   autoImportMinutes: oneOf(AUTO_IMPORT_MINUTES),
+  coachElo: inRange(100, 3000),
+  coachColor: oneOf(['white', 'black', 'random']),
 }
 
 /** Stored JSON -> settings; unknown or invalid fields are ignored. */

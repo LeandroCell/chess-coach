@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AnalysisProgress } from '../analysis/AnalysisProgress.tsx'
 import { AnalysisSummary } from '../analysis/AnalysisSummary.tsx'
 import { mistakeAt } from '../analysis/classification.ts'
 import { EvalBar } from '../analysis/EvalBar.tsx'
@@ -102,7 +103,7 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
   const showEval = settings.showEvalBar
   // The full game analysis if there is one, else a quick evaluation of the shown position.
   const fen = fenAt(initialFen, moves, ply)
-  const live = useEvaluation(showEval && analysis.kind === 'missing' ? fen : null)
+  const live = useEvaluation(showEval && analysis.kind !== 'ready' ? fen : null)
   const evalPoint = analysis.kind === 'ready' ? evalAt(analysis.analysis, ply) : live.point
 
   return (
@@ -171,9 +172,7 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
             myColor={side?.myColor}
           />
         ) : (
-          analysis.kind === 'missing' && (
-            <p className="analysis-hint">Noch keine Engine-Analyse für diese Partie.</p>
-          )
+          <AnalysisProgress load={analysis} />
         )}
 
         <div className="panel-moves">

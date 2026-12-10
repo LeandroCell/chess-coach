@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PlayBoard } from './board/PlayBoard.tsx'
+import { BoardTab } from './coach/BoardTab.tsx'
 import { GameList } from './games/GameList.tsx'
 import { GameReplay } from './games/GameReplay.tsx'
 import { useAutoImport } from './games/useAutoImport.ts'
@@ -70,7 +70,7 @@ export default function App() {
       ) : view === 'achievements' ? (
         <AchievementsPage key={imports.revision} />
       ) : view === 'board' ? (
-        <PlayBoard />
+        <BoardTab />
       ) : openGame ? (
         <GameReplay gameId={openGame} onBack={() => setOpenGame(null)} />
       ) : (

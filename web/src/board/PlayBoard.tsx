@@ -1,5 +1,5 @@
 import type { Square } from 'chess.js'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { EvalBar } from '../analysis/EvalBar.tsx'
 import type { EvalPoint } from '../analysis/evalBar.ts'
 import { useEvaluation } from '../analysis/useEvaluation.ts'
@@ -57,7 +57,7 @@ function statusText(status: GameStatus): string {
  * Free play on our own board: both sides are moved by hand, chess.js checks legality.
  * Earlier positions can be viewed; a move played there continues the game from that point.
  */
-export function PlayBoard() {
+export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
   const [moves, setMoves] = useState<PlayedMove[]>([])
   const [ply, setPly] = useState(0)
   const [orientation, setOrientation] = useState<Side>('white')
@@ -180,7 +180,7 @@ export function PlayBoard() {
       </div>
 
       <aside className="play-panel">
-        <header className="panel-header">Freies Brett</header>
+        <header className="panel-header">{modeSwitch ?? 'Freies Brett'}</header>
 
         {opening && (
           <p className="panel-opening">

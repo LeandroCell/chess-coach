@@ -83,3 +83,9 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - Reiter „Errungenschaften“ (`src/stats/AchievementsPage.tsx`) lädt alle Partien (`useAllGames`, Seiten à 200) und rechnet nur aus der Partienliste: Errungenschaften mit Stufen Bronze bis Diamant (`achievements.ts`) und eine Eröffnungstabelle mit Partien, Siegen/Remis/Niederlagen und Gewinnrate, aufklappbar nach Varianten (`openingStats.ts`).
 - Eröffnungsnamen: `openingDetail` (`src/games/openingName.ts`) teilt den Chess.com-Namen in Familie, Variante und Schlusszüge; angezeigt über `OpeningLabel`. Das freie Brett erkennt zusätzlich bekannte Varianten (`src/board/openings.ts`, Namen „Familie: Variante“).
 - Sobald das Backend ein Spielerprofil liefert (Roadmap A), die Statistik von dort beziehen statt selbst zu zählen.
+
+## Coach-Spiel und automatische Analyse
+
+- Wiedergabe: `useAnalysis` startet beim Öffnen die Partie-Analyse (`POST /api/games/{id}/analysis`), fragt alle 1,5 s den Status ab und zeigt den Fortschritt (`AnalysisProgress.tsx`). Nur im api-Modus.
+- Reiter „Freies Brett“ (`src/coach/BoardTab.tsx`): „Gegen den Coach“ oder „Freies Spiel“. Der Coach (`CoachGame.tsx`) holt Bewertung und besten Zug über `evaluatePosition` (`src/analysis/evaluate.ts`, gemeinsamer Cache mit dem Balken), kommentiert jeden Zug (Schwellen 5/10/15 aus `docs/analysis-notes.md`) und gibt Tipps in zwei Stufen (Figur, dann Pfeil).
+- Stärke (Einstellung `coachElo`): Übergangslösung in `coach.ts`. Der beste Zug wird je nach Elo nur mit einer gewissen Wahrscheinlichkeit gespielt, sonst ein zufälliger legaler Zug. Ersetzen, sobald das Backend einen Bot-Endpunkt mit echter Stärke hat (Vorschlag an Leo).

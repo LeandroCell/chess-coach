@@ -179,3 +179,26 @@ button:disabled {
     opacity: 0;
   }
 }
+
+/* Segmented control: a few exclusive choices in a pill. */
+.segmented {
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-bg);
+}
+
+.segmented button {
+  border: none;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.segmented button.active {
+  background: var(--current);
+  color: var(--text);
+}
