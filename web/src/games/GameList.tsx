@@ -10,6 +10,7 @@ import {
   type Outcome,
 } from './gameList.ts'
 import './games.css'
+import { openingName } from './openingName.ts'
 
 const PAGE_SIZE = 50
 
@@ -128,10 +129,7 @@ export function GameList() {
                       </strong>
                     )}
                   </div>
-                  <div className="game-opening">
-                    {game.opening.name ?? 'Unbekannte Eröffnung'}
-                    {game.opening.eco && <span className="eco">{game.opening.eco}</span>}
-                  </div>
+                  <div className="game-opening">{openingName(game.opening.name)}</div>
                 </div>
 
                 <div className="game-meta">

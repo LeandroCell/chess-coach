@@ -118,21 +118,11 @@
   font-size: 0.9em;
 }
 
-/* Opening name always shown in full; it wraps instead of being cut off. */
+/* Short opening name (see openingName.ts). */
 .game-opening {
   margin-top: 0.2rem;
   font-size: 0.9rem;
   color: var(--muted);
-}
-
-.eco {
-  margin-left: 0.5rem;
-  padding: 0 0.3rem;
-  border: 1px solid var(--muted);
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
 }
 
 .game-meta {
