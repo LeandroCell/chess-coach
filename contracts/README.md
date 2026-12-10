@@ -2,7 +2,7 @@
 
 Änderungen nur per PR: beide stimmen inhaltlich zu, Leandro gibt frei (siehe `CODEOWNERS`).
 
-- `openapi.json`: **Vertrag v2, Entwurf** (v1 plus Spielphase, Zeitnot und Motiv-Tags in der Analyse, dazu das Spielerprofil `GET /api/profile`). Er ist von Hand geschrieben, bis das Backend ihn aus FastAPI erzeugt. Ab dann wird er generiert, und Abweichungen zum Entwurf werden als Vertrags-PR besprochen.
+- `openapi.json`: **Vertrag v2, Entwurf** (v1 plus Spielphase, Zeitnot und Motiv-Tags in der Analyse, dazu das Spielerprofil `GET /api/profile`). Ergänzt um den Bot-Zug `POST /api/bot/move` und die Hauptvariante `pv` bei `POST /api/evaluate` (Issue #37). Er ist von Hand geschrieben, bis das Backend ihn aus FastAPI erzeugt. Ab dann wird er generiert, und Abweichungen zum Entwurf werden als Vertrags-PR besprochen.
 - `fixtures/`: Beispielantworten im Vertragsformat. Web arbeitet dagegen, solange das Backend fehlt. Backend-Tests können sie als erwartete Ausgabe nutzen.
 
 ## Fixtures
@@ -14,7 +14,8 @@
 | `game-0001-detail.json` | `GameDetail` | `GET /api/games/{id}` |
 | `game-0001-analysis.json` | `GameAnalysis` | `GET /api/games/{id}/analysis` |
 | `analysis-status-running.json` | `AnalysisStatus` | `GET /api/games/{id}/analysis/status` |
-| `evaluate-startpos.json` | `PositionEvaluation` | `POST /api/evaluate` (Startstellung; Wert und Tiefe von Hand gesetzt) |
+| `evaluate-startpos.json` | `PositionEvaluation` | `POST /api/evaluate` (Startstellung; Wert, Tiefe und Hauptvariante `pv` von Hand gesetzt) |
+| `bot-move.json` | `BotMove` | `POST /api/bot/move` (Zug von Hand gesetzt) |
 | `import-job-running.json` | `ImportJob` | `POST /api/imports`, `GET /api/imports/{id}` |
 | `puzzle-next.json` | `Puzzle` | `GET /api/puzzles/next` |
 | `puzzle-attempt-*.json` | `PuzzleAttemptResult` | `POST /api/puzzles/{id}/attempt` |

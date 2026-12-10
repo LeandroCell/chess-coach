@@ -8,5 +8,31 @@
     "uci": "e2e4",
     "san": "e4"
   },
+  "pv": [
+    {
+      "uci": "e2e4",
+      "san": "e4"
+    },
+    {
+      "uci": "e7e5",
+      "san": "e5"
+    },
+    {
+      "uci": "g1f3",
+      "san": "Nf3"
+    },
+    {
+      "uci": "b8c6",
+      "san": "Nc6"
+    },
+    {
+      "uci": "f1b5",
+      "san": "Bb5"
+    },
+    {
+      "uci": "a7a6",
+      "san": "a6"
+    }
+  ],
   "depth": 12
 }

@@ -57,6 +57,8 @@ def main() -> None:
             print("option name MultiPV type spin default 1 min 1 max 500")
             print("option name Threads type spin default 1 min 1 max 1024")
             print("option name Hash type spin default 16 min 1 max 33554432")
+            print("option name UCI_LimitStrength type check default false")
+            print("option name UCI_Elo type spin default 1320 min 1320 max 3190")
             print("uciok")
         elif command == "isready":
             print("readyok")

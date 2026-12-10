@@ -95,3 +95,7 @@ def test_every_contract_operation_of_phase_3_is_implemented():
 
 def test_every_contract_operation_of_phase_4_is_implemented():
     assert set(GENERATED["paths"]["/api/profile"]) == set(CONTRACT["paths"]["/api/profile"])
+
+
+def test_bot_move_of_contract_v2_1_is_implemented():
+    assert set(GENERATED["paths"]["/api/bot/move"]) == set(CONTRACT["paths"]["/api/bot/move"])

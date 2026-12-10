@@ -29,6 +29,9 @@
     },
     {
       "name": "profile"
+    },
+    {
+      "name": "bot"
     }
   ],
   "paths": {
@@ -684,6 +687,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bot/move": {
+      "post": {
+        "tags": [
+          "bot"
+        ],
+        "operationId": "botMove",
+        "summary": "Move of the bot at the given strength",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotMoveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotMove"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Engine not available (STOCKFISH_PATH missing or engine failed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1484,6 +1538,13 @@
             ],
             "description": "null if the game is over (checkmate or stalemate)"
           },
+          "pv": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveRef"
+            },
+            "description": "Main line starting with bestMove, at most 6 plies; empty if the game is over"
+          },
           "depth": {
             "type": "integer",
             "description": "Search depth reached"
@@ -1494,6 +1555,7 @@
           "eval",
           "winPercent",
           "bestMove",
+          "pv",
           "depth"
         ]
       },
@@ -2044,6 +2106,46 @@
           "motifs",
           "openings",
           "timeTrouble"
+        ]
+      },
+      "BotMoveRequest": {
+        "type": "object",
+        "properties": {
+          "fen": {
+            "type": "string",
+            "description": "Position in FEN; must be a legal standard-chess position with a move to play"
+          },
+          "elo": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 3000,
+            "description": "Playing strength, roughly like Chess.com Elo"
+          }
+        },
+        "required": [
+          "fen",
+          "elo"
+        ]
+      },
+      "BotMove": {
+        "type": "object",
+        "description": "A move of the bot. Stockfish limits its own strength from 1320 Elo up; below that a weaker move is chosen at random from several engine lines.",
+        "properties": {
+          "move": {
+            "$ref": "#/components/schemas/MoveRef"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "stockfish",
+              "maia"
+            ],
+            "description": "Engine that chose the move"
+          }
+        },
+        "required": [
+          "move",
+          "engine"
         ]
       }
     }

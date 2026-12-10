@@ -283,8 +283,43 @@ class PositionEvaluation(ApiModel):
     fen: str = Field(description="The evaluated position, as sent")
     eval: Eval
     win_percent: float = Field(description="White's win probability, 0-100")
-    best_move: MoveRef | None = Field(description="null if the game is over")
+    best_move: MoveRef | None = Field(
+        description="null if the game is over (checkmate or stalemate)"
+    )
+    pv: list[MoveRef] = Field(
+        description="Main line starting with bestMove, at most 6 plies; empty if the game is over"
+    )
     depth: int = Field(description="Search depth reached")
+
+
+def _playable_position(fen: str) -> str:
+    board = chess.Board(fen)
+    if board.is_game_over():
+        raise ValueError("game is over in this position")
+    return fen
+
+
+class BotMoveRequest(EvaluateRequest):
+    elo: int = Field(ge=100, le=3000, description="Playing strength, roughly like Chess.com Elo")
+
+    @field_validator("fen")
+    @classmethod
+    def _not_game_over(cls, fen: str) -> str:
+        return _playable_position(fen)
+
+
+BotEngine = Annotated[
+    Literal["stockfish", "maia"],
+    WithJsonSchema({"type": "string", "enum": ["stockfish", "maia"]}),
+]
+
+
+class BotMove(ApiModel):
+    """A move of the bot. Stockfish limits its own strength from 1320 Elo up; below that a
+    weaker move is chosen at random from several engine lines."""
+
+    move: MoveRef
+    engine: BotEngine = Field(description="Engine that chose the move")
 
 
 # --- Puzzles ------------------------------------------------------------------------------

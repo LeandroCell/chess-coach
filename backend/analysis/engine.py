@@ -164,12 +164,22 @@ class Engine:
         """Engine name and version as the engine reports it, e.g. 'Stockfish 19'."""
         return self._running().id.get("name", "unknown engine")
 
-    def evaluate(self, board: chess.Board, settings: EngineSettings) -> PositionEval:
+    def supports(self, *names: str) -> bool:
+        """Whether the engine offers all these UCI options."""
+        return all(name in self._running().options for name in names)
+
+    def evaluate(
+        self, board: chess.Board, settings: EngineSettings, options: dict | None = None
+    ) -> PositionEval:
+        """`options` are set for this search only; options the engine lacks are skipped."""
         over = game_over_eval(board)
         if over is not None:
             return over
         infos = self._running().analyse(
-            board, settings.limit(), multipv=min(settings.multipv, board.legal_moves.count())
+            board,
+            settings.limit(),
+            multipv=min(settings.multipv, board.legal_moves.count()),
+            options=self._supported(options),
         )
         lines = [
             Line(
@@ -183,6 +193,19 @@ class Engine:
         lines.sort(key=lambda line: line.rank)
         depth = max((info.get("depth", 0) for info in infos), default=0)
         return PositionEval(score=lines[0].score, depth=depth, lines=lines)
+
+    def play(
+        self, board: chess.Board, limit: chess.engine.Limit, options: dict | None = None
+    ) -> chess.Move:
+        """The engine's move; `options` are set for this search only."""
+        result = self._running().play(board, limit, options=self._supported(options))
+        if result.move is None:
+            raise RuntimeError("engine returned no move")
+        return result.move
+
+    def _supported(self, options: dict | None) -> dict:
+        engine_options = self._running().options
+        return {k: v for k, v in (options or {}).items() if k in engine_options}
 
     def _running(self) -> chess.engine.SimpleEngine:
         if self._engine is None:
