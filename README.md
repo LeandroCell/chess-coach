@@ -1,72 +1,149 @@
-# chess-coach
+<div align="center">
 
-Ein persönlicher, lokaler Schach-Coach. Er importiert eigene Partien von Chess.com, analysiert sie mit Stockfish und erkennt Fehler. Daraus leitet er ein Spielerprofil ab und bietet Training: Taktikaufgaben, Daily-Aufgaben, Partieanalyse und Spiel gegen Bots. Dazu kommt eine selbstgebaute Schach-Engine in Rust als Lernprojekt.
+# ♞ chess-coach
 
-Läuft nur lokal. Privates Hobbyprojekt, kein Cheating-Werkzeug: Es analysiert nur abgeschlossene Partien.
+**Dein persönlicher Schach-Coach – lokal, ehrlich, mit Stockfish als Schiedsrichter.**
 
-## Team
+Importiert deine Chess.com-Partien, findet deine Fehler und trainiert genau die.
 
-| | Rolle | Ordner | Branch-Präfix |
+[![backend](https://github.com/LeandroCell/chess-coach/actions/workflows/backend.yml/badge.svg)](https://github.com/LeandroCell/chess-coach/actions/workflows/backend.yml)
+[![web](https://github.com/LeandroCell/chess-coach/actions/workflows/web.yml/badge.svg)](https://github.com/LeandroCell/chess-coach/actions/workflows/web.yml)
+[![engine](https://github.com/LeandroCell/chess-coach/actions/workflows/engine.yml/badge.svg)](https://github.com/LeandroCell/chess-coach/actions/workflows/engine.yml)
+
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Stockfish](https://img.shields.io/badge/Engine-Stockfish-5d9948)
+![Rust](https://img.shields.io/badge/Rust-eigene_Engine-000000?logo=rust&logoColor=white)
+
+</div>
+
+---
+
+## ✨ Was der Coach kann
+
+| | Funktion | Stand |
+|---|---|---|
+| 📥 | **Import** – eigene Chess.com-Partien laden; fertige Partien kommen automatisch nach | ✅ läuft |
+| 📋 | **Partienliste** – Sieg/Niederlage aus deiner Sicht, Eröffnungsname, Bilanz | ✅ läuft |
+| ⏯️ | **Wiedergabe** – Zug für Zug, Tastatur, Uhren und Bedenkzeit pro Zug | ✅ läuft |
+| ♟️ | **Freies Brett** – im chess.com-Stil, erkennt die Eröffnung | ✅ läuft |
+| 📊 | **Bewertungsbalken** – Stockfish-Bewertung neben jedem Brett | ✅ läuft |
+| 🎉 | **Sieg-Animation** – Konfetti, wenn du gewinnst | ✅ läuft |
+| 🎨 | **Einstellungen** – 15 Brett-Designs, Figurenstil, Notation (Nf3/Sf3/♘f3), Hell/Dunkel, Akzentfarbe | ✅ läuft |
+| 🔍 | **Partieanalyse** – Ungenauigkeiten, Fehler, Patzer, Genauigkeit, Wendepunkte | 🚧 Backend fertig, Ansicht in Arbeit |
+| 🧩 | **Taktik-Puzzles** – Lichess-Datenbank mit Rating (Glicko-2) | 🚧 Backend fertig, Ansicht geplant |
+| 🤖 | **Bot-Spiel** – Stockfish mit Stärkeregler, menschlicher spielende Maia-Bots | 🗺️ geplant |
+| 🧠 | **Spielerprofil & Daily-Aufgaben** – eigene Patzer als Training | 🗺️ geplant |
+| ⚙️ | **Eigene Engine** in Rust als Gegner | 🗺️ geplant |
+
+Den genauen Fahrplan zeigt [`docs/roadmap.md`](docs/roadmap.md).
+
+## 🧭 Leitplanken
+
+- **Stockfish liefert die Wahrheit, das Sprachmodell erklärt nur.** Bewertungen kommen immer von der Engine.
+- **Kein Cheating-Werkzeug.** Nur abgeschlossene Partien, Training nur auf dem eigenen Brett.
+- **Alles lokal.** Keine Cloud, keine Konten – deine Partien bleiben auf deinem Rechner.
+
+## 🏗️ So hängt alles zusammen
+
+```mermaid
+flowchart LR
+    CC[(Chess.com<br/>Archiv)] -->|fertige Partien| BE
+    subgraph local[Dein Rechner]
+        WEB[web/<br/>React + chessground] <-->|REST /api| BE[backend/<br/>FastAPI]
+        BE <-->|UCI| SF[Stockfish]
+        BE --- DB[(SQLite)]
+        BE -.->|später| ENG[engine/<br/>eigene Rust-Engine]
+    end
+    CT{{contracts/<br/>openapi.json}} -.->|Typen| WEB
+    CT -.->|Abgleich im Test| BE
+```
+
+Die Schnittstelle steht in [`contracts/openapi.json`](contracts/openapi.json). Das Web erzeugt seine Typen daraus, das Backend prüft sich in Tests dagegen – passt etwas nicht, wird die CI rot.
+
+## 🚀 Schnellstart
+
+Voraussetzungen: Git, [uv](https://docs.astral.sh/uv/) (Python), Node.js + [pnpm](https://pnpm.io/). Skripte in Git Bash ausführen.
+
+**1. Stockfish holen** (bleibt lokal, nicht im Git)
+
+```bash
+scripts/download-stockfish.sh
+```
+
+> Unter Windows fehlt in Git Bash `unzip` ([#30](https://github.com/LeandroCell/chess-coach/issues/30)). Dann in PowerShell entpacken:
+> `Expand-Archive engines\stockfish\stockfish-windows-x86-64-universal.zip engines\stockfish`
+
+**2. Backend starten**
+
+```bash
+cd backend
+cp .env.example .env          # STOCKFISH_PATH auf die Stockfish-Datei setzen
+uv sync
+uv run alembic upgrade head   # Datenbank anlegen/aktualisieren
+uv run uvicorn api.main:app --reload
+```
+
+→ läuft auf http://localhost:8000 (`/api/health` zum Testen)
+
+**3. Web starten**
+
+```bash
+cd web
+pnpm install
+cp .env.example .env.local    # VITE_API_MODE=api und deinen Chess.com-Namen eintragen
+pnpm dev
+```
+
+→ http://localhost:5173. Ohne Backend geht es auch: `VITE_API_MODE=fixtures` zeigt Beispieldaten.
+
+<details>
+<summary>Weitere Daten (Maia, Puzzles)</summary>
+
+```bash
+scripts/download-maia.sh 1500 1700   # Lc0 separat installieren, siehe Kommentar im Skript
+scripts/download-puzzles.sh          # Lichess-Puzzle-Datenbank
+cd backend && uv run python -m puzzles.lichess   # Puzzles einlesen (--limit N zum Testen)
+```
+
+</details>
+
+## 👥 Team
+
+| | Rolle | Ordner | Branch |
 |---|---|---|---|
-| Leandro (@LeandroCell) | Person A – Daten & Analyse | `backend/` | `a/` |
-| Justin (@Vae03) | Person B – Spielen & Trainieren | `web/` | `b/` |
-| offen | Engine | `engine/` | `e/` |
-
-Was als Nächstes dran ist, steht in [`docs/roadmap.md`](docs/roadmap.md). Entscheidungen stehen in [`docs/decisions.md`](docs/decisions.md).
-
-## Struktur
+| **Leandro** ([@LeandroCell](https://github.com/LeandroCell)) | Daten & Analyse | `backend/` | `a/…` |
+| **Justin** ([@Vae03](https://github.com/Vae03)) | Spielen & Trainieren | `web/` | `b/…` |
+| offen | Engine | `engine/` | `e/…` |
 
 ```
-backend/     Python, FastAPI, Stockfish-Analyse            (Leandro)
-web/         React + TypeScript + Vite                       (Justin)
+backend/     Python, FastAPI, Stockfish-Analyse, Puzzles     (Leandro)
+web/         React + TypeScript + Vite, Brett, Training      (Justin)
 engine/      eigene Engine in Rust, nur UCI                  (offen)
 contracts/   openapi.json + Fixtures = Schnittstelle         (beide)
 scripts/     Downloads: Puzzle-DB, Stockfish, Maia           (beide)
 docs/        Roadmap, Entscheidungen, Workflow, Briefing     (beide)
 ```
 
-## Setup
+Entscheidungen stehen in [`docs/decisions.md`](docs/decisions.md), die Analyse-Formeln in [`docs/analysis-notes.md`](docs/analysis-notes.md).
 
-Voraussetzungen: Git, und je nach Ordner [uv](https://docs.astral.sh/uv/) (Python), Node.js + pnpm oder Rust (rustup).
+## 🤝 Arbeitsweise
 
-**Backend** (noch ohne Code)
-```bash
-cd backend
-uv sync
-uv run pytest
-uv run uvicorn api.main:app --reload   # Pfad wird festgelegt, sobald es die App gibt
-```
+- `main` ist geschützt: alles über Branches und Pull Requests, gemergt wird nur mit grüner CI (`backend`, `web`, `engine`).
+- Eine Aufgabe pro Branch, kleine PRs, [Conventional Commits](https://www.conventionalcommits.org/) auf Englisch.
+- PRs im eigenen Ordner merged die Person selbst. **Geteilte Dateien** (`contracts/`, `.github/`, `scripts/`, Root-Dateien, `docs/decisions.md`) gibt Leandro frei – `CODEOWNERS` fordert das automatisch an.
+- Vertrag zuerst: neue Felder oder Endpunkte erst in `contracts/`, dann Backend; das Web arbeitet so lange gegen die Fixtures.
 
-**Web** (noch ohne Code)
-```bash
-cd web
-pnpm install
-pnpm gen:api     # Typen aus contracts/openapi.json
-pnpm dev
-```
-
-**Engine** (noch ohne Code)
-```bash
-cd engine
-cargo test
-```
-
-**Externe Engines und Daten** (bleiben lokal, nicht im Git; Skripte in Git Bash ausführen)
-```bash
-scripts/download-stockfish.sh
-scripts/download-maia.sh 1500 1700     # Lc0 separat installieren, siehe Kommentar im Skript
-scripts/download-puzzles.sh            # erst ab Phase 3 nötig
-```
-Pfade kommen in `backend/.env` (nie committen).
-
-## Mit Claude Code arbeiten
+### Mit Claude Code
 
 1. **Eigener Worktree pro Aufgabe**, nie zwei Sessions im selben Ordner:
    ```bash
    git fetch origin
    git worktree add ../chess-coach-b-board -b b/board origin/main
    ```
-2. **Claude im eigenen Unterordner starten**, damit Root- und Ordner-Regeln sofort geladen sind:
+2. **Claude im eigenen Unterordner starten**, damit Root- und Ordner-Regeln geladen sind:
    ```bash
    cd ../chess-coach-b-board/web
    claude
@@ -76,17 +153,8 @@ Pfade kommen in `backend/.env` (nie committen).
 
 Details: [`docs/git-workflow.md`](docs/git-workflow.md).
 
-## Git-Workflow und Reviews
-
-- `main` ist geschützt. Alles läuft über Feature-Branches und Pull Requests.
-- Eine Aufgabe pro Branch, kleine PRs, Conventional Commits (`feat:`, `fix:`, `docs:` …) auf Englisch.
-- Gemergt wird nur mit grünen CI-Checks (`backend`, `web`, `engine`).
-- PRs im eigenen Ordner merged die Person selbst. **PRs mit geteilten Dateien gibt Leandro (Repo-Owner) frei**: `CODEOWNERS` fordert sein Review dann automatisch an.
-- Änderungen an `contracts/`, `.github/` und Root-Dateien vorher inhaltlich mit Justin abstimmen.
-- Vor dem PR: Tests und Linter im eigenen Ordner grün. CI prüft das pro Ordner.
-- Täglich `git fetch origin && git rebase origin/main`.
-
-## Branch-Protection einrichten (einmalig, durch den Repo-Owner)
+<details>
+<summary>🔒 Branch-Protection einrichten (einmalig, durch den Repo-Owner)</summary>
 
 Damit niemand direkt auf `main` pushen kann, jede Änderung über einen PR mit grüner CI läuft und geteilte Dateien Leandros Freigabe brauchen:
 
@@ -114,6 +182,12 @@ Ergebnis:
 - **PRs mit geteilten Dateien** brauchen Leandros Approval (Code Owner); Leandros eigene merged er über den Bypass.
 - **Direkte Pushes** auf `main` sind für beide gesperrt.
 
-## Lizenzen und Daten
+</details>
 
-Stockfish, Lc0 und Maia stehen unter GPL-3.0. Sie werden nur lokal heruntergeladen, nicht ins Repo gelegt. Lichess-Daten sind CC0. Große Daten, Datenbanken, Engine-Binaries und Netze stehen in `.gitignore`. Bevor das Repo öffentlich weiterverbreitet oder die App veröffentlicht wird, die Lizenzen prüfen.
+## 📜 Lizenzen und Daten
+
+Stockfish, Lc0, Maia und das Brett-Paket `@lichess-org/chessground` stehen unter **GPL-3.0**. Engines und Netze werden nur lokal heruntergeladen, nicht ins Repo gelegt. Lichess-Daten sind **CC0**. Große Daten, Datenbanken, Engine-Binaries und Netze stehen in `.gitignore`. Bevor das Repo öffentlich weiterverbreitet oder die App veröffentlicht wird: Lizenzen prüfen.
+
+<div align="center">
+<sub>Privates Hobbyprojekt von Leandro & Justin · gebaut mit viel ♟️ und Claude Code</sub>
+</div>
