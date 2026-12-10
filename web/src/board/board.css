@@ -1,0 +1,59 @@
+﻿/*
+ * Board look on top of chessground's default theme.
+ * Colors are CSS variables so board themes (later: settings) can override them.
+ */
+.chess-board {
+  --coord-on-light: #7a5a3f; /* label color on light squares */
+  --coord-on-dark: #ffffff; /* label color on dark squares */
+  /* Size labels relative to the board (needs container-type on the wrapper). */
+  --coord-size: clamp(12px, 3.1cqi, 19px);
+}
+
+/* Bigger, bold, fully opaque labels (chessground default: 9px at 80% opacity). */
+.chess-board.cg-wrap coords {
+  opacity: 1;
+  font-family: system-ui, sans-serif;
+  font-size: var(--coord-size);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Rank numbers: top-left corner of the squares on the left edge. */
+.chess-board.cg-wrap coords.ranks {
+  top: 0;
+  left: 0;
+  width: auto;
+}
+
+.chess-board.cg-wrap coords.ranks coord {
+  transform: none;
+  padding: 0.25em 0 0 0.25em;
+}
+
+/* File letters: bottom-right corner of the squares on the bottom edge, lowercase like in notation. */
+.chess-board.cg-wrap coords.files {
+  bottom: 0;
+  left: 0;
+  height: auto;
+  text-transform: none;
+  text-align: right;
+}
+
+.chess-board.cg-wrap coords.files coord {
+  padding: 0 0.3em 0.2em 0;
+}
+
+/* Alternating label colors: same selectors as chessground's theme, our colors. */
+.chess-board.orientation-white .ranks :nth-child(odd),
+.chess-board.orientation-white .files :nth-child(even),
+.chess-board.orientation-black .ranks :nth-child(even),
+.chess-board.orientation-black .files :nth-child(odd) {
+  color: var(--coord-on-light);
+}
+
+.chess-board.orientation-white .ranks :nth-child(even),
+.chess-board.orientation-white .files :nth-child(odd),
+.chess-board.orientation-black .ranks :nth-child(odd),
+.chess-board.orientation-black .files :nth-child(even) {
+  color: var(--coord-on-dark);
+}

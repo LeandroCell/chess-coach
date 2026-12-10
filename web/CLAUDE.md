@@ -10,6 +10,9 @@ Branches: `b/<thema>`.
 
 React + TypeScript + Vite, `chessground` (Brett), `chess.js` (Regeln), `vitest`, `eslint`, `prettier`. Paketmanager: `pnpm` (Lockfile nur in `web/`).
 
+- Brett-Paket ist `@lichess-org/chessground` (das alte npm-Paket `chessground` ist als veraltet markiert). Lizenz **GPL-3.0** wie Stockfish/Maia: privat unkritisch, vor einer Veröffentlichung prüfen.
+- `src/board/game.ts`: dünne Schicht über `chess.js` (legale Züge, Status, Umwandlung) mit Tests. `ChessBoard.tsx` ist der React-Wrapper um chessground, `PlayBoard.tsx` das freie Spiel auf eigenem Brett.
+
 ## Befehle
 
 > Alles aus `web/` heraus ausführen. TypeScript ist bewusst auf `~6.0` gepinnt: `typescript-eslint` unterstützt TS 7 noch nicht (Peer `<6.1.0`). Hochziehen, sobald es das tut.
