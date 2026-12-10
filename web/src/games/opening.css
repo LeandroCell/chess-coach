@@ -1,0 +1,20 @@
+/* Opening family, then variation and moves in quieter type. */
+.opening-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.45em;
+}
+
+.opening-variation {
+  color: var(--muted);
+  font-weight: 450;
+}
+
+.opening-moves {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}

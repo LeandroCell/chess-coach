@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { openingName } from './openingName.ts'
+import { openingDetail, openingName } from './openingName.ts'
 
 describe('openingName', () => {
   it.each([
@@ -36,5 +36,33 @@ describe('openingName', () => {
   it('handles missing names', () => {
     expect(openingName(null)).toBe('Unbekannte Eröffnung')
     expect(openingName('  ')).toBe('Unbekannte Eröffnung')
+  })
+})
+
+describe('openingDetail', () => {
+  it.each([
+    ['Scandinavian Defense Modern Variation 3.Nf3 Nxd5', 'Modern Variation', '3.Nf3 Nxd5'],
+    ['Scandinavian Defense Closed', 'Closed', null],
+    ['Scotch Game 3...d6', null, '3…d6'],
+    ['Queens Pawn Opening Accelerated London System 2...Nf6 3.e3', 'Accelerated', '2…Nf6 3.e3'],
+    ['Petrovs Defense Steinitz Attack', 'Steinitz Attack', null],
+    ['Giuoco Piano Game Four Knights Game', 'Four Knights', null],
+    ['Queens Gambit Declined Chigorin Defense 3.e3', 'Chigorin Defense', '3.e3'],
+    ['Kings Pawn Opening Leonardis Variation', 'Leonardis Variation', null],
+    ['English Opening Reversed Sicilian Closed', 'Reversed Sicilian Closed', null],
+    ['Center Game', null, null],
+  ])('%s', (name, variation, moves) => {
+    const detail = openingDetail(name)
+    expect(detail.family).toBe(openingName(name))
+    expect(detail.variation).toBe(variation)
+    expect(detail.moves).toBe(moves)
+  })
+
+  it('handles a missing name', () => {
+    expect(openingDetail(null)).toEqual({
+      family: 'Unbekannte Eröffnung',
+      variation: null,
+      moves: null,
+    })
   })
 })

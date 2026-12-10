@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AnalysisProgress } from '../analysis/AnalysisProgress.tsx'
+import { AnalysisSummary } from '../analysis/AnalysisSummary.tsx'
+import { mistakeAt } from '../analysis/classification.ts'
 import { EvalBar } from '../analysis/EvalBar.tsx'
 import { evalAt } from '../analysis/evalBar.ts'
 import { useAnalysis } from '../analysis/useAnalysis.ts'
@@ -14,7 +17,7 @@ import '../board/play.css'
 import { perspective, terminationLabel, timeControlLabel } from './gameList.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import { myUsername } from '../settings/settings.ts'
-import { openingName } from './openingName.ts'
+import { OpeningLabel } from './OpeningLabel.tsx'
 import {
   chessAt,
   clocksAt,
@@ -100,7 +103,7 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
   const showEval = settings.showEvalBar
   // The full game analysis if there is one, else a quick evaluation of the shown position.
   const fen = fenAt(initialFen, moves, ply)
-  const live = useEvaluation(showEval && analysis.kind === 'missing' ? fen : null)
+  const live = useEvaluation(showEval && analysis.kind !== 'ready' ? fen : null)
   const evalPoint = analysis.kind === 'ready' ? evalAt(analysis.analysis, ply) : live.point
 
   return (
@@ -148,7 +151,9 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
           </span>
         </header>
 
-        <p className="panel-opening">{openingName(game.opening.name)}</p>
+        <p className="panel-opening">
+          <OpeningLabel name={game.opening.name} />
+        </p>
         <p className="replay-meta">
           {side && (
             <span className={`replay-outcome outcome-${side.outcome}`}>
@@ -159,11 +164,23 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
           {new Date(game.playedAt).toLocaleDateString('de-DE')}
         </p>
 
+        {analysis.kind === 'ready' ? (
+          <AnalysisSummary
+            game={game}
+            analysis={analysis.analysis}
+            ply={ply}
+            myColor={side?.myColor}
+          />
+        ) : (
+          <AnalysisProgress load={analysis} />
+        )}
+
         <div className="panel-moves">
           <MoveList
             moves={moves}
             ply={ply}
             onSelect={setPly}
+            mark={analysis.kind === 'ready' ? (p) => mistakeAt(analysis.analysis, p) : undefined}
             note={(p) => {
               if (!settings.showMoveTimes) return undefined
               const spent = moves[p - 1]?.timeSpentSeconds

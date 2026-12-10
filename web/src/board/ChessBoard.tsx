@@ -5,6 +5,7 @@ import '@lichess-org/chessground/assets/chessground.cburnett.css'
 import './board.css'
 import type { Api } from '@lichess-org/chessground/api'
 import type { Config } from '@lichess-org/chessground/config'
+import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Square } from 'chess.js'
 import { useEffect, useRef } from 'react'
 import { useSettings } from '../settings/useSettings.ts'
@@ -19,6 +20,8 @@ export interface ChessBoardProps {
   lastMove?: [Square, Square]
   inCheck?: boolean
   onMove?: (from: Square, to: Square) => void
+  /** Arrows and circles drawn by the app, e.g. a hint. */
+  shapes?: DrawShape[]
 }
 
 /**
@@ -31,7 +34,16 @@ export function ChessBoard(props: ChessBoardProps) {
   return <Board key={settings.coordinates ? 'coords' : 'plain'} {...props} />
 }
 
-function Board({ fen, orientation, turnColor, dests, lastMove, inCheck, onMove }: ChessBoardProps) {
+function Board({
+  fen,
+  orientation,
+  turnColor,
+  dests,
+  lastMove,
+  inCheck,
+  onMove,
+  shapes,
+}: ChessBoardProps) {
   const { settings } = useSettings()
   const elementRef = useRef<HTMLDivElement>(null)
   const apiRef = useRef<Api | null>(null)
@@ -51,6 +63,7 @@ function Board({ fen, orientation, turnColor, dests, lastMove, inCheck, onMove }
     movable: { color: dests ? turnColor : undefined, dests, showDests: settings.showDests },
     animation: { enabled: settings.animationMs > 0, duration: settings.animationMs },
     highlight: { lastMove: settings.highlightLastMove, check: true },
+    drawable: { autoShapes: shapes ?? [] },
   }
   // Latest config for the creation effect, which runs only once per mount.
   const configRef = useRef(config)
@@ -84,6 +97,7 @@ function Board({ fen, orientation, turnColor, dests, lastMove, inCheck, onMove }
     apiRef.current?.set(configRef.current)
   }, [
     fen,
+    shapes,
     orientation,
     turnColor,
     dests,

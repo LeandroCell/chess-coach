@@ -93,7 +93,7 @@
 }
 
 .settings-row + .settings-row {
-  border-top: 1px solid light-dark(#e6e1d8, #34312d);
+  border-top: 1px solid var(--row);
 }
 
 .settings-row.disabled {
@@ -122,13 +122,13 @@
 }
 
 .theme-swatch:hover {
-  background: light-dark(#ebe7df, #2f2c28);
+  background: var(--row);
 }
 
 .theme-swatch.selected,
 .piece-set.selected {
   border-color: var(--accent);
-  background: light-dark(#ebe7df, #2f2c28);
+  background: var(--row);
 }
 
 .theme-checker {
@@ -157,7 +157,7 @@
   align-items: flex-start;
   gap: 0.15rem;
   padding: 0.6rem 0.75rem;
-  border: 2px solid light-dark(#e2ddd4, #3a3733);
+  border: 2px solid var(--line);
   border-radius: 8px;
   text-align: left;
 }
@@ -195,7 +195,7 @@
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: light-dark(#cfc9bf, #4a4641);
+  background: var(--hover);
   transition: background 0.15s;
   flex: none;
 }
@@ -225,7 +225,7 @@
   padding: 0.2rem;
   gap: 0.15rem;
   border-radius: 8px;
-  background: light-dark(#e6e1d8, #34312d);
+  background: var(--row);
 }
 
 .segmented button {
@@ -261,8 +261,8 @@
   font: inherit;
   padding: 0.35rem 0.6rem;
   border-radius: 6px;
-  border: 1px solid light-dark(#cfc9bf, #4a4641);
-  background: light-dark(#fff, #1d1b19);
+  border: 1px solid var(--hover);
+  background: var(--panel-bg);
   min-width: 12rem;
 }
 
@@ -285,7 +285,7 @@
 }
 
 .accent-dot.selected {
-  outline: 2px solid light-dark(#222, #fff);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
@@ -299,7 +299,7 @@
 }
 
 .import-error {
-  color: #e05a4f;
+  color: var(--loss);
 }
 
 .settings-footer {

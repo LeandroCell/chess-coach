@@ -192,6 +192,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Player profile aggregated over imported and analyzed games */
+        get: operations["getProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -331,6 +348,11 @@ export interface components {
             bestMove: components["schemas"]["MoveRef"];
             /** @description MultiPV lines for the position BEFORE this move */
             lines: components["schemas"]["EngineLine"][];
+            phase: components["schemas"]["GamePhase"];
+            /** @description Clock before the move was below the time-trouble threshold; always false for daily games or without clocks */
+            inTimeTrouble: boolean;
+            /** @description Motifs in the best line (lines[0]) when the move is an inaccuracy, mistake or blunder; empty otherwise */
+            missedMotifs: components["schemas"]["Motif"][];
         };
         CriticalMoment: {
             ply: number;
@@ -340,6 +362,8 @@ export interface components {
             winPercentAfter: number;
             playedSan: string;
             bestMoveSan: string;
+            /** @description Same as the move's missedMotifs */
+            missedMotifs: components["schemas"]["Motif"][];
         };
         GameAnalysis: {
             gameId: string;
@@ -358,6 +382,8 @@ export interface components {
             moves: components["schemas"]["AnalyzedMove"][];
             /** @description 3-5 turning points, ordered by ply */
             criticalMoments: components["schemas"]["CriticalMoment"][];
+            phases: components["schemas"]["GamePhases"];
+            timeTrouble: components["schemas"]["TimeTrouble"] | null;
         };
         EvaluateRequest: {
             /** @description Position in FEN; must be a legal standard-chess position */
@@ -423,6 +449,89 @@ export interface components {
             input?: unknown;
             ctx?: Record<string, never>;
         };
+        /**
+         * @description Game phase as Lichess divides a game (scalachess Divider)
+         * @enum {string}
+         */
+        GamePhase: "opening" | "middlegame" | "endgame";
+        /** @description Tactical motif, named like the Lichess puzzle themes, e.g. fork, hangingPiece, mateIn2, backRankMate, smotheredMate, promotion, underPromotion, doubleCheck, enPassant, castling, mate. New names may appear without a contract change; show unknown ones as plain text. */
+        Motif: string;
+        /** @description Ply of the first move of each phase; null if the game never reached it */
+        GamePhases: {
+            middlegameStart: number | null;
+            endgameStart: number | null;
+        };
+        TimeTroubleStats: {
+            /** @description Moves of this side started in time trouble */
+            moves: number;
+            /** @description Of these, inaccuracies, mistakes and blunders */
+            errors: number;
+            movesOtherwise: number;
+            errorsOtherwise: number;
+        };
+        TimeTrouble: {
+            /** @description A move is in time trouble if the clock before it was below max(10 % of base time, 2 x increment, 10 s) */
+            thresholdSeconds: number;
+            white: components["schemas"]["TimeTroubleStats"];
+            black: components["schemas"]["TimeTroubleStats"];
+        };
+        PhaseStats: {
+            moves: number;
+            inaccuracies: number;
+            mistakes: number;
+            blunders: number;
+            averageWinPercentLoss: number | null;
+        };
+        AccuracyPoint: {
+            gameId: string;
+            /** Format: date-time */
+            playedAt: string;
+            /** @enum {string} */
+            timeClass: "bullet" | "blitz" | "rapid" | "daily";
+            color: components["schemas"]["Color"];
+            accuracy: number;
+        };
+        MotifCount: {
+            motif: components["schemas"]["Motif"];
+            /** @description Moves where this motif was in the best line and the player erred */
+            missed: number;
+        };
+        OpeningStats: {
+            opening: components["schemas"]["Opening"];
+            color: components["schemas"]["Color"];
+            games: number;
+            wins: number;
+            draws: number;
+            losses: number;
+            averageAccuracy: number | null;
+        };
+        ProfileTimeTrouble: {
+            moves: number;
+            errors: number;
+            movesOtherwise: number;
+            errorsOtherwise: number;
+            gamesLostOnTime: number;
+        };
+        /** @description Aggregated over the player's imported games; move statistics only from analyzed games, from the player's own moves */
+        PlayerProfile: {
+            username: string;
+            timeClass: ("bullet" | "blitz" | "rapid" | "daily") | null;
+            gamesTotal: number;
+            gamesAnalyzed: number;
+            averageAccuracy: number | null;
+            /** @description One point per analyzed game, oldest first */
+            accuracyHistory: components["schemas"]["AccuracyPoint"][];
+            phases: {
+                opening: components["schemas"]["PhaseStats"];
+                middlegame: components["schemas"]["PhaseStats"];
+                endgame: components["schemas"]["PhaseStats"];
+            };
+            /** @description Most often missed first */
+            motifs: components["schemas"]["MotifCount"][];
+            /** @description Most played first */
+            openings: components["schemas"]["OpeningStats"][];
+            timeTrouble: components["schemas"]["ProfileTimeTrouble"];
+        };
     };
     responses: never;
     parameters: never;
@@ -461,6 +570,17 @@ export type PuzzleAttemptResult = components['schemas']['PuzzleAttemptResult'];
 export type PuzzleRating = components['schemas']['PuzzleRating'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type ValidationError = components['schemas']['ValidationError'];
+export type GamePhase = components['schemas']['GamePhase'];
+export type Motif = components['schemas']['Motif'];
+export type GamePhases = components['schemas']['GamePhases'];
+export type TimeTroubleStats = components['schemas']['TimeTroubleStats'];
+export type TimeTrouble = components['schemas']['TimeTrouble'];
+export type PhaseStats = components['schemas']['PhaseStats'];
+export type AccuracyPoint = components['schemas']['AccuracyPoint'];
+export type MotifCount = components['schemas']['MotifCount'];
+export type OpeningStats = components['schemas']['OpeningStats'];
+export type ProfileTimeTrouble = components['schemas']['ProfileTimeTrouble'];
+export type PlayerProfile = components['schemas']['PlayerProfile'];
 export type $defs = Record<string, never>;
 export interface operations {
     getHealth: {
@@ -910,6 +1030,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PuzzleRating"];
+                };
+            };
+        };
+    };
+    getProfile: {
+        parameters: {
+            query?: {
+                /** @description Default: the most recently imported account */
+                username?: string;
+                timeClass?: "bullet" | "blitz" | "rapid" | "daily";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerProfile"];
+                };
+            };
+            /** @description Unknown player or no imported games */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

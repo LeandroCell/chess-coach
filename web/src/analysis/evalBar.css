@@ -1,7 +1,7 @@
 /* Evaluation bar left of the board, chess.com style. */
 .eval-bar {
   --eval-white: #f2f0ec;
-  --eval-black: #403d39;
+  --eval-black: #3a3a3a;
   position: relative;
   flex: none;
   width: var(--eval-width);
@@ -68,7 +68,7 @@
 }
 
 .eval-label-white {
-  color: #403d39;
+  color: #3a3a3a;
 }
 
 .eval-label-black {

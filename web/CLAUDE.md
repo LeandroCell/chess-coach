@@ -50,11 +50,13 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
 - Reiter „Einstellungen“ steht immer ganz rechts (`src/settings/SettingsPage.tsx`).
 - Werte in `localStorage` (`chess-coach.settings.v1`), geprüft in `parseSettings` (`src/settings/settings.ts`), bereitgestellt über `SettingsProvider` / `useSettings()`.
 - Aussehen läuft über CSS-Variablen auf `:root` (`--board-light`, `--board-dark`, `--coord-scale`, `--accent`) und `data-pieces`. Design-Wünsche als neue Option dort einbauen, nicht fest im Code ändern.
+- Grundlook (schlicht, schwarz): Farb-Tokens in `src/index.css` (`--bg`, `--panel-bg`, `--row`, `--line`, `--hover`, `--current`, `--text`, `--muted`, `--win`, `--loss`), alle per `light-dark()` für Hell/Dunkel. Neue Farben als Token anlegen, nicht als Hex-Wert in Komponenten-CSS. Schrift: Geist (`@fontsource-variable/geist`, OFL, lokal gebündelt, kein CDN).
 
 ## Bewertungsbalken und Sieg-Animation
 
 - `src/analysis/EvalBar.tsx` neben jedem Brett (abschaltbar). Werte nur vom Backend: in der Wiedergabe aus `GET /api/games/{id}/analysis` (`useAnalysis`), sonst pro Stellung aus `POST /api/evaluate` (`useEvaluation`: 250 ms Pause, Cache pro FEN). Darstellung in `evalBar.ts` mit Tests.
 - Ohne Engine im Backend (`503`) bleibt der Balken grau; Stockfish-Pfad steht in `backend/.env` (`STOCKFISH_PATH`).
+- Klassifikation (`src/analysis/classification.ts`): Symbole ?! ? ?? in der Zugliste (`MoveList` `mark`), Genauigkeit und Fehlerzahl pro Spieler sowie „besser war …“ zum gezeigten Zug in `AnalysisSummary.tsx`. Nur aus der fertigen Partie-Analyse.
 - `src/board/WinCelebration.tsx`: Konfetti und Banner bei eigenem Sieg (Wiedergabe, Endstellung) und bei Matt auf dem freien Brett; abschaltbar, respektiert `prefers-reduced-motion`.
 
 ## Funktionen
@@ -75,3 +77,22 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - Keine Schachlogik selbst schreiben: Legalität über `chess.js`, Bewertungen kommen nur vom Backend.
 - Keine Funktion, die laufende Chess.com-Partien liest oder Züge live vorschlägt (Root-Leitplanke 2).
 - Tests mit `vitest` für Logik (Puzzle-Ablauf, Retry, Kurvendaten); UI-Komponenten schlank halten.
+
+## Errungenschaften und Eröffnungen
+
+- Reiter „Errungenschaften“ (`src/stats/AchievementsPage.tsx`) lädt alle Partien (`useAllGames`, Seiten à 200) und rechnet nur aus der Partienliste: Errungenschaften mit Stufen Bronze bis Diamant (`achievements.ts`) und eine Eröffnungstabelle mit Partien, Siegen/Remis/Niederlagen und Gewinnrate, aufklappbar nach Varianten (`openingStats.ts`).
+- Eröffnungsnamen: `openingDetail` (`src/games/openingName.ts`) teilt den Chess.com-Namen in Familie, Variante und Schlusszüge; angezeigt über `OpeningLabel`. Das freie Brett erkennt zusätzlich bekannte Varianten (`src/board/openings.ts`, Namen „Familie: Variante“).
+- Sobald das Backend ein Spielerprofil liefert (Roadmap A), die Statistik von dort beziehen statt selbst zu zählen.
+
+## Coach-Spiel und automatische Analyse
+
+- Wiedergabe: `useAnalysis` startet beim Öffnen die Partie-Analyse (`POST /api/games/{id}/analysis`), fragt alle 1,5 s den Status ab und zeigt den Fortschritt (`AnalysisProgress.tsx`). Nur im api-Modus.
+- Reiter „Freies Brett“ (`src/coach/BoardTab.tsx`): „Gegen den Coach“ oder „Freies Spiel“. Der Coach (`CoachGame.tsx`) holt Bewertung und besten Zug über `evaluatePosition` (`src/analysis/evaluate.ts`, gemeinsamer Cache mit dem Balken), kommentiert jeden Zug (Schwellen 5/10/15 aus `docs/analysis-notes.md`) und gibt Tipps in zwei Stufen (Figur, dann Pfeil).
+- Stärke (Einstellung `coachElo`): Übergangslösung in `coach.ts`. Der beste Zug wird je nach Elo nur mit einer gewissen Wahrscheinlichkeit gespielt, sonst ein zufälliger legaler Zug. Ersetzen, sobald das Backend einen Bot-Endpunkt mit echter Stärke hat (Vorschlag an Leo).
+
+## Erklärungen und Sprachausgabe
+
+- `src/explain/explain.ts`: `explainMistake` erklärt in zwei, drei Sätzen, warum der Engine-Zug besser ist: Widerlegung des gespielten Zugs, was der beste Zug erreicht (Material, Matt, Schach, Rochade, Entwicklung) und beide Bewertungen. Nur aus Stockfish-Linien; chess.js spielt sie nur nach (Regeln, Material zählen). Ein Sprachmodell kann das später umformulieren (Phase 5).
+- Wiedergabe: `fromAnalysis.ts` nimmt die Linien aus der Partie-Analyse (`lines` eines Zugs = Stellung davor). Coach: `engineLine.ts` baut kurze Linien aus mehreren `POST /api/evaluate` (der Endpunkt liefert keine Hauptvariante).
+- `speech.ts`: Vorlesen mit natürlicher Stimme: Piper (`@mintplex-labs/piper-tts-web`, MIT) mit „Thorsten“ (`de_DE-thorsten-medium`, CC0) lokal im Browser (`piperVoice.ts`). Das Modell (~63 MB) lädt einmal von Hugging Face und bleibt im OPFS des Browsers; ONNX-Runtime und Phonemizer bündelt Vite aus `node_modules` (kein CDN, `optimizeDeps.exclude` in `vite.config.ts`). Satzweise erzeugt und abgespielt; schlägt Piper fehl, Browser-Stimme. Notation wird in Worte übersetzt (`toSpeech`). Einstellung `speech`, 🔊-Knopf an jeder Erklärung.
+- Ton: der Coach stichelt freundlich (`ROASTS`, `coachSays` in `coach.ts`, zufällige Varianten); auch eigene Fehler in der Wiedergabe bekommen einen Spruch.

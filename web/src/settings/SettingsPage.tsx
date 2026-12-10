@@ -90,6 +90,11 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
             onChange={(winCelebration) => update({ winCelebration })}
           />
           <Toggle
+            label="Sprachausgabe: der Coach liest Erklärungen vor"
+            checked={settings.speech}
+            onChange={(speech) => update({ speech })}
+          />
+          <Toggle
             label="Koordinaten anzeigen"
             checked={settings.coordinates}
             onChange={(coordinates) => update({ coordinates })}
