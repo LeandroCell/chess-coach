@@ -53,7 +53,7 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Formeln und Schwellen in `docs/analysis-notes.md` gegen die Lichess-Quelle prüfen und festschreiben
 - [x] A: Stockfish-Worker (UCI über `python-chess`), Einstellungen konfigurierbar, Pfad aus `.env`
 - [x] A: Bewertungs-Cache pro FEN + Einstellungen
-- [ ] A: Hintergrundjob mit Status (wartend, läuft, fertig, Fehler)
+- [x] A: Hintergrundjob mit Status (wartend, läuft, fertig, Fehler)
 - [x] A: Klassifikation (Ungenauigkeit, Fehler, Patzer) und Genauigkeit pro Partie
 - [x] A: Wendepunkte (3–5 pro Partie)
 - [ ] A: Endpunkte laut Vertrag: Analysestatus, Analyseergebnis

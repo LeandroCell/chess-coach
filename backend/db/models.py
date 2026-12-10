@@ -1,4 +1,4 @@
-"""ORM models for players, import runs, games, their moves and cached engine evaluations.
+"""ORM models: players, import runs, games and moves, engine evaluations and game analyses.
 
 Kept separate from the API's Pydantic schemas: the API shape follows contracts/openapi.json,
 the tables follow what the backend needs. All datetimes are stored as naive UTC.
@@ -124,6 +124,9 @@ class Game(Base):
     moves: Mapped[list["GameMove"]] = relationship(
         back_populates="game", order_by="GameMove.ply", cascade="all, delete-orphan"
     )
+    analysis: Mapped["GameAnalysis | None"] = relationship(
+        back_populates="game", cascade="all, delete-orphan"
+    )
 
 
 class GameMove(Base):
@@ -170,3 +173,26 @@ class PositionEvaluation(Base):
     # MultiPV lines: [{"rank": 1, "cp": 30, "pv": ["e2e4", ...]}, ...] (cp or mate per line).
     lines: Mapped[list] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class GameAnalysis(Base):
+    """Analysis job and result for one game (at most one per game).
+
+    The finished analysis is stored as JSON in contract form (GameAnalysis without gameId),
+    so the API returns it unchanged.
+    """
+
+    __tablename__ = "game_analyses"
+
+    game_id: Mapped[str] = mapped_column(
+        ForeignKey("games.id", ondelete="CASCADE"), primary_key=True
+    )
+    status: Mapped[str] = mapped_column(_enum(JOB_STATUSES, "job_status"), default="queued")
+    plies_total: Mapped[int | None]
+    plies_done: Mapped[int | None]
+    error: Mapped[str | None] = mapped_column(Text)
+    result: Mapped[dict | None] = mapped_column(JSON)
+    requested_at: Mapped[datetime] = mapped_column(default=utcnow)
+    finished_at: Mapped[datetime | None]
+
+    game: Mapped[Game] = relationship(back_populates="analysis")
