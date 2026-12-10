@@ -21,6 +21,9 @@ mod tests {
 
     #[test]
     fn full_name_contains_the_crate_version() {
-        assert_eq!(full_name(), format!("Chess Coach Engine {}", env!("CARGO_PKG_VERSION")));
+        assert_eq!(
+            full_name(),
+            format!("Chess Coach Engine {}", env!("CARGO_PKG_VERSION"))
+        );
     }
 }

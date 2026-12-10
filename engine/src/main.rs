@@ -2,5 +2,9 @@
 //! for now the program only says who it is.
 
 fn main() {
-    println!("{} by {}", chess_coach_engine::full_name(), chess_coach_engine::AUTHOR);
+    println!(
+        "{} by {}",
+        chess_coach_engine::full_name(),
+        chess_coach_engine::AUTHOR
+    );
 }
