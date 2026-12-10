@@ -1,0 +1,153 @@
+/* Victory overlay: sits on top of the board (.play-board is the positioning box). */
+.play-board {
+  position: relative;
+}
+
+.win-celebration {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 4px;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 45%, rgb(0 0 0 / 15%), rgb(0 0 0 / 55%));
+  animation: win-fade 4.2s ease forwards;
+}
+
+/* --- Confetti --- */
+.win-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.confetti {
+  position: absolute;
+  top: -6%;
+  width: 2.2cqi;
+  height: 1.2cqi;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: confetti-fall;
+  animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+  animation-fill-mode: forwards;
+}
+
+.confetti-circle {
+  width: 1.5cqi;
+  height: 1.5cqi;
+  border-radius: 50%;
+}
+
+.confetti-strip {
+  width: 0.8cqi;
+  height: 3cqi;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), 112cqi) rotate(calc(var(--rotate) + 720deg));
+  }
+}
+
+/* --- Banner --- */
+.win-banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 1.4rem 2.6rem 1.2rem;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgb(32 30 27 / 92%), rgb(20 19 17 / 92%));
+  border: 2px solid var(--accent);
+  box-shadow:
+    0 0 0 6px rgb(0 0 0 / 25%),
+    0 0 40px color-mix(in srgb, var(--accent) 60%, transparent),
+    0 18px 40px rgb(0 0 0 / 50%);
+  color: #f5f2ec;
+  text-align: center;
+  animation: win-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.win-trophy {
+  font-size: 3.4rem;
+  line-height: 1;
+  filter: drop-shadow(0 4px 10px rgb(244 197 66 / 55%));
+  animation: win-bounce 1.2s ease-in-out 0.5s infinite;
+}
+
+.win-title {
+  font-size: 2rem;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, #f4c542, #fff3c4, #f4c542);
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: win-shine 2s linear infinite;
+}
+
+.win-subtitle {
+  font-size: 0.95rem;
+  color: #cfc9bf;
+}
+
+@keyframes win-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-6deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes win-bounce {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(-6deg);
+  }
+}
+
+@keyframes win-shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes win-fade {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Less motion if the system asks for it: no confetti, banner just appears. */
+@media (prefers-reduced-motion: reduce) {
+  .win-confetti {
+    display: none;
+  }
+  .win-banner,
+  .win-trophy,
+  .win-title {
+    animation: none;
+  }
+}

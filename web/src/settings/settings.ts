@@ -72,8 +72,10 @@ export interface Settings {
   highlightLastMove: boolean
   /** Piece animation in milliseconds, 0 = off. */
   animationMs: number
-  /** Stockfish evaluation bar next to the board (game replay). */
+  /** Stockfish evaluation bar next to every board. */
   showEvalBar: boolean
+  /** Confetti and banner when you win (replay) or someone is mated (free board). */
+  winCelebration: boolean
   notation: NotationId
   /** Time spent per move in the replay move list. */
   showMoveTimes: boolean
@@ -94,6 +96,7 @@ export const DEFAULT_SETTINGS: Settings = {
   highlightLastMove: true,
   animationMs: 200,
   showEvalBar: true,
+  winCelebration: true,
   notation: 'en',
   showMoveTimes: true,
   appTheme: 'system',
@@ -124,6 +127,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   highlightLastMove: isBool,
   animationMs: inRange(0, 600),
   showEvalBar: isBool,
+  winCelebration: isBool,
   notation: oneOf(ids(NOTATIONS)),
   showMoveTimes: isBool,
   appTheme: oneOf(['system', 'light', 'dark']),

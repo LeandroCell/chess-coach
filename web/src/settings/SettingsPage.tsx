@@ -85,6 +85,11 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
             onChange={(showEvalBar) => update({ showEvalBar })}
           />
           <Toggle
+            label="Sieg-Animation mit Konfetti"
+            checked={settings.winCelebration}
+            onChange={(winCelebration) => update({ winCelebration })}
+          />
+          <Toggle
             label="Koordinaten anzeigen"
             checked={settings.coordinates}
             onChange={(coordinates) => update({ coordinates })}

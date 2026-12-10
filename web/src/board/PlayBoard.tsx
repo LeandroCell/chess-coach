@@ -1,5 +1,5 @@
 import type { Square } from 'chess.js'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { EvalBar } from '../analysis/EvalBar.tsx'
 import type { EvalPoint } from '../analysis/evalBar.ts'
 import { useEvaluation } from '../analysis/useEvaluation.ts'
@@ -21,6 +21,7 @@ import {
 import { MoveList, MoveNav } from './MoveList.tsx'
 import { detectOpening } from './openings.ts'
 import { PlayerBar } from './PlayerBar.tsx'
+import { WinCelebration } from './WinCelebration.tsx'
 import './play.css'
 
 const PROMOTION_CHOICES: { piece: PromotionPiece; label: string }[] = [
@@ -134,6 +135,12 @@ export function PlayBoard() {
       ? { eval: { mate: 0 }, winPercent: status.winner === 'white' ? 100 : 0 }
       : live.point
 
+  // Confetti once per mating position (stepping back and forth does not repeat it).
+  const fen = chess.fen()
+  const [celebratedFen, setCelebratedFen] = useState<string | null>(null)
+  const endCelebration = useCallback(() => setCelebratedFen(fen), [fen])
+  const celebrate = settings.winCelebration && status.kind === 'checkmate' && celebratedFen !== fen
+
   return (
     <section className="play">
       <div className={`play-board-column${settings.showEvalBar ? ' with-eval' : ''}`}>
@@ -159,6 +166,13 @@ export function PlayBoard() {
               inCheck={chess.inCheck()}
               onMove={handleMove}
             />
+            {celebrate && status.kind === 'checkmate' && (
+              <WinCelebration
+                title="Schachmatt!"
+                subtitle={`${sideName(status.winner)} gewinnt`}
+                onDone={endCelebration}
+              />
+            )}
           </div>
         </div>
         {bar(orientation)}

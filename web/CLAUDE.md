@@ -42,7 +42,7 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
   - `VITE_API_MODE=fixtures` (Standard) beantwortet alles lokal über `src/api/fixtureFetch.ts`; `VITE_API_MODE=api` nutzt das Backend. Lokal in `web/.env.local` setzen (Vorlage `.env.example`). Im Dev-Server leitet Vite `/api` an `http://127.0.0.1:8000` weiter.
   - Fehlertexte mit `errorMessage(error)` anzeigen: `detail` ist bei 422 eine Liste.
 - Partie-Wiedergabe: `src/games/GameReplay.tsx` lädt `/api/games/{gameId}`; Stellungen kommen aus `fenAfter`, Uhren aus `clockSeconds` (`src/games/replay.ts`). Brett-Bausteine `PlayerBar`, `MoveList`/`MoveNav` (Pfeiltasten) teilt sie mit dem freien Brett.
-- Automatischer Import (`src/games/useAutoImport.ts`): nur im api-Modus mit `VITE_CHESSCOM_USERNAME`. Startet `POST /api/imports` mit `since` = aktueller UTC-Monat beim Start, alle 3 min und bei Fensterfokus; das Backend speichert nur neue Partien. Nur abgeschlossene Partien (Archiv), nie laufende.
+- Automatischer Import (`src/games/useAutoImport.ts`): nur im api-Modus mit Chess.com-Name (Einstellungen, sonst `VITE_CHESSCOM_USERNAME`). Startet `POST /api/imports` mit `since` = aktueller UTC-Monat beim Start, im Intervall aus den Einstellungen (Standard 3 min) und bei Fensterfokus; das Backend speichert nur neue Partien. Nur abgeschlossene Partien (Archiv), nie laufende.
 - Fehlt ein Feld, zuerst eine Vertragsänderung vorschlagen, nicht im Frontend erfinden.
 
 ## Einstellungen
@@ -50,6 +50,12 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
 - Reiter „Einstellungen“ steht immer ganz rechts (`src/settings/SettingsPage.tsx`).
 - Werte in `localStorage` (`chess-coach.settings.v1`), geprüft in `parseSettings` (`src/settings/settings.ts`), bereitgestellt über `SettingsProvider` / `useSettings()`.
 - Aussehen läuft über CSS-Variablen auf `:root` (`--board-light`, `--board-dark`, `--coord-scale`, `--accent`) und `data-pieces`. Design-Wünsche als neue Option dort einbauen, nicht fest im Code ändern.
+
+## Bewertungsbalken und Sieg-Animation
+
+- `src/analysis/EvalBar.tsx` neben jedem Brett (abschaltbar). Werte nur vom Backend: in der Wiedergabe aus `GET /api/games/{id}/analysis` (`useAnalysis`), sonst pro Stellung aus `POST /api/evaluate` (`useEvaluation`: 250 ms Pause, Cache pro FEN). Darstellung in `evalBar.ts` mit Tests.
+- Ohne Engine im Backend (`503`) bleibt der Balken grau; Stockfish-Pfad steht in `backend/.env` (`STOCKFISH_PATH`).
+- `src/board/WinCelebration.tsx`: Konfetti und Banner bei eigenem Sieg (Wiedergabe, Endstellung) und bei Matt auf dem freien Brett; abschaltbar, respektiert `prefers-reduced-motion`.
 
 ## Funktionen
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EvalBar } from '../analysis/EvalBar.tsx'
 import { evalAt } from '../analysis/evalBar.ts'
 import { useAnalysis } from '../analysis/useAnalysis.ts'
@@ -9,6 +9,7 @@ import { ChessBoard } from '../board/ChessBoard.tsx'
 import { materialInfo, toSide, type Side } from '../board/game.ts'
 import { MoveList, MoveNav } from '../board/MoveList.tsx'
 import { PlayerBar } from '../board/PlayerBar.tsx'
+import { WinCelebration } from '../board/WinCelebration.tsx'
 import '../board/play.css'
 import { perspective, terminationLabel, timeControlLabel } from './gameList.ts'
 import { useSettings } from '../settings/useSettings.ts'
@@ -59,7 +60,7 @@ export function GameReplay({ gameId, onBack }: { gameId: string; onBack: () => v
       </section>
     )
   }
-  return <ReplayView game={load.game} onBack={onBack} />
+  return <ReplayView key={load.game.id} game={load.game} onBack={onBack} />
 }
 
 function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) {
@@ -76,6 +77,10 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
   const lastMove = useMemo(() => lastMoveAt(moves, ply), [moves, ply])
   const atEnd = ply === moves.length
   const analysis = useAnalysis(game.id, moves.length)
+  // Celebrate once per opened game, when the final position of a won game is reached.
+  const [celebrated, setCelebrated] = useState(false)
+  const endCelebration = useCallback(() => setCelebrated(true), [])
+  const celebrate = settings.winCelebration && atEnd && side?.outcome === 'win' && !celebrated
 
   const bar = (color: Side) => {
     const clock = clocks[color]
@@ -119,6 +124,13 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
               lastMove={lastMove}
               inCheck={chess.inCheck()}
             />
+            {celebrate && side && (
+              <WinCelebration
+                title="Sieg!"
+                subtitle={`${terminationLabel(game.termination)} gegen ${side.opponent.username}`}
+                onDone={endCelebration}
+              />
+            )}
           </div>
         </div>
         {bar(orientation)}
