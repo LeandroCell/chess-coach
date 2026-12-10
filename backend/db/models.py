@@ -1,4 +1,5 @@
-"""ORM models: players, import runs, games and moves, engine evaluations and game analyses.
+"""ORM models: players, import runs, games and moves, engine evaluations, game analyses and
+puzzles.
 
 Kept separate from the API's Pydantic schemas: the API shape follows contracts/openapi.json,
 the tables follow what the backend needs. All datetimes are stored as naive UTC.
@@ -26,6 +27,7 @@ JOB_STATUSES = ("queued", "running", "done", "failed")
 TIME_CLASSES = ("bullet", "blitz", "rapid", "daily")
 RESULTS = ("1-0", "0-1", "1/2-1/2", "*")
 COLORS = ("white", "black")
+PUZZLE_SOURCES = ("lichess", "own-game")
 
 
 def utcnow() -> datetime:
@@ -196,3 +198,45 @@ class GameAnalysis(Base):
     finished_at: Mapped[datetime | None]
 
     game: Mapped[Game] = relationship(back_populates="analysis")
+
+
+class Puzzle(Base):
+    """A tactics puzzle. Lichess puzzles come from their CSV database (CC0).
+
+    `fen` is the position BEFORE the opponent's move; `moves` holds the opponent's move first,
+    then the solution, as space-separated UCI.
+    """
+
+    __tablename__ = "puzzles"
+    __table_args__ = (Index("ix_puzzles_rating", "rating"),)
+
+    # Public id, e.g. "lichess-00008": source plus the source's own id.
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source: Mapped[str] = mapped_column(_enum(PUZZLE_SOURCES, "puzzle_source"))
+    fen: Mapped[str] = mapped_column(String(100))
+    moves: Mapped[str] = mapped_column(Text)
+    rating: Mapped[int]
+    rating_deviation: Mapped[int | None]
+    popularity: Mapped[int | None]
+    plays: Mapped[int | None]
+    game_url: Mapped[str | None] = mapped_column(String(255))
+    # Space-separated opening tags from Lichess, e.g. "Sicilian_Defense Sicilian_Defense_Najdorf".
+    opening_tags: Mapped[str | None] = mapped_column(Text)
+
+    themes: Mapped[list["PuzzleTheme"]] = relationship(
+        back_populates="puzzle", cascade="all, delete-orphan"
+    )
+
+
+class PuzzleTheme(Base):
+    """Theme index: one row per puzzle and theme, so puzzles can be picked by theme."""
+
+    __tablename__ = "puzzle_themes"
+    __table_args__ = (Index("ix_puzzle_themes_theme", "theme"),)
+
+    puzzle_id: Mapped[str] = mapped_column(
+        ForeignKey("puzzles.id", ondelete="CASCADE"), primary_key=True
+    )
+    theme: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+    puzzle: Mapped[Puzzle] = relationship(back_populates="themes")

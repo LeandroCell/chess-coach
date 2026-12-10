@@ -70,7 +70,7 @@ Zusätzlich erledigt (nicht geplant):
 
 ## Phase 3 – Puzzles (grob)
 
-- [ ] A: Lichess-Puzzle-CSV importieren (Skript lädt, Backend liest ein), Themen-Index
+- [x] A: Lichess-Puzzle-CSV importieren (Skript lädt, Backend liest ein), Themen-Index
 - [ ] A: Puzzle-Endpunkte: nächste Aufgabe, Lösung prüfen, Rating-Update (Glicko o. ä.)
 - [ ] B: Puzzle-Modus: erster Lösungszug automatisch (Gegnerzug), Eingabe prüfen, Rating anzeigen
 
