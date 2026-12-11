@@ -15,6 +15,8 @@ Branches: `e/<thema>`.
 
 ## Befehle
 
+> Leandros Windows-Laptop: rustup (MSVC) ist installiert, aber ohne Visual-Studio-Linker, und die Anwendungssteuerung blockiert unsignierte Programme. `cargo fmt` und `cargo clippy --all-targets` laufen lokal, `cargo test` nur in der CI.
+>
 > Aus `engine/` heraus ausführen. Rust stable, Edition 2024, keine Abhängigkeiten. Die CI (`.github/workflows/engine.yml`) führt `fmt`, `clippy --all-targets` und `test` aus.
 
 ```bash
@@ -26,7 +28,10 @@ cargo clippy --all-targets -- -D warnings   # Lint (wie in der CI)
 
 ## Aufbau
 
-- `src/lib.rs` – die Engine als Bibliothek (Name, Version; später Brett, Züge, Suche), damit Tests alles direkt aufrufen können
+- `src/lib.rs` – die Engine als Bibliothek (Name, Version, Module), damit Tests alles direkt aufrufen können
+- `src/types.rs` – `Color`, `PieceKind`, `Piece`, `Square` (a1 = 0, b1 = 1 … h8 = 63)
+- `src/bitboard.rs` – `Bitboard`: Feldmenge als `u64`, Bit n = Feld n; Mengenoperationen, Iteration ab a1
+- `src/board.rs` – `Board`: reine Bitboards (eins pro Figurenart, eins pro Farbe), dazu Zugrecht, Rochaderechte, En-passant-Feld, Zugzähler. `from_fen` meldet Fehler mit Grund (`FenError`), prüft genau einen König pro Seite und keine Bauern auf Reihe 1/8; Zugzähler dürfen fehlen. `to_fen` schreibt immer alle sechs Felder. Rochaderechte werden nicht gegen König-/Turmstellung geprüft (kommt mit der Zuggenerierung).
 - `src/main.rs` – das Programm, später nur die UCI-Schleife über stdin/stdout
 - `Cargo.toml` – Release-Profil auf Geschwindigkeit (`lto`, `codegen-units = 1`, `panic = "abort"`)
 
