@@ -77,6 +77,8 @@
 }
 
 .ring-fill {
+  /* butt caps: round caps would bridge the gaps between task colours */
+  stroke-linecap: butt;
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent));
 }
 
