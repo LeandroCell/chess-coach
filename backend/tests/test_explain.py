@@ -178,7 +178,7 @@ def test_claude_refusal_and_errors_become_unavailable():
         unauthorized.complete("s", "p")
 
 
-def test_ollama_asks_to_unload_the_model_soon():
+def test_ollama_keeps_the_model_loaded_for_a_while():
     seen = {}
 
     def handler(request: httpx2.Request) -> httpx2.Response:
@@ -189,7 +189,7 @@ def test_ollama_asks_to_unload_the_model_soon():
         model="m", http=httpx2.Client(transport=httpx2.MockTransport(handler))
     )
     provider.complete("system", "prompt")
-    assert seen["body"]["keep_alive"] == "1m"
+    assert seen["body"]["keep_alive"] == "30m"
     assert seen["body"]["think"] is False
 
 

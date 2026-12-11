@@ -6,8 +6,9 @@ profile); the API key belongs in backend/.env, never in the repo.
 
 Ollama does not have to run all the time: when it is not reachable on this machine, the
 backend starts `ollama serve` itself (hidden, CHESS_COACH_OLLAMA_AUTOSTART=0 turns this off)
-and asks Ollama to unload the model soon after each answer (CHESS_COACH_OLLAMA_KEEP_ALIVE),
-so the graphics memory is free again while playing.
+and asks Ollama to unload the model 30 minutes after the last answer
+(CHESS_COACH_OLLAMA_KEEP_ALIVE): loading takes 7-15 s, so with a shorter time almost every
+explanation would wait for it (issue #93); "0" frees the graphics memory at once.
 """
 
 import os
@@ -27,7 +28,7 @@ import httpx2
 
 CLAUDE_MODEL = "claude-opus-5-5"
 OLLAMA_URL = "http://localhost:11434"
-OLLAMA_KEEP_ALIVE = "1m"
+OLLAMA_KEEP_ALIVE = "30m"
 OLLAMA_START_SECONDS = 30.0
 TIMEOUT_SECONDS = 120.0
 
