@@ -23,6 +23,22 @@
   --curve-white: light-dark(#dcdcdc, #d6d6d6);
   --curve-black: light-dark(#3d3d3d, #1f1f1f);
   --accent: #b58863;
+  /* Medal metals for achievement levels (bronze to diamond): light, base, dark. */
+  --bronze-hi: #f0b98a;
+  --bronze: #c9864f;
+  --bronze-lo: #7a4a24;
+  --silver-hi: #ffffff;
+  --silver: #c4ccd6;
+  --silver-lo: #7b8591;
+  --gold-hi: #fff1a8;
+  --gold: #e6b422;
+  --gold-lo: #94680a;
+  --platinum-hi: #f2fbff;
+  --platinum: #9fd8e8;
+  --platinum-lo: #4d8a9c;
+  --diamond-hi: #fbeaff;
+  --diamond: #b98cff;
+  --diamond-lo: #4f3fb8;
   --radius-lg: 14px;
   --radius-sm: 7px;
   --shadow: 0 1px 2px rgb(0 0 0 / 25%);

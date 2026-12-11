@@ -1,7 +1,6 @@
 .stats {
   display: grid;
   gap: 2.25rem;
-  max-width: 1000px;
 }
 
 .stats-heading {
@@ -29,129 +28,578 @@
   color: var(--loss);
 }
 
-/* --- Achievements --- */
+/* --- Player card --- */
+.player-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-areas:
+    'medal main rating'
+    'tiles tiles tiles';
+  gap: 1.1rem 1.5rem;
+  align-items: center;
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      ellipse 60% 120% at 0% 0%,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      transparent 70%
+    ),
+    var(--panel-bg);
+}
+
+.rank-medal {
+  grid-area: medal;
+  display: grid;
+  place-items: center;
+  width: 6.2rem;
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 60%, #fff),
+    var(--accent) 45%,
+    color-mix(in srgb, var(--accent) 55%, #000)
+  );
+}
+
+.rank-medal span {
+  font-family: 'Segoe UI Symbol', 'DejaVu Sans', 'Noto Sans Symbols 2', serif;
+  font-size: 3.4rem;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 3px 10px rgb(0 0 0 / 40%);
+}
+
+.player-main {
+  grid-area: main;
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.player-name {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.player-rank {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.rank-bar {
+  height: 0.55rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: var(--row);
+  overflow: hidden;
+}
+
+.rank-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, #fff), var(--accent));
+}
+
+.rank-next {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sparkline {
+  width: 100%;
+  height: 3.5rem;
+  overflow: visible;
+}
+
+.spark-area {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.spark-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.spark-dot {
+  fill: var(--accent);
+  stroke: var(--panel-bg);
+  stroke-width: 2;
+}
+
+.tile-label,
+.player-tiles dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.player-tiles {
+  grid-area: tiles;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.player-tiles div {
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+}
+
+.player-tiles dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.3rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.good {
+  color: var(--win);
+}
+
+.bad {
+  color: var(--loss);
+}
+
+@media (max-width: 760px) {
+  .player-card {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'medal main'
+      'rating rating'
+      'tiles tiles';
+  }
+
+  .player-tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* --- Almost there --- */
+.near-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.6rem;
+}
+
+.near {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+}
+
+.near p {
+  margin: 0.1rem 0;
+  font-size: 0.86rem;
+}
+
+.near-count {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ring {
+  --p: 0deg;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--p), var(--row) 0);
+}
+
+.ring-inner {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 8px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--panel-bg);
+  font-size: 1.4rem;
+}
+
+/* --- Records --- */
+.record-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 0.6rem;
+}
+
+.record {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+}
+
+.record-icon {
+  font-size: 1.3rem;
+}
+
+.record-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.record-value {
+  font-size: 1.45rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.record-detail {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+/* --- Achievements: hexagonal medals with a progress ring --- */
+.trophy-group + .trophy-group {
+  margin-top: 1.2rem;
+}
+
+.trophy-group h3 {
+  margin: 0 0 0.55rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
 .achievement-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 0.6rem;
 }
 
-/* Medal colour per level; locked cards stay grey. */
 .achievement {
-  --medal: var(--muted);
+  --medal-hi: var(--row);
+  --medal: var(--current);
+  --medal-lo: var(--line);
+  position: relative;
   display: flex;
-  gap: 0.8rem;
-  padding: 0.9rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 0.95rem;
   background: var(--panel-bg);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 
 .level-1 {
-  --medal: #c98a52;
+  --medal-hi: var(--bronze-hi);
+  --medal: var(--bronze);
+  --medal-lo: var(--bronze-lo);
 }
 
 .level-2 {
-  --medal: #c3c9d0;
+  --medal-hi: var(--silver-hi);
+  --medal: var(--silver);
+  --medal-lo: var(--silver-lo);
 }
 
 .level-3 {
-  --medal: #e7b93e;
+  --medal-hi: var(--gold-hi);
+  --medal: var(--gold);
+  --medal-lo: var(--gold-lo);
 }
 
 .level-4 {
-  --medal: #7fd0e6;
+  --medal-hi: var(--platinum-hi);
+  --medal: var(--platinum);
+  --medal-lo: var(--platinum-lo);
 }
 
 .level-5 {
-  --medal: #b79cff;
+  --medal-hi: var(--diamond-hi);
+  --medal: var(--diamond);
+  --medal-lo: var(--diamond-lo);
 }
 
-.achievement-icon {
+.achievement:not(.locked) {
+  border-color: color-mix(in srgb, var(--medal) 45%, var(--line));
+  background:
+    radial-gradient(
+      ellipse 70% 140% at 0% 50%,
+      color-mix(in srgb, var(--medal) 16%, transparent),
+      transparent 70%
+    ),
+    var(--panel-bg);
+}
+
+.badge {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 2.9rem;
-  height: 2.9rem;
-  border-radius: 50%;
-  font-size: 1.45rem;
-  background: color-mix(in srgb, var(--medal) 18%, transparent);
-  box-shadow: inset 0 0 0 2px var(--medal);
+  width: 3.9rem;
+  aspect-ratio: 1;
 }
 
-.locked .achievement-icon {
+.badge-ring {
+  --p: 0deg;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--medal) var(--p), var(--row) 0);
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+}
+
+.badge-hex {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  background: linear-gradient(145deg, var(--medal-hi), var(--medal) 50%, var(--medal-lo));
+  font-size: 1.45rem;
+}
+
+.locked .badge-hex {
+  color: var(--muted);
+  font-weight: 800;
   filter: grayscale(1);
-  opacity: 0.45;
-  box-shadow: inset 0 0 0 1px var(--line);
-  background: var(--row);
+  opacity: 0.55;
+}
+
+/* Fully completed medals get a slow shine. */
+.maxed .badge-hex {
+  background:
+    linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 55%) 50%, transparent 65%) -150% 0 /
+      250% 100% no-repeat,
+    linear-gradient(145deg, var(--medal-hi), var(--medal) 50%, var(--medal-lo));
+  animation: medal-shine 3.5s ease-in-out infinite;
+}
+
+@keyframes medal-shine {
+  60%,
+  100% {
+    background-position:
+      150% 0,
+      0 0;
+  }
 }
 
 .achievement-body {
-  flex: 1;
-  min-width: 0;
   display: grid;
   gap: 0.3rem;
+  min-width: 0;
+  flex: 1;
 }
 
 .achievement-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
 }
 
 .achievement-level {
-  font-size: 0.75rem;
-  font-weight: 650;
-  color: var(--medal);
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: linear-gradient(145deg, var(--medal-hi), var(--medal-lo));
+  color: #1a1a1a;
+  font-size: 0.7rem;
+  font-weight: 750;
 }
 
 .achievement-goal {
   margin: 0;
-  font-size: 0.85rem;
   color: var(--muted);
-}
-
-.achievement-progress {
-  height: 5px;
-  border-radius: 3px;
-  background: var(--row);
-  overflow: hidden;
-}
-
-.achievement-progress span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
+  font-size: 0.84rem;
+  line-height: 1.35;
 }
 
 .achievement-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.78rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  gap: 0.5rem;
 }
 
 .achievement-tiers {
   display: flex;
-  gap: 3px;
+  gap: 0.25rem;
 }
 
 .tier {
-  width: 0.9rem;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--line);
+  width: 0.55rem;
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  background: var(--current);
 }
 
-.tier-done {
-  background: var(--medal);
+.tier-done.tier-1 {
+  background: var(--bronze);
+}
+
+.tier-done.tier-2 {
+  background: var(--silver);
+}
+
+.tier-done.tier-3 {
+  background: var(--gold);
+}
+
+.tier-done.tier-4 {
+  background: var(--platinum);
+}
+
+.tier-done.tier-5 {
+  background: var(--diamond);
+}
+
+.achievement-value {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Weak spots --- */
+.weak-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.6rem;
+}
+
+.weak-card {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+}
+
+.weak-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.weak-lead {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.weak-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.phase {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr 3.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+}
+
+.phase-bar {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--row);
+  overflow: hidden;
+}
+
+.phase-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted);
+}
+
+.phase-worst .phase-bar span {
+  background: var(--loss);
+}
+
+.phase-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.motif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.motif-list li {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--row);
+  font-size: 0.82rem;
+}
+
+.motif-list li:first-child {
+  background: color-mix(in srgb, var(--loss) 22%, var(--row));
+}
+
+.motif-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-compare {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.tt-compare div {
+  display: grid;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+}
+
+.tt-compare strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-compare span {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maxed .badge-hex {
+    animation: none;
+  }
 }
 
 /* --- Opening table --- */
@@ -288,5 +736,283 @@
   .opening-table th:nth-child(5),
   .opening-table td:nth-child(5) {
     display: none;
+  }
+}
+
+/* --- Rating per mode --- */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.mode-tab {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'icon name'
+    'icon rating'
+    'icon games';
+  column-gap: 0.75rem;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+  text-align: left;
+}
+
+.mode-tab.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  background:
+    radial-gradient(
+      ellipse 80% 140% at 0% 50%,
+      color-mix(in srgb, var(--accent) 20%, transparent),
+      transparent 70%
+    ),
+    var(--panel-bg);
+}
+
+.mode-icon {
+  grid-area: icon;
+  font-size: 1.6rem;
+  color: var(--accent);
+}
+
+.mode-name {
+  grid-area: name;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.mode-rating {
+  grid-area: rating;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mode-games {
+  grid-area: games;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.rating-panel {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+}
+
+.rating-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rating-peak-all {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.rating-figures div {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+}
+
+.rating-figures dt {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.rating-figures dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.3rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-record {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.rating-empty {
+  margin: 0;
+}
+
+.rating-chart {
+  width: 100%;
+  height: auto;
+}
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-dasharray: 3 4;
+}
+
+.chart-tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-area {
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.chart-dot {
+  stroke: var(--panel-bg);
+  stroke-width: 2;
+  fill: var(--muted);
+}
+
+.dot-win {
+  fill: var(--win);
+}
+
+.dot-loss {
+  fill: var(--loss);
+}
+
+@media (max-width: 760px) {
+  .rating-figures {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.player-modes {
+  grid-area: rating;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.6rem;
+}
+
+.player-modes li {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.player-modes strong {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Opening theory --- */
+.theory-row td {
+  padding: 0 0.6rem 0.6rem;
+}
+
+.theory {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 0.6rem 1.2rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--row));
+  cursor: default;
+}
+
+.theory h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+}
+
+.theory-idea {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.theory-family {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.theory-line {
+  margin: 0.6rem 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.theory-num {
+  margin-right: 0.15rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.theory-plans {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.theory-plans dt {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.theory-plans dd {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.theory-remember {
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+.theory-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.variation-row {
+  cursor: pointer;
+}
+
+.variation-row.selected td {
+  background: var(--current);
+}
+
+@media (max-width: 760px) {
+  .theory {
+    grid-template-columns: 1fr;
   }
 }
