@@ -149,10 +149,9 @@
   color: var(--muted);
 }
 
-/* The moves always keep at least half of the panel; the analysis above scrolls. */
 .panel-moves {
-  flex: 1 0 50%;
-  min-height: 12rem;
+  flex: 1;
+  min-height: 8rem;
   overflow-y: auto;
 }
 
@@ -269,6 +268,20 @@
   align-items: center;
 }
 
+/* One line like the analysis header opposite, so both panels line up. */
+.replay-header > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-replay .panel-header {
+  min-height: 3.1rem;
+  padding-block: 0;
+  display: grid;
+  align-items: center;
+}
+
 .replay-back {
   border: none;
   padding: 0.2rem;
@@ -312,4 +325,66 @@
 .panel-actions button {
   flex: 1;
   white-space: nowrap;
+}
+
+/* --- Game replay: analysis | board | moves, both side panels as tall as the board --- */
+main:has(.play-replay) {
+  max-width: 1400px;
+}
+
+.play-replay {
+  display: grid;
+  grid-template-columns: 300px minmax(320px, var(--board-max)) 300px;
+  grid-template-areas: 'analysis board moves';
+  justify-content: center;
+  align-items: stretch;
+}
+
+.play-replay .play-board-column {
+  grid-area: board;
+  max-width: none;
+}
+
+.play-replay .replay-analysis {
+  grid-area: analysis;
+}
+
+.play-replay .replay-moves {
+  grid-area: moves;
+}
+
+.play-replay .play-panel {
+  min-width: 0;
+  max-height: none;
+  /* The board column alone sets the row height; long content scrolls inside. */
+  contain: size;
+}
+
+/* Medium screens: board and moves side by side, the analysis below across both. */
+@media (max-width: 1180px) {
+  .play-replay {
+    grid-template-columns: minmax(320px, var(--board-max)) 300px;
+    grid-template-areas:
+      'board moves'
+      'analysis analysis';
+  }
+
+  .play-replay .replay-analysis {
+    contain: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .play-replay {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'board' 'moves' 'analysis';
+  }
+
+  .play-replay .play-panel {
+    contain: none;
+  }
+
+  .play-replay .replay-moves {
+    max-height: 26rem;
+  }
 }

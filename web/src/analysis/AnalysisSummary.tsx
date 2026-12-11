@@ -121,37 +121,23 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
           <span aria-hidden>💡</span> <strong>{lesson.title}.</strong> {lesson.rule}
         </p>
       )}
-      <details className="quality-details">
-        <summary>
-          <span>Zugbewertung</span>
-          <span className="quality-chips">
-            {QUALITIES.filter((q) => BAD.has(q) || q === 'brilliant' || q === 'great')
-              .filter((q) => counts.white[q] + counts.black[q] > 0)
-              .map((q) => (
-                <span key={q} className={`quality-chip q-${q}`} title={QUALITY_INFO[q].label}>
-                  <QualityBadge quality={q} />
-                  {myColor ? counts[myColor][q] : counts.white[q] + counts.black[q]}
-                </span>
-              ))}
-          </span>
-        </summary>
-        <table className="quality-table" aria-label="Zugbewertung">
-          <tbody>
-            {QUALITIES.filter((q) => counts.white[q] + counts.black[q] > 0).map((q) => (
-              <tr key={q}>
-                <th scope="row" title={QUALITY_INFO[q].hint}>
-                  {QUALITY_INFO[q].label}
-                </th>
-                <td className={`q-count q-${q}`}>{counts.white[q]}</td>
-                <td>
-                  <QualityBadge quality={q} />
-                </td>
-                <td className={`q-count q-${q}`}>{counts.black[q]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      <h3 className="quality-title">Zugbewertung</h3>
+      <table className="quality-table" aria-label="Zugbewertung">
+        <tbody>
+          {QUALITIES.filter((q) => counts.white[q] + counts.black[q] > 0).map((q) => (
+            <tr key={q}>
+              <th scope="row" title={QUALITY_INFO[q].hint}>
+                {QUALITY_INFO[q].label}
+              </th>
+              <td className={`q-count q-${q}`}>{counts.white[q]}</td>
+              <td>
+                <QualityBadge quality={q} />
+              </td>
+              <td className={`q-count q-${q}`}>{counts.black[q]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {settings.speech && <VoiceStatus />}
     </div>
   )
