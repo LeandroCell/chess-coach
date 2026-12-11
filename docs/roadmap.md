@@ -96,6 +96,15 @@ Zusätzlich erledigt (nicht geplant):
 - [x] B: Dashboard mit Profil und Daily-Aufgaben – Reiter „Heute“ (`b/dashboard`): Tagesplan mit Start-Knöpfen ins passende Puzzle-Training, Kurzprofil
 - [ ] B: Retry-Modus an Fehlerstellen
 
+Zusätzlich erledigt (nicht geplant):
+- [x] B: Zugbewertung wie Chess.com (Brillant bis Patzer), Erklärungen mit Engine-Linien, Vorlesen mit natürlicher Stimme (Piper, lokal) – PR #65, #68
+- [x] B: Eigene Figurensätze, Wiedergabe und Coach-Spiel in drei Spalten, frühere Stellungen gegen den Coach ansehen, „Frei ziehen“ auf dem freien Brett – PR #66, #67, #69–#72
+- [x] B: Eröffnungs-Abspieler mit Erklärung jedes Zugs (PR #74) und Eröffnungstrainer für alle bekannten Linien (PR #76)
+- [x] B: Sortierbare Eröffnungstabelle, Genauigkeit als Balken mit Trendlinie (PR #77)
+- [x] B: Puzzle-Statistik und elf Puzzle-Errungenschaften (PR #78)
+- [x] B: Spieler aus den importierten Partien erkennen (Vercel zeigte sonst keine eigenen Partien), Tagesringe pro Aufgabe (PR #92)
+- [x] B: Brett-Klicks nach Layout-Verschiebung, Begrüßung des Coachs wird vorgelesen (PR #94)
+
 ## Phase 6 – Eigene Engine einbinden
 
 - [ ] A: Eigene Engine als UCI-Gegner im Backend konfigurierbar
