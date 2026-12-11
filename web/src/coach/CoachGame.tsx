@@ -31,7 +31,8 @@ import { useSettings } from '../settings/useSettings.ts'
 import { SpeakButton } from '../explain/SpeakButton.tsx'
 import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
 import { VoiceStatus } from '../explain/VoiceStatus.tsx'
-import { classifyMove, coachSays, ELO_MAX, ELO_MIN, pickBotMove, strengthLabel } from './coach.ts'
+import { fetchBotMove } from './botMove.ts'
+import { classifyMove, coachSays, ELO_MAX, ELO_MIN, strengthLabel } from './coach.ts'
 import './coach.css'
 import { CoachReview } from './CoachReview.tsx'
 import { buildReview, reviewSummary, type CoachMistake, type ReviewItem } from './review.ts'
@@ -122,17 +123,15 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     setError((e as Error).message)
   }, [])
 
-  /** Coach's reply in the position after `played`; `best` = engine's move there, if known. */
-  async function botMove(played: PlayedMove[], best?: string | null) {
+  /** Coach's reply in the position after `played`. */
+  async function botMove(played: PlayedMove[]) {
     const game = gameRef.current
     setThinking(true)
     try {
       const position = replay(played)
-      const engineBest =
-        best === undefined ? ((await evaluatePosition(position.fen())).bestMove?.uci ?? null) : best
-      const legal = position.moves({ verbose: true }).map((m) => m.lan)
-      if (legal.length === 0) return setThinking(false)
-      const uci = pickBotMove(legal, engineBest, elo)
+      if (position.moves().length === 0) return setThinking(false)
+      // The backend plays at the chosen strength (Stockfish limited, weaker moves below 1320).
+      const uci = (await fetchBotMove(position.fen(), elo)).move.uci
       await new Promise((r) => setTimeout(r, BOT_DELAY_MS))
       if (game !== gameRef.current) return
       const next = playMove(
@@ -254,7 +253,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
         setThinking(false)
         return announceEnd(next)
       }
-      await botMove(next, after.bestMove?.uci ?? null)
+      await botMove(next)
     } catch (e) {
       if (game === gameRef.current) fail(e)
     }

@@ -27,42 +27,6 @@ export const strengthLabel = (elo: number) => LEVELS.find(([max]) => elo <= max)
  * A stopgap until the backend offers a bot with real strength limits (Stockfish
  * UCI_Elo / Maia), see the proposal for Leo.
  */
-const BEST_MOVE_CHANCE: [elo: number, chance: number][] = [
-  [100, 0.1],
-  [400, 0.3],
-  [800, 0.5],
-  [1200, 0.7],
-  [1600, 0.85],
-  [2000, 0.95],
-  [2400, 1],
-]
-
-export function bestMoveChance(elo: number): number {
-  const points = BEST_MOVE_CHANCE
-  if (elo <= points[0][0]) return points[0][1]
-  for (let i = 1; i < points.length; i++) {
-    const [e1, c1] = points[i]
-    if (elo <= e1) {
-      const [e0, c0] = points[i - 1]
-      return c0 + ((c1 - c0) * (elo - e0)) / (e1 - e0)
-    }
-  }
-  return 1
-}
-
-/** The coach's move in UCI: the engine's best move or, by chance, another legal one. */
-export function pickBotMove(
-  legal: readonly string[],
-  best: string | null,
-  elo: number,
-  random: () => number = Math.random,
-): string {
-  if (best && legal.includes(best) && random() < bestMoveChance(elo)) return best
-  const others = legal.filter((m) => m !== best)
-  const pool = others.length > 0 ? others : legal
-  return pool[Math.floor(random() * pool.length)]
-}
-
 /**
  * Win chance the mover gave away, in percentage points (White's winPercent before
  * and after the move). Thresholds as in docs/analysis-notes.md (5 / 10 / 15).
