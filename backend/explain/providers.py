@@ -6,8 +6,9 @@ profile); the API key belongs in backend/.env, never in the repo.
 
 Ollama does not have to run all the time: when it is not reachable on this machine, the
 backend starts `ollama serve` itself (hidden, CHESS_COACH_OLLAMA_AUTOSTART=0 turns this off)
-and asks Ollama to unload the model soon after each answer (CHESS_COACH_OLLAMA_KEEP_ALIVE),
-so the graphics memory is free again while playing.
+and asks Ollama to unload the model 30 minutes after the last answer
+(CHESS_COACH_OLLAMA_KEEP_ALIVE): loading takes 7-15 s, so with a shorter time almost every
+explanation would wait for it (issue #93); "0" frees the graphics memory at once.
 """
 
 import os
@@ -27,7 +28,7 @@ import httpx2
 
 CLAUDE_MODEL = "claude-opus-5-5"
 OLLAMA_URL = "http://localhost:11434"
-OLLAMA_KEEP_ALIVE = "1m"
+OLLAMA_KEEP_ALIVE = "30m"
 OLLAMA_START_SECONDS = 30.0
 TIMEOUT_SECONDS = 120.0
 
@@ -151,13 +152,24 @@ def start_ollama(url: str, wait_seconds: float = OLLAMA_START_SECONDS) -> bool:
     return False
 
 
+def keep_alive_value(text: str) -> str | int:
+    """Ollama takes a duration with unit as text, but plain seconds only as a number: the
+    text "-1" fails with "missing unit in duration" (issue #93)."""
+    text = text.strip()
+    try:
+        return int(text)
+    except ValueError:
+        return text
+
+
 @dataclass
 class OllamaProvider:
     model: str
     url: str = OLLAMA_URL
     name: str = "ollama"
     http: httpx2.Client | None = None
-    # How long Ollama keeps the model in graphics memory after an answer ("1m", "0", "-1").
+    # How long Ollama keeps the model in graphics memory after an answer: a duration with
+    # unit ("30m", "-1m" = for good) or plain seconds ("0" = at once, "-1" = for good).
     keep_alive: str = OLLAMA_KEEP_ALIVE
     # Called when Ollama is not reachable; returns True once it runs (None = never start it).
     starter: Callable[[str], bool] | None = None
@@ -171,7 +183,10 @@ class OllamaProvider:
                 {"role": "user", "content": prompt},
             ],
             "stream": False,
-            "keep_alive": self.keep_alive,
+            # Thinking models (e.g. qwen3) otherwise think before every answer: 1.2 s instead
+            # of about 17 s per explanation (measured in issue #93).
+            "think": False,
+            "keep_alive": keep_alive_value(self.keep_alive),
             "options": {"temperature": 0.3},
         }
         endpoint = f"{self.url.rstrip('/')}/api/chat"
