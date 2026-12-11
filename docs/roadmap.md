@@ -104,6 +104,9 @@ Zusätzlich erledigt (nicht geplant):
 - [x] B: Puzzle-Statistik und elf Puzzle-Errungenschaften (PR #78)
 - [x] B: Spieler aus den importierten Partien erkennen (Vercel zeigte sonst keine eigenen Partien), Tagesringe pro Aufgabe (PR #92)
 - [x] B: Brett-Klicks nach Layout-Verschiebung, Begrüßung des Coachs wird vorgelesen (PR #94)
+- [x] B: Erklärungen per Sprachmodell (Claude/Ollama) in Wiedergabe und Retry-Modus, eigene Texte als Ersatz (PR #99)
+- [x] B: Errungenschaften: Ergebnisse, Serien, Ratings und Rekorde aus dem Spielerprofil, neue Rekorde „Stärkster besiegter Gegner“ und „Schnellstes Matt“ (`b/profile-stats`)
+- [x] B: Logo und Name oben links führen zur Startseite (`b/home-link`)
 
 ## Phase 6 – Eigene Engine einbinden
 
