@@ -1,0 +1,35 @@
+{
+  "entries": [
+    {
+      "id": 2,
+      "puzzleId": "lichess-00008",
+      "finishedAt": "2026-12-11T14:31:07Z",
+      "source": "lichess",
+      "puzzleRating": 1913,
+      "themes": ["crushing", "hangingPiece", "long", "middlegame"],
+      "solved": false,
+      "gaveUp": true,
+      "firstTry": false,
+      "hintsUsed": 2,
+      "misses": 1,
+      "seconds": 75,
+      "ratingAfter": null
+    },
+    {
+      "id": 1,
+      "puzzleId": "lichess-00008",
+      "finishedAt": "2026-12-11T14:20:12Z",
+      "source": "lichess",
+      "puzzleRating": 1913,
+      "themes": ["crushing", "hangingPiece", "long", "middlegame"],
+      "solved": true,
+      "gaveUp": false,
+      "firstTry": true,
+      "hintsUsed": 0,
+      "misses": 1,
+      "seconds": 42,
+      "ratingAfter": 1186.4
+    }
+  ],
+  "nextBefore": null
+}

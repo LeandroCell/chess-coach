@@ -43,6 +43,7 @@ export const fixtureResponses = {
     { path: '/api/puzzles/{puzzleId}/attempt', method: 'post', status: 200 },
   ],
   'puzzle-rating.json': [{ path: '/api/puzzles/rating', method: 'get', status: 200 }],
+  'puzzle-history.json': [{ path: '/api/puzzles/history', method: 'get', status: 200 }],
   'profile.json': [{ path: '/api/profile', method: 'get', status: 200 }],
   'bot-move.json': [{ path: '/api/bot/move', method: 'post', status: 200 }],
   'bot-engines.json': [{ path: '/api/bot/engines', method: 'get', status: 200 }],

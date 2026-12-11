@@ -127,3 +127,75 @@ def test_daily_plan_counts_finished_puzzles(client):
     attempt(client, "e6e7", "b3c1", "h6c1")
 
     assert client.get("/api/daily").json()["tasks"][-1]["done"] == 1
+
+
+def history(client, **params):
+    return client.get("/api/puzzles/history", params=params).json()
+
+
+def test_history_is_empty_at_first(client):
+    assert history(client) == {"entries": [], "nextBefore": None}
+
+
+def test_solved_puzzle_goes_into_the_history_with_the_effort(client):
+    attempt(client, "a1a2")  # wrong first move: rated as a loss, not in the history yet
+    assert history(client)["entries"] == []
+    body = {"moves": ["e6e7", "b3c1", "h6c1"], "hintsUsed": 0, "misses": 1, "seconds": 42}
+    assert client.post(f"{PUZZLE}/attempt", json=body).json()["status"] == "solved"
+
+    (entry,) = history(client)["entries"]
+    assert set(entry) == set(load_fixture("puzzle-history.json")["entries"][0])
+    rating = client.get("/api/puzzles/rating").json()["rating"]
+    assert entry["finishedAt"].endswith("Z")  # UTC with zone, as the contract's date-time
+    assert entry | {"finishedAt": None} == {
+        "id": 1,
+        "puzzleId": "lichess-00008",
+        "finishedAt": None,
+        "source": "lichess",
+        "puzzleRating": 1913,
+        "themes": ["crushing", "hangingPiece", "long", "middlegame"],
+        "solved": True,
+        "gaveUp": False,
+        "firstTry": True,
+        "hintsUsed": 0,
+        "misses": 1,
+        "seconds": 42,
+        "ratingAfter": rating,
+    }
+
+
+def test_a_hint_makes_a_solved_first_try_a_loss(client):
+    body = {"moves": ["e6e7", "b3c1", "h6c1"], "hintsUsed": 1}
+    solved = client.post(f"{PUZZLE}/attempt", json=body).json()
+
+    assert solved["status"] == "solved"
+    assert solved["ratingUpdate"]["after"] < solved["ratingUpdate"]["before"]
+
+
+def test_giving_up_counts_as_a_loss_once_and_is_kept(client):
+    given_up = client.post(f"{PUZZLE}/give-up", json={"hintsUsed": 2, "seconds": 9}).json()
+    assert given_up["status"] == "failed"
+    assert given_up["solution"] == ["e6e7", "b2b1", "b3c1", "b1c1", "h6c1"]
+    assert given_up["ratingUpdate"]["after"] < given_up["ratingUpdate"]["before"]
+
+    again = client.post(f"{PUZZLE}/give-up", json={}).json()
+    assert again["ratingUpdate"] is None
+    newest, oldest = history(client)["entries"]
+    assert (newest["firstTry"], oldest["firstTry"]) == (False, True)
+    assert oldest["gaveUp"] and not oldest["solved"]
+    assert oldest["ratingAfter"] == given_up["ratingUpdate"]["after"]
+    assert newest["ratingAfter"] is None and newest["hintsUsed"] is None
+    assert client.post("/api/puzzles/lichess-nope/give-up", json={}).status_code == 404
+    assert client.post(f"{PUZZLE}/give-up", json={"misses": -1}).status_code == 422
+
+
+def test_history_pages_go_back_in_time(client):
+    for _ in range(3):
+        client.post(f"{PUZZLE}/give-up", json={})
+
+    first = history(client, limit=2)
+    assert [entry["id"] for entry in first["entries"]] == [3, 2]
+    assert first["nextBefore"] == 2
+    second = history(client, limit=2, before=first["nextBefore"])
+    assert [entry["id"] for entry in second["entries"]] == [1]
+    assert second["nextBefore"] is None

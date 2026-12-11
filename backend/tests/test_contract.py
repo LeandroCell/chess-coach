@@ -108,3 +108,8 @@ def test_daily_plan_of_phase_5_is_implemented():
 def test_explanation_of_phase_5_is_implemented():
     path = "/api/games/{gameId}/moves/{ply}/explanation"
     assert set(GENERATED["paths"][path]) == set(CONTRACT["paths"][path])
+
+
+def test_puzzle_history_of_issues_79_and_80_is_implemented():
+    for path in ("/api/puzzles/history", "/api/puzzles/{puzzleId}/give-up"):
+        assert set(GENERATED["paths"][path]) == set(CONTRACT["paths"][path])

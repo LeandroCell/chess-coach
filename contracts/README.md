@@ -2,7 +2,7 @@
 
 Änderungen nur per PR: beide stimmen inhaltlich zu, Leandro gibt frei (siehe `CODEOWNERS`).
 
-- `openapi.json`: **Vertrag v2, Entwurf** (v1 plus Spielphase, Zeitnot und Motiv-Tags in der Analyse, dazu das Spielerprofil `GET /api/profile`). Ergänzt um den Bot-Zug `POST /api/bot/move` und die Hauptvariante `pv` bei `POST /api/evaluate` (Issue #37) sowie den Tagesplan `GET /api/daily` und Erklärungen von Zügen in Worten. Er ist von Hand geschrieben, bis das Backend ihn aus FastAPI erzeugt. Ab dann wird er generiert, und Abweichungen zum Entwurf werden als Vertrags-PR besprochen.
+- `openapi.json`: **Vertrag v2, Entwurf** (v1 plus Spielphase, Zeitnot und Motiv-Tags in der Analyse, dazu das Spielerprofil `GET /api/profile`). Ergänzt um den Bot-Zug `POST /api/bot/move` und die Hauptvariante `pv` bei `POST /api/evaluate` (Issue #37) sowie den Tagesplan `GET /api/daily`, Erklärungen von Zügen in Worten und den Puzzle-Verlauf (`GET /api/puzzles/history`, `POST /api/puzzles/{id}/give-up`, optionale Felder `hintsUsed`/`misses`/`seconds` im Versuch; Issues #79, #80). Er ist von Hand geschrieben, bis das Backend ihn aus FastAPI erzeugt. Ab dann wird er generiert, und Abweichungen zum Entwurf werden als Vertrags-PR besprochen.
 - `fixtures/`: Beispielantworten im Vertragsformat. Web arbeitet dagegen, solange das Backend fehlt. Backend-Tests können sie als erwartete Ausgabe nutzen.
 
 ## Fixtures
@@ -21,7 +21,8 @@
 | `bot-engines.json` | `BotEngines` | `GET /api/bot/engines` (beide verfügbar; Maia bis ≈ 1725 Elo) |
 | `import-job-running.json` | `ImportJob` | `POST /api/imports`, `GET /api/imports/{id}` |
 | `puzzle-next.json` | `Puzzle` | `GET /api/puzzles/next` |
-| `puzzle-attempt-*.json` | `PuzzleAttemptResult` | `POST /api/puzzles/{id}/attempt` |
+| `puzzle-attempt-*.json` | `PuzzleAttemptResult` | `POST /api/puzzles/{id}/attempt`, `POST /api/puzzles/{id}/give-up` (wie `failed`) |
+| `puzzle-history.json` | `PuzzleHistory` | `GET /api/puzzles/history` (Werte von Hand gesetzt) |
 | `puzzle-rating.json` | `PuzzleRating` | `GET /api/puzzles/rating` |
 | `profile.json` | `PlayerProfile` | `GET /api/profile` (alle Zahlen von Hand gesetzt, in sich stimmig) |
 

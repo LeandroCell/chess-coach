@@ -444,10 +444,39 @@ class Puzzle(ApiModel):
     game_url: str | None
 
 
-class PuzzleAttemptRequest(ApiModel):
+# Optional in requests, documented as a plain integer (not "or null") like in the contract.
+Count = Annotated[int | None, WithJsonSchema({"type": "integer", "minimum": 0})]
+
+
+class PuzzleEffort(ApiModel):
+    """What the client counted during the current try (optional, for the history)."""
+
+    hints_used: Count = Field(
+        default=None,
+        ge=0,
+        description="Hints shown so far. Any hint before the first finished try makes it a "
+        "loss for the rating, even if the puzzle is then solved.",
+    )
+    misses: Count = Field(
+        default=None,
+        ge=0,
+        description="Wrong moves taken back so far in this try",
+    )
+    seconds: Count = Field(
+        default=None,
+        ge=0,
+        description="Seconds since the puzzle was shown",
+    )
+
+
+class PuzzleAttemptRequest(PuzzleEffort):
     moves: list[str] = Field(
         description="All player moves so far (UCI), not including opponent moves"
     )
+
+
+class PuzzleGiveUpRequest(PuzzleEffort):
+    pass
 
 
 class RatingUpdate(ApiModel):
@@ -473,6 +502,33 @@ class PuzzleAttemptResult(ApiModel):
     opponent_reply: str | None
     solution: list[str] | None
     rating_update: RatingUpdate | None
+
+
+class PuzzleHistoryEntry(ApiModel):
+    """A finished puzzle: solved (maybe after misses or hints) or given up."""
+
+    id: int = Field(description="Entry id; pass it as `before` for older entries")
+    puzzle_id: str
+    finished_at: datetime
+    source: PuzzleSource
+    puzzle_rating: int = Field(description="Difficulty as in the puzzle database (Lichess scale)")
+    themes: list[str]
+    solved: bool
+    gave_up: bool
+    first_try: bool = Field(description="First finished try of this puzzle (the rated one)")
+    hints_used: int | None = Field(description="null for entries from before this was recorded")
+    misses: int | None = Field(description="null for entries from before this was recorded")
+    seconds: int | None = Field(description="null for entries from before this was recorded")
+    rating_after: float | None = Field(
+        description="Own puzzle rating after this puzzle; null if it did not change the rating"
+    )
+
+
+class PuzzleHistory(ApiModel):
+    entries: list[PuzzleHistoryEntry] = Field(description="Newest first")
+    next_before: int | None = Field(
+        description="Pass as `before` to get the next (older) page; null on the last page"
+    )
 
 
 class PuzzleRating(ApiModel):
