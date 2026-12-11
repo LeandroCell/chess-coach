@@ -33,9 +33,12 @@ import { Sparkline } from './Sparkline.tsx'
 import { theoryFor } from './openingTheory.ts'
 import { RatingSection } from './RatingSection.tsx'
 import { MODES, playedModes, ratingSeries } from './ratings.ts'
+import { loadLog } from '../puzzles/puzzleLog.ts'
+import { PuzzleStats } from '../puzzles/PuzzleStats.tsx'
+import { puzzleAchievements } from '../puzzles/puzzleStats.ts'
 import './stats.css'
 
-const CATEGORIES: Category[] = ['Siege', 'Ausdauer', 'Stil', 'Präzision', 'Geheim']
+const CATEGORIES: Category[] = ['Siege', 'Ausdauer', 'Stil', 'Präzision', 'Puzzles', 'Geheim']
 
 const COLOR_FILTERS: { id: Color | 'all'; label: string }[] = [
   { id: 'all', label: 'Alle' },
@@ -88,7 +91,12 @@ function Stats({
   actions: InsightActions
 }) {
   const mine = useMemo(() => myGames(games, me), [games, me])
-  const list = useMemo(() => achievements({ games: mine, profile }), [mine, profile])
+  // Read once per visit; the puzzle page writes it.
+  const puzzleLog = useMemo(() => loadLog(), [])
+  const list = useMemo(
+    () => [...achievements({ games: mine, profile }), ...puzzleAchievements(puzzleLog)],
+    [mine, profile, puzzleLog],
+  )
   const stats = useMemo(() => overview(mine), [mine])
   const bests = useMemo(() => records(mine, profile), [mine, profile])
   const points = list.reduce((sum, a) => sum + a.points, 0)
@@ -145,6 +153,14 @@ function Stats({
       )}
 
       <Trophies list={list} />
+
+      <section>
+        <header className="stats-heading">
+          <h2>Puzzles</h2>
+          <span className="stats-count">gezählt in diesem Browser</span>
+        </header>
+        <PuzzleStats log={puzzleLog} onTrain={actions.onTrain} />
+      </section>
 
       {profile && profile.gamesAnalyzed > 0 && (
         <section>

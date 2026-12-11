@@ -14,9 +14,10 @@ export interface Context {
   profile: PlayerProfile | null
 }
 
-export type Category = 'Siege' | 'Ausdauer' | 'Stil' | 'Präzision' | 'Geheim'
+export type Category = 'Siege' | 'Ausdauer' | 'Stil' | 'Präzision' | 'Puzzles' | 'Geheim'
 
-interface Definition {
+/** One achievement; `C` is what it is computed from (games, puzzle log, ...). */
+export interface Definition<C = Context> {
   id: string
   icon: string
   title: string
@@ -27,7 +28,7 @@ interface Definition {
   goal: (target: number) => string
   /** Values to reach, ascending; each one is a level (bronze, silver, gold, ...). */
   tiers: number[]
-  value: (ctx: Context) => number
+  value: (ctx: C) => number
 }
 
 export interface Achievement {
@@ -363,9 +364,12 @@ export function myGames(games: readonly GameSummary[], me: string | null): MyGam
   return mine
 }
 
-/** All achievements, in a fixed order. */
-export function achievements(ctx: Context): Achievement[] {
-  return DEFINITIONS.map((d) => {
+/** All game achievements, in a fixed order. */
+export const achievements = (ctx: Context): Achievement[] => evaluate(DEFINITIONS, ctx)
+
+/** Levels, progress and points of each definition for the given data. */
+export function evaluate<C>(definitions: readonly Definition<C>[], ctx: C): Achievement[] {
+  return definitions.map((d) => {
     const value = d.value(ctx)
     const level = d.tiers.filter((t) => value >= t).length
     const next = d.tiers[level] ?? null
