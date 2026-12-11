@@ -143,11 +143,11 @@ export function solutionSan(fen: string, trigger: string, solution: readonly str
 
 /** German names for the most common Lichess themes; unknown ones stay as they are. */
 const THEME_NAMES: Record<string, string> = {
-  mate: 'Matt',
-  mateIn1: 'Matt in 1',
-  mateIn2: 'Matt in 2',
-  mateIn3: 'Matt in 3',
-  mateIn4: 'Matt in 4',
+  mate: 'Checkmate',
+  mateIn1: 'Mate in 1',
+  mateIn2: 'Mate in 2',
+  mateIn3: 'Mate in 3',
+  mateIn4: 'Mate in 4',
   fork: 'Gabel',
   pin: 'Fesselung',
   skewer: 'Spieß',
@@ -213,7 +213,7 @@ export const TRAINING: { id: string; label: string; source: Puzzle['source']; th
   { id: 'own', label: 'Eigene Fehler', source: 'own-game' },
   { id: 'fork', label: 'Gabel', source: 'lichess', theme: 'fork' },
   { id: 'pin', label: 'Fesselung', source: 'lichess', theme: 'pin' },
-  { id: 'mateIn2', label: 'Matt in 2', source: 'lichess', theme: 'mateIn2' },
+  { id: 'mateIn2', label: 'Mate in 2', source: 'lichess', theme: 'mateIn2' },
   { id: 'hangingPiece', label: 'Hängende Figur', source: 'lichess', theme: 'hangingPiece' },
   { id: 'endgame', label: 'Endspiel', source: 'lichess', theme: 'endgame' },
 ]

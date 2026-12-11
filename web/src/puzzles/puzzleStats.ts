@@ -203,7 +203,7 @@ const PUZZLE_ACHIEVEMENTS: Definition<readonly PuzzleRecord[]>[] = [
     icon: '👑',
     title: 'Mattkünstler',
     category: 'Puzzles',
-    goal: (n) => `Löse ${n} Matt-Puzzles ohne Hilfe`,
+    goal: (n) => `Löse ${n} Mate-Puzzles ohne Hilfe`,
     tiers: [10, 50, 150],
     value: (log) =>
       log.filter(

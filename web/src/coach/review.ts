@@ -103,7 +103,7 @@ export function reviewSummary(all: readonly CoachMistake[], items: readonly Revi
     return 'Nachbesprechung: kein einziger Fehler. Ich bin ehrlich beeindruckt, und ein bisschen misstrauisch.'
   const count = (k: Mistake) => all.filter((m) => m.kind === k).length
   const parts = [
-    [count('blunder'), 'Patzer', 'Patzer'],
+    [count('blunder'), 'Blunder', 'Blunder'],
     [count('mistake'), 'Fehler', 'Fehler'],
     [count('inaccuracy'), 'Ungenauigkeit', 'Ungenauigkeiten'],
   ]

@@ -44,12 +44,24 @@ function spokenMove(
     words = [who, from, capture ? 'schlägt' : '', to].filter(Boolean).join(' ')
     if (promotion) words += `, wird ${PIECES[promotion]}`
   }
-  if (suffix === '#') words += ', Matt'
+  if (suffix === '#') words += ', Checkmate'
   else if (suffix === '+') words += ', Schach'
   return words
 }
 
 /** Text with SAN moves, move numbers and signed evaluations turned into spoken German. */
+/** English chess words spelled so the German voice says them roughly right. */
+const ENGLISH_SOUNDS: Record<string, string> = {
+  Checkmate: 'Tschekmeit',
+  Mate: 'Meit',
+  Blunder: 'Blander',
+  Theory: 'Thiori',
+  Brilliant: 'Brilljent',
+  'Best Move': 'Best Muuv',
+  'Great Move': 'Greit Muuv',
+}
+const ENGLISH = new RegExp(`\\b(${Object.keys(ENGLISH_SOUNDS).join('|')})\\b`, 'g')
+
 export function toSpeech(text: string): string {
   return text
     .replace(/\b\d+(\.|…)(?=[\p{L}♔♕♖♗♘])/gu, '')
@@ -59,6 +71,7 @@ export function toSpeech(text: string): string {
     .replace(/(^|\s)\+(\d)/g, '$1plus $2')
     .replace(/(^|\s)−(\d)/g, '$1minus $2')
     .replace(/[🎉💡]/gu, '')
+    .replace(ENGLISH, (word) => ENGLISH_SOUNDS[word])
 }
 
 /** Splits text into sentences, so the first one can play while the next is computed. */

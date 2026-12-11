@@ -31,21 +31,21 @@ export const QUALITY_INFO: Record<
 > = {
   brilliant: {
     symbol: '!!',
-    label: 'Brillant',
+    label: 'Brilliant',
     hint: 'Starkes Opfer, das sich lohnt',
-    verdict: 'ist brillant!',
+    verdict: 'ist brilliant!',
   },
   great: {
     symbol: '!',
-    label: 'Großartig',
+    label: 'Great Move',
     hint: 'Der einzige gute Zug oder die Wende',
-    verdict: 'ist großartig!',
+    verdict: 'ist ein Great Move!',
   },
   best: {
     symbol: '★',
-    label: 'Bester Zug',
+    label: 'Best Move',
     hint: 'Genau der Engine-Zug',
-    verdict: 'ist der beste Zug',
+    verdict: 'ist der Best Move',
   },
   excellent: {
     symbol: '✔',
@@ -54,7 +54,7 @@ export const QUALITY_INFO: Record<
     verdict: 'ist exzellent',
   },
   good: { symbol: '✓', label: 'Gut', hint: 'Solide, kaum Verlust', verdict: 'ist gut' },
-  book: { symbol: '📖', label: 'Buchzug', hint: 'Eröffnungstheorie', verdict: 'ist ein Buchzug' },
+  book: { symbol: '📖', label: 'Theory', hint: 'Eröffnungstheorie', verdict: 'ist Theory' },
   inaccuracy: {
     symbol: '?!',
     label: 'Ungenauigkeit',
@@ -69,11 +69,11 @@ export const QUALITY_INFO: Record<
   },
   miss: {
     symbol: '✕',
-    label: 'Verpasst',
+    label: 'Miss',
     hint: 'Gegnerfehler nicht bestraft',
     verdict: 'verpasst eine Chance',
   },
-  blunder: { symbol: '??', label: 'Patzer', hint: 'Schwerer Fehler', verdict: 'ist ein Patzer' },
+  blunder: { symbol: '??', label: 'Blunder', hint: 'Schwerer Fehler', verdict: 'ist ein Blunder' },
 }
 
 /** Ratings that are worth an explanation of the better move. */

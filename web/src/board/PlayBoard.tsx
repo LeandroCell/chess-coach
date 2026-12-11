@@ -39,7 +39,7 @@ function statusText(status: GameStatus): string {
     case 'playing':
       return `${sideName(status.turn)} ist am Zug${status.inCheck ? ' – Schach!' : ''}`
     case 'checkmate':
-      return `Schachmatt – ${sideName(status.winner)} gewinnt`
+      return `Checkmate – ${sideName(status.winner)} gewinnt`
     case 'draw':
       return `Remis (${
         {
@@ -250,7 +250,7 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
             )}
             {celebrate && status.kind === 'checkmate' && (
               <WinCelebration
-                title="Schachmatt!"
+                title="Checkmate!"
                 subtitle={`${sideName(status.winner)} gewinnt`}
                 onDone={endCelebration}
               />

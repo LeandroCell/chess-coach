@@ -28,7 +28,7 @@ describe('review', () => {
     const all = [m(3, 'blunder'), m(5, 'blunder'), m(7, 'inaccuracy')]
     const items = all.map((x) => ({ ...x, text: null, lesson: LESSONS.hangingPiece }))
     const text = reviewSummary(all, items)
-    expect(text).toContain('2 Patzer, 1 Ungenauigkeit')
+    expect(text).toContain('2 Blunder, 1 Ungenauigkeit')
     expect(text).toContain('Figur eingestellt, 3-mal')
     expect(reviewSummary([], [])).toContain('kein einziger Fehler')
   })

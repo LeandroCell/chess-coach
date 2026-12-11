@@ -37,6 +37,6 @@ describe('roasts', () => {
     for (const lines of Object.values(ROASTS)) expect(lines.length).toBeGreaterThan(3)
     const text = coachSays.mistake('blunder', 'Ba6', 'Nf3', () => 0)
     expect(text.startsWith(ROASTS.blunder[0])).toBe(true)
-    expect(text).toContain('Ba6 ist ein Patzer, Nf3 hätte gehalten.')
+    expect(text).toContain('Ba6 ist ein Blunder, Nf3 hätte gehalten.')
   })
 })
