@@ -104,6 +104,7 @@ pnpm dev
 ```bash
 scripts/download-maia.sh 1500 1700   # Lc0 separat installieren, siehe Kommentar im Skript
 scripts/download-puzzles.sh          # Lichess-Puzzle-Datenbank
+scripts/download-openings.sh         # Lichess-Eröffnungsliste (Namen und Buchzüge, ~400 KB)
 cd backend && uv run python -m puzzles.lichess   # Puzzles einlesen (--limit N zum Testen)
 ```
 

@@ -975,7 +975,6 @@
         ]
       },
       "Opening": {
-        "type": "object",
         "properties": {
           "eco": {
             "anyOf": [
@@ -996,12 +995,46 @@
                 "type": "null"
               }
             ]
+          },
+          "family": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name before the colon, e.g. 'Sicilian Defense'"
+          },
+          "variation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name after the colon, null if there is none"
+          },
+          "line": {
+            "items": {
+              "$ref": "#/components/schemas/MoveRef"
+            },
+            "type": "array",
+            "description": "Moves of the named line from the start position (book moves); empty without a match"
           }
         },
+        "type": "object",
         "required": [
           "eco",
-          "name"
-        ]
+          "name",
+          "family",
+          "variation",
+          "line"
+        ],
+        "description": "From the Lichess opening list when the game matches a named line (the deepest one, transpositions included); otherwise the rough name from Chess.com and an empty line."
       },
       "ImportRequest": {
         "type": "object",

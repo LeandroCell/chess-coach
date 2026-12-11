@@ -53,9 +53,22 @@ class Player(ApiModel):
     rating: int | None
 
 
+class MoveRef(ApiModel):
+    uci: str
+    san: str
+
+
 class Opening(ApiModel):
+    """From the Lichess opening list when the game matches a named line (the deepest one, transpositions included); otherwise the rough name from Chess.com and an empty line."""  # noqa: E501
+
     eco: str | None
     name: str | None
+    family: str | None = Field(description="Name before the colon, e.g. 'Sicilian Defense'")
+    variation: str | None = Field(description="Name after the colon, null if there is none")
+    line: list[MoveRef] = Field(
+        description="Moves of the named line from the start position (book moves); empty "
+        "without a match"
+    )
 
 
 class ImportRequest(ApiModel):
@@ -179,11 +192,6 @@ class EngineLine(ApiModel):
     eval: Eval
     pv: list[str] = Field(description="Principal variation in UCI")
     pv_san: list[str]
-
-
-class MoveRef(ApiModel):
-    uci: str
-    san: str
 
 
 class MoveQuality(StrEnum):

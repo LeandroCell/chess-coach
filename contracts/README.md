@@ -33,6 +33,7 @@ Alle JSON-Fixtures wurden gegen die Schemas in `openapi.json` validiert.
 ## Konventionen
 
 - Ratings: Puzzle-Schwierigkeit und Puzzle-Rating sind auf der Lichess-Skala; `chesscomEstimate` ist derselbe Wert grob auf der Chess.com-Skala (ChessGoals-Tabelle, Issue #62). Bot-Elo ist Chess.com-Skala.
+- `Opening`: Name, ECO und Buchlinie (`line`) aus der Lichess-Eröffnungsliste (CC0), sobald `scripts/download-openings.sh` gelaufen ist; tiefste benannte Stellung der Partie gewinnt, Zugumstellungen eingeschlossen. Sonst der grobe Chess.com-Name und `line: []` (Issue #73).
 
 - Bewertungen (`Eval`) immer aus Sicht von Weiß: `cp` oder `mate`. `mate: 0` heißt, die Seite am Zug ist matt.
 - `winPercent` = Gewinnwahrscheinlichkeit von Weiß (0–100), `winPercentLoss` = Verlust für den Ziehenden.

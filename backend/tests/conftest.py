@@ -32,3 +32,10 @@ def no_maia(monkeypatch):
     """Bot tests use Stockfish (the fake engine) unless they set up Maia themselves, even if
     backend/.env points to a real Lc0."""
     monkeypatch.setenv("LC0_PATH", "")
+
+
+@pytest.fixture(autouse=True)
+def no_opening_book(monkeypatch, tmp_path_factory):
+    """Tests name openings only with their own small book, even if backend/data/openings
+    holds the downloaded one."""
+    monkeypatch.setenv("CHESS_COACH_OPENINGS_DIR", str(tmp_path_factory.mktemp("no-book")))

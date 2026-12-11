@@ -44,7 +44,7 @@ Zusätzlich zur Klassifikation oben, die bleibt (Genauigkeit, Profil und Puzzles
 
 | Qualität | Regel (Verlust in Gewinnprozent-Punkten) |
 |---|---|
-| Buch | Stellung nach dem Zug im Eröffnungsbuch, Verlust < 5 (ohne Eröffnungs-DB nie) |
+| Buch | Stellung nach dem Zug liegt auf einer benannten Linie der Lichess-Eröffnungsliste (alle Züge davor auch), Verlust < 5; ohne heruntergeladene Liste nie |
 | Verpasst | Verlust ≥ 10, der Gegnerzug davor verlor ≥ 10, Ziehender danach noch ≥ 35 % |
 | Patzer / Fehler / Ungenauigkeit | ≥ 20 / ≥ 10 / ≥ 5 (Chess.com: Expected Points 0,20 / 0,10 / 0,05) |
 | Gut | > 2 |

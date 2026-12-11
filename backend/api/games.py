@@ -9,6 +9,7 @@ from sqlalchemy.orm import selectinload
 from api.deps import SessionDep
 from api.schemas import Error, GameDetail, GameList, GameMove, GameSummary, Opening, Player
 from db.models import Game
+from openings.games import opening_dict
 
 router = APIRouter(prefix="/api/games", tags=["games"])
 
@@ -25,10 +26,14 @@ def summary_fields(game: Game) -> dict:
         black=Player(username=game.black_username, rating=game.black_rating),
         result=game.result,
         termination=game.termination,
-        opening=Opening(eco=game.eco, name=game.opening_name),
+        opening=to_opening(game),
         ply_count=game.ply_count,
         analysis_status=game.analysis.status if game.analysis else "none",
     )
+
+
+def to_opening(game: Game) -> Opening:
+    return Opening(**opening_dict(game.eco, game.opening_name, game.initial_fen, game.opening_line))
 
 
 @router.get(

@@ -115,6 +115,11 @@ class Game(Base):
     opening_name: Mapped[str | None] = mapped_column(String(255))
     ply_count: Mapped[int]
     initial_fen: Mapped[str] = mapped_column(String(100))
+    # Named line of the opening (UCI, space-separated) from the Lichess opening list; then
+    # eco and opening_name come from there too (openings/). NULL: no match or no book.
+    opening_line: Mapped[str | None] = mapped_column(Text)
+    # When the opening book was asked; NULL = not yet (named at the next start).
+    opening_named_at: Mapped[datetime | None]
     # Original PGN as downloaded; moves and clocks are parsed from it.
     pgn: Mapped[str] = mapped_column(Text)
     import_run_id: Mapped[int | None] = mapped_column(
