@@ -430,6 +430,73 @@ class ProfileTimeTrouble(ApiModel):
     games_lost_on_time: int
 
 
+class RatingPoint(ApiModel):
+    game_id: str
+    played_at: datetime
+    time_class: TimeClass
+    rating: int = Field(description="Own Chess.com rating in this game")
+
+
+class ResultCounts(ApiModel):
+    wins: int
+    draws: int
+    losses: int
+
+
+class TimeClassResults(ResultCounts):
+    time_class: TimeClass
+
+
+class ProfileResults(ApiModel):
+    total: ResultCounts
+    white: ResultCounts
+    black: ResultCounts
+    by_time_class: list[TimeClassResults] = Field(description="Only time classes with games")
+
+
+class ProfileStreaks(ApiModel):
+    longest_win_streak: int
+    current_win_streak: int = Field(description="Wins in a row up to the latest game")
+    wins_after_loss: int = Field(description="Wins right after a loss")
+
+
+class RatingRecord(ApiModel):
+    game_id: str
+    played_at: datetime
+    time_class: TimeClass
+    rating: int
+
+
+class OpponentRecord(ApiModel):
+    game_id: str
+    played_at: datetime
+    opponent: str
+    rating: int = Field(description="The opponent's Chess.com rating in that game")
+
+
+class MovesRecord(ApiModel):
+    game_id: str
+    played_at: datetime
+    moves: int
+
+
+class ProfileRecords(ApiModel):
+    highest_rating: RatingRecord | None
+    strongest_opponent_beaten: OpponentRecord | None
+    fastest_mate: MovesRecord | None = Field(
+        description="Own win by checkmate with the fewest own moves"
+    )
+    longest_game: MovesRecord | None = Field(description="Most moves (full moves)")
+
+
+class OpeningFamilyStats(ResultCounts):
+    family: str = Field(
+        description="Opening name up to the colon or the first word like Opening, Defense, "
+        "Game (e.g. 'Sicilian Defense')"
+    )
+    games: int
+
+
 class PlayerProfile(ApiModel):
     username: str
     time_class: TimeClass | None
@@ -441,6 +508,11 @@ class PlayerProfile(ApiModel):
     motifs: list[MotifCount] = Field(description="Most often missed first")
     openings: list[OpeningStats] = Field(description="Most played first")
     time_trouble: ProfileTimeTrouble
+    rating_history: list[RatingPoint] = Field(description="Own rating per game, oldest first")
+    results: ProfileResults
+    streaks: ProfileStreaks = Field(description="Over all games in the filter, oldest first")
+    records: ProfileRecords
+    opening_families: list[OpeningFamilyStats] = Field(description="Most played first")
 
 
 # --- Daily plan ---------------------------------------------------------------------------
