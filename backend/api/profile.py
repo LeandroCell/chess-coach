@@ -30,6 +30,8 @@ def get_profile(
     ] = None,
 ) -> PlayerProfile:
     try:
-        return PlayerProfile(**build_profile(session, username, time_class))
+        profile = PlayerProfile(**build_profile(session, username, time_class))
+        session.commit()  # reports tagged again on the way (analysis/tags.py) are kept
+        return profile
     except UnknownPlayer as error:
         raise HTTPException(404, str(error)) from error

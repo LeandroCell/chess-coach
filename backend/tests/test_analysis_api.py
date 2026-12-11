@@ -209,7 +209,7 @@ def test_analysis_stored_before_v2_gets_the_tags(client, tmp_path):
     with Session(engine) as session:
         row = session.get(GameAnalysis, "chesscom-live-0000000000")
         old = dict(row.result)
-        for key in ("phases", "timeTrouble", "qualityCounts"):
+        for key in ("phases", "timeTrouble", "qualityCounts", "tagsVersion"):
             old.pop(key)
         derived = ("phase", "inTimeTrouble", "missedMotifs", "quality")
         old["moves"] = [

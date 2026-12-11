@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from analysis.engine import Score
 from analysis.scoring import win_percent
-from analysis.tags import add_tags
+from analysis.tags import current_report
 from db.models import Game, GameAnalysis, Player, Puzzle, PuzzleReview, utcnow
 
 SOURCE = "own-game"
@@ -95,9 +95,7 @@ def extract_pending(session: Session) -> int:
     created = 0
     for analysis in pending:
         game = analysis.game
-        result = analysis.result
-        if "phases" not in result:  # stored before contract v2
-            result = add_tags(result, game.time_control)
+        result = current_report(analysis, game.time_control)
         for puzzle in puzzles_from_analysis(game, result, own_colors(session, game)):
             if session.get(Puzzle, puzzle.id) is None:
                 session.add(puzzle)
