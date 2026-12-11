@@ -11,6 +11,7 @@ and asks Ollama to unload the model 30 minutes after the last answer
 explanation would wait for it (issue #93); "0" frees the graphics memory at once.
 """
 
+import json
 import logging
 import os
 import shutil
@@ -18,7 +19,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -192,21 +193,49 @@ class OllamaProvider:
         except httpx2.HTTPError as error:
             log.info("warming up Ollama failed: %s", error)
 
-    def complete(self, system: str, prompt: str) -> str:
-        http = self.http or httpx2.Client(timeout=TIMEOUT_SECONDS)
-        body = {
+    def _body(self, system: str, prompt: str, stream: bool) -> dict:
+        return {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": prompt},
             ],
-            "stream": False,
+            "stream": stream,
             # Thinking models (e.g. qwen3) otherwise think before every answer: 1.2 s instead
             # of about 17 s per explanation (measured in issue #93).
             "think": False,
             "keep_alive": keep_alive_value(self.keep_alive),
             "options": {"temperature": 0.3},
         }
+
+    def stream(self, system: str, prompt: str) -> Iterator[str]:
+        """The answer in pieces as Ollama writes it (one JSON object per line)."""
+        http = self.http or httpx2.Client(timeout=TIMEOUT_SECONDS)
+        body = self._body(system, prompt, stream=True)
+        endpoint = f"{self.url.rstrip('/')}/api/chat"
+        if self.starter and not _reachable(http, self.url) and not self.starter(self.url):
+            raise ProviderUnavailable(f"Ollama not reachable at {self.url}")
+        wrote = False
+        try:
+            with http.stream("POST", endpoint, json=body) as response:
+                response.raise_for_status()
+                for line in response.iter_lines():
+                    if not line.strip():
+                        continue
+                    piece = json.loads(line).get("message", {}).get("content", "")
+                    if piece:
+                        wrote = True
+                        yield piece
+        except httpx2.HTTPError as error:
+            raise ProviderUnavailable(f"Ollama not reachable at {self.url}: {error}") from error
+        except (AttributeError, TypeError, ValueError) as error:
+            raise ProviderUnavailable("Ollama returned an unexpected answer") from error
+        if not wrote:
+            raise ProviderUnavailable("Ollama returned no text")
+
+    def complete(self, system: str, prompt: str) -> str:
+        http = self.http or httpx2.Client(timeout=TIMEOUT_SECONDS)
+        body = self._body(system, prompt, stream=False)
         endpoint = f"{self.url.rstrip('/')}/api/chat"
         try:
             try:
@@ -224,6 +253,24 @@ class OllamaProvider:
         if not text.strip():
             raise ProviderUnavailable("Ollama returned no text")
         return text.strip()
+
+
+def _reachable(http: httpx2.Client, url: str) -> bool:
+    try:
+        http.get(url.rstrip("/") + "/api/version")
+    except httpx2.HTTPError:
+        return False
+    return True
+
+
+def stream_answer(provider: Provider, system: str, prompt: str) -> Iterator[str]:
+    """The answer in pieces: streamed where the provider can (Ollama), else in one piece
+    (Claude answers quickly with effort low)."""
+    stream = getattr(provider, "stream", None)
+    if stream is not None:
+        yield from stream(system, prompt)
+    else:
+        yield provider.complete(system, prompt)
 
 
 def configured_provider() -> Provider:

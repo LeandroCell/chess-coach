@@ -228,6 +228,30 @@ def test_warm_up_loads_the_model_and_never_raises():
     OllamaProvider(model="m", http=httpx2.Client(transport=httpx2.MockTransport(broken))).warm_up()
 
 
+def test_ollama_streams_the_answer_in_pieces():
+    lines = [
+        {"message": {"content": "Nd4 "}, "done": False},
+        {"message": {"content": "war ungenau."}, "done": False},
+        {"message": {"content": ""}, "done": True},
+    ]
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert json.loads(request.content)["stream"] is True
+        body = "\n".join(json.dumps(line) for line in lines) + "\n"
+        return httpx2.Response(200, content=body.encode())
+
+    provider = OllamaProvider(
+        model="m", http=httpx2.Client(transport=httpx2.MockTransport(handler))
+    )
+    assert list(provider.stream("system", "prompt")) == ["Nd4 ", "war ungenau."]
+
+
+def test_providers_without_streaming_answer_in_one_piece():
+    from explain.providers import stream_answer
+
+    assert list(stream_answer(FakeProvider(["Ganz."]), "s", "p")) == ["Ganz."]
+
+
 def test_ollama_is_started_when_not_running():
     calls = {"posts": 0, "started": []}
 
