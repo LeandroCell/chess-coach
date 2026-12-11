@@ -95,6 +95,9 @@ export const QUALITY_INFO: Record<
 /** Ratings that are worth an explanation of the better move. */
 export const BAD: ReadonlySet<Quality> = new Set(['inaccuracy', 'mistake', 'miss', 'blunder'])
 
+/** Ratings worth a badge in the move list; the rest stay quiet so the moves stand out. */
+export const NOTABLE: ReadonlySet<Quality> = new Set(['brilliant', 'great', ...BAD])
+
 /** Expected-points thresholds in winPercent points (Chess.com × 100). */
 const EXCELLENT = 2
 const GOOD = 5

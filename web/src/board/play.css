@@ -149,9 +149,10 @@
   color: var(--muted);
 }
 
+/* The moves always keep at least half of the panel; the analysis above scrolls. */
 .panel-moves {
-  flex: 1;
-  min-height: 8rem;
+  flex: 1 0 50%;
+  min-height: 12rem;
   overflow-y: auto;
 }
 
@@ -169,9 +170,10 @@
 
 .move-list li {
   display: grid;
-  grid-template-columns: 3rem 1fr 1fr;
+  grid-template-columns: 2.6rem 1fr 1fr;
   align-items: center;
-  padding: 0.1rem 0.5rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 1.02rem;
 }
 
 .move-row-even {
@@ -186,9 +188,10 @@
 .move {
   justify-self: start;
   border: none;
-  padding: 0.15rem 0.45rem;
+  padding: 0.22rem 0.5rem;
   border-radius: 5px;
-  font-weight: 620;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 .move:hover {
