@@ -314,3 +314,61 @@ def test_bot_uses_maia_in_its_range(tmp_path):
 def test_bot_without_lc0_uses_stockfish(client):
     response = client.post("/api/bot/move", json={"fen": START_FEN, "elo": 400})
     assert response.json()["engine"] == "stockfish"  # LC0_PATH is empty in tests
+
+
+def maia_client(tmp_path, nets_dir=None):
+    from analysis.maia import Maia, available_levels
+    from tests.test_maia import FAKE_LC0
+
+    nets = nets_dir or tmp_path / "nets"
+    nets.mkdir(exist_ok=True)
+    (nets / "maia-1100.pb.gz").write_bytes(b"net")
+    return make_client(
+        tmp_path,
+        lambda: Engine(FAKE_ENGINE),
+        maia_factory=lambda: Maia(FAKE_LC0, available_levels(nets)),
+    )
+
+
+def test_bot_engine_choice(tmp_path):
+    with maia_client(tmp_path) as client:
+
+        def engine(elo, choice):
+            body = {"fen": START_FEN, "elo": elo, "engine": choice}
+            return client.post("/api/bot/move", json=body).json()["engine"]
+
+        assert engine(400, "auto") == "maia"
+        assert engine(400, "stockfish") == "stockfish"
+        assert engine(2500, "maia") == "maia"  # above the range: strongest net
+        assert engine(2500, "auto") == "stockfish"
+        body = {"fen": START_FEN, "elo": 400, "engine": "lc0"}
+        assert client.post("/api/bot/move", json=body).status_code == 422
+
+
+def test_bot_engine_maia_without_lc0_is_503(client):
+    body = {"fen": START_FEN, "elo": 400, "engine": "maia"}
+    response = client.post("/api/bot/move", json=body)
+    assert response.status_code == 503
+    assert "LC0_PATH" in response.json()["detail"]
+
+
+def test_bot_engines_lists_what_can_play(tmp_path, client):
+    stockfish_only = client.get("/api/bot/engines").json()["engines"]
+    assert set(stockfish_only[0]) == set(load_fixture("bot-engines.json")["engines"][0])
+    assert stockfish_only[0] == {
+        "engine": "stockfish",
+        "available": True,
+        "minElo": 100,
+        "maxElo": 3000,
+        "detail": None,
+    }
+    assert stockfish_only[1]["engine"] == "maia"
+    assert not stockfish_only[1]["available"]
+    assert "LC0_PATH" in stockfish_only[1]["detail"]
+
+    app_dir = tmp_path / "maia-app"
+    app_dir.mkdir()
+    with maia_client(app_dir) as maia:
+        _, info = maia.get("/api/bot/engines").json()["engines"]
+    assert info["available"] and info["detail"] is None
+    assert info["maxElo"] == 514  # maia-1100 ~ Chess.com 514

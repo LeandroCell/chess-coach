@@ -360,8 +360,23 @@ def _playable_position(fen: str) -> str:
     return fen
 
 
+BotEngineChoice = Annotated[
+    Literal["auto", "stockfish", "maia"],
+    WithJsonSchema(
+        {
+            "type": "string",
+            "enum": ["auto", "stockfish", "maia"],
+            "description": "auto (default): Maia within its range if set up, else Stockfish. "
+            "maia: always Maia (above its range like its strongest net); 503 without Maia. "
+            "stockfish: never Maia.",
+        }
+    ),
+]
+
+
 class BotMoveRequest(PositionRequest):
     elo: int = Field(ge=100, le=3000, description="Playing strength, roughly like Chess.com Elo")
+    engine: BotEngineChoice = "auto"
 
     @field_validator("fen")
     @classmethod
@@ -381,6 +396,18 @@ class BotMove(ApiModel):
 
     move: MoveRef
     engine: BotEngine = Field(description="Engine that chose the move")
+
+
+class BotEngineInfo(ApiModel):
+    engine: BotEngine
+    available: bool
+    min_elo: int
+    max_elo: int = Field(description="Strongest level this engine plays (Chess.com scale)")
+    detail: str | None = Field(description="Why the engine is not available, else null")
+
+
+class BotEngines(ApiModel):
+    engines: list[BotEngineInfo]
 
 
 # --- Puzzles ------------------------------------------------------------------------------

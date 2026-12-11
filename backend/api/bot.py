@@ -1,7 +1,9 @@
-"""Bot endpoint: a move at adjustable strength for games on our own board (issues #37, #64).
+"""Bot endpoints: a move at adjustable strength for games on our own board, and the
+available engines (issues #37, #64).
 
-Up to the strongest Maia net (about 1725 Chess.com Elo) Maia plays human-like moves if
-Lc0 and the nets are set up (analysis/maia.py); otherwise and above, Stockfish (analysis/bot.py).
+With engine "auto", up to the strongest Maia net (about 1725 Chess.com Elo) Maia plays
+human-like moves if Lc0 and the nets are set up (analysis/maia.py); otherwise and above,
+Stockfish (analysis/bot.py). "maia" and "stockfish" pick one engine.
 """
 
 import logging
@@ -9,9 +11,10 @@ import logging
 import chess
 from fastapi import APIRouter, HTTPException, Request
 
-from analysis.bot import pick_move
+from analysis.bot import MAX_ELO, MIN_ELO, pick_move
 from analysis.engine import EngineUnavailable
-from api.schemas import BotMove, BotMoveRequest, Error, MoveRef
+from analysis.maia import max_elo
+from api.schemas import BotEngineInfo, BotEngines, BotMove, BotMoveRequest, Error, MoveRef
 
 router = APIRouter(tags=["bot"])
 logger = logging.getLogger(__name__)
@@ -40,15 +43,26 @@ def maia_move(request: Request, board: chess.Board, elo: int) -> chess.Move | No
     responses={
         503: {
             "model": Error,
-            "description": "Engine not available (STOCKFISH_PATH missing or engine failed)",
+            "description": "Engine not available (STOCKFISH_PATH or LC0_PATH missing, no "
+            "Maia nets, or the engine failed)",
         }
     },
 )
 def bot_move(body: BotMoveRequest, request: Request) -> BotMove:
     board = chess.Board(body.fen)  # validated in BotMoveRequest
-    move = maia_move(request, board, body.elo)
-    if move is not None:
+    if body.engine == "maia":
+        try:
+            with request.app.state.maia.use() as maia:
+                move = maia.move(board, body.elo, clamp=True)
+        except EngineUnavailable as error:
+            raise HTTPException(503, str(error)) from error
+        except Exception as error:  # Lc0 crashed or timed out
+            raise HTTPException(503, f"Maia failed: {error}") from error
         return BotMove(move=MoveRef(uci=move.uci(), san=board.san(move)), engine="maia")
+    if body.engine == "auto":
+        move = maia_move(request, board, body.elo)
+        if move is not None:
+            return BotMove(move=MoveRef(uci=move.uci(), san=board.san(move)), engine="maia")
     try:
         with request.app.state.bot_engine.use() as engine:
             move = pick_move(engine, board, body.elo)
@@ -57,3 +71,33 @@ def bot_move(body: BotMoveRequest, request: Request) -> BotMove:
     except Exception as error:  # engine crashed or timed out
         raise HTTPException(503, f"Engine failed: {error}") from error
     return BotMove(move=MoveRef(uci=move.uci(), san=board.san(move)), engine="stockfish")
+
+
+@router.get(
+    "/api/bot/engines",
+    operation_id="getBotEngines",
+    summary="Bot engines and whether they can play here",
+    response_description="OK",
+)
+def bot_engines(request: Request) -> BotEngines:
+    """Starts each engine once to check it (the processes are then reused for moves)."""
+    stockfish = BotEngineInfo(
+        engine="stockfish", available=True, min_elo=MIN_ELO, max_elo=MAX_ELO, detail=None
+    )
+    try:
+        with request.app.state.bot_engine.use():
+            pass
+    except Exception as error:
+        stockfish = stockfish.model_copy(update={"available": False, "detail": str(error)})
+
+    maia = BotEngineInfo(
+        engine="maia", available=False, min_elo=MIN_ELO, max_elo=MIN_ELO, detail=None
+    )
+    try:
+        with request.app.state.maia.use() as engine:
+            maia = maia.model_copy(
+                update={"available": True, "max_elo": max_elo(engine.levels) or MIN_ELO}
+            )
+    except Exception as error:
+        maia = maia.model_copy(update={"detail": str(error)})
+    return BotEngines(engines=[stockfish, maia])

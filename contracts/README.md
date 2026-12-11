@@ -18,6 +18,7 @@
 | `daily.json` | `DailyPlan` | `GET /api/daily` (Zahlen von Hand gesetzt) |
 | `move-explanation.json` | `MoveExplanation` | `POST /api/games/{id}/moves/{ply}/explanation` (Text von Hand geschrieben) |
 | `bot-move.json` | `BotMove` | `POST /api/bot/move` (Zug von Hand gesetzt) |
+| `bot-engines.json` | `BotEngines` | `GET /api/bot/engines` (beide verfügbar; Maia bis ≈ 1725 Elo) |
 | `import-job-running.json` | `ImportJob` | `POST /api/imports`, `GET /api/imports/{id}` |
 | `puzzle-next.json` | `Puzzle` | `GET /api/puzzles/next` |
 | `puzzle-attempt-*.json` | `PuzzleAttemptResult` | `POST /api/puzzles/{id}/attempt` |

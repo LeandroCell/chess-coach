@@ -1,0 +1,18 @@
+{
+  "engines": [
+    {
+      "engine": "stockfish",
+      "available": true,
+      "minElo": 100,
+      "maxElo": 3000,
+      "detail": null
+    },
+    {
+      "engine": "maia",
+      "available": true,
+      "minElo": 100,
+      "maxElo": 1725,
+      "detail": null
+    }
+  ]
+}
