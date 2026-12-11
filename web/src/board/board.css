@@ -74,30 +74,13 @@
   color: var(--coord-on-dark);
 }
 
-/*
- * Piece styles on top of the classic (cburnett) pieces, chosen via <html data-pieces="...">.
- * Also used by the samples on the settings page (.pieces-<id>).
- */
-:root[data-pieces='shadow'] .cg-wrap:not(.piece-sample) piece,
-.pieces-shadow piece {
-  filter: drop-shadow(0 0.18em 0.12em rgb(0 0 0 / 45%));
-}
-
-:root[data-pieces='contrast'] .cg-wrap:not(.piece-sample) piece.white,
-.pieces-contrast piece.white {
-  filter: drop-shadow(0 0 0.04em #000) drop-shadow(0 0 0.04em #000) contrast(1.15);
-}
-
-:root[data-pieces='contrast'] .cg-wrap:not(.piece-sample) piece.black,
-.pieces-contrast piece.black {
-  filter: drop-shadow(0 0 0.05em rgb(255 255 255 / 85%)) drop-shadow(0 0 0.03em #fff);
-}
-
 /* Our own sets stand on the board with a soft shadow. */
+:root[data-pieces='weich'] .cg-wrap:not(.piece-sample) piece,
 :root[data-pieces='knubbel'] .cg-wrap:not(.piece-sample) piece,
 :root[data-pieces='kristall'] .cg-wrap:not(.piece-sample) piece,
 :root[data-pieces='bauhaus'] .cg-wrap:not(.piece-sample) piece,
 :root[data-pieces='pixel'] .cg-wrap:not(.piece-sample) piece,
+.pieces-weich piece,
 .pieces-knubbel piece,
 .pieces-kristall piece,
 .pieces-bauhaus piece,
