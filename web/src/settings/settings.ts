@@ -111,6 +111,8 @@ export interface Settings {
   coachElo: number
   /** Colour you take against the coach. */
   coachColor: 'white' | 'black' | 'random'
+  /** Which engine plays the coach's moves (`auto`: Maia within its range, else Stockfish). */
+  coachEngine: 'auto' | 'stockfish' | 'maia'
   /** Coach reads its comments and explanations aloud (browser speech, offline). */
   speech: boolean
   /** Loudness of the voice: 1 = normalised to full scale, above that compressed louder. */
@@ -138,6 +140,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoImportMinutes: 3,
   coachElo: 400,
   coachColor: 'white',
+  coachEngine: 'auto',
   speech: true,
   speechVolume: 1.5,
 }
@@ -175,6 +178,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   autoImportMinutes: oneOf(AUTO_IMPORT_MINUTES),
   coachElo: inRange(100, 3000),
   coachColor: oneOf(['white', 'black', 'random']),
+  coachEngine: oneOf(['auto', 'stockfish', 'maia']),
   speech: isBool,
   speechVolume: inRange(0, 3),
 }

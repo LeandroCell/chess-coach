@@ -323,3 +323,9 @@
   min-height: 0;
   border-bottom: none;
 }
+
+.coach-note {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
