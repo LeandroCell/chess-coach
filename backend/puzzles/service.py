@@ -1,7 +1,8 @@
 """Puzzle training: pick the next puzzle, check moves, keep the Glicko-2 rating.
 
-Rules (docs/decisions.md): one rating per local installation, starting from the Chess.com
-rating of the most recently imported account; only the first finished try of a puzzle counts.
+Rules (docs/decisions.md): one rating per local installation on the Lichess puzzle scale,
+starting from the Chess.com rating of the most recently imported account, converted; only
+the first finished try of a puzzle counts.
 Own-game puzzles (puzzles/own.py) never change the rating; they are repeated by spaced
 repetition instead (puzzles/review.py).
 """
@@ -13,6 +14,7 @@ import chess
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
+from analysis.rating_scale import lichess_rating
 from db.models import (
     Game,
     ImportRun,
@@ -47,7 +49,8 @@ class IllegalMove(ValueError):
 
 
 def start_rating(session: Session) -> float:
-    """Latest Chess.com rating of the most recently imported account, else 1500."""
+    """Latest Chess.com rating of the most recently imported account, converted to the
+    Lichess scale of the puzzles (analysis/rating_scale.py, issue #62); else 1500."""
     player = session.scalar(
         select(Player).join(ImportRun).order_by(ImportRun.started_at.desc()).limit(1)
     )
@@ -67,7 +70,7 @@ def start_rating(session: Session) -> float:
             is_white = game.white_username.lower() == player.username.lower()
             rating = game.white_rating if is_white else game.black_rating
             if rating:
-                return float(rating)
+                return round(lichess_rating(rating), 1)
     return DEFAULT_RATING
 
 

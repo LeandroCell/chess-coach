@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path
 from pydantic import WithJsonSchema
 
+from analysis.rating_scale import chesscom_estimate
 from api.deps import SessionDep
 from api.schemas import (
     Error,
@@ -36,6 +37,7 @@ def to_puzzle(row: PuzzleRow) -> Puzzle:
         opponent_move=row.moves.split()[0],
         player_color=player_color(row),
         rating=row.rating,
+        chesscom_estimate=chesscom_estimate(row.rating),
         themes=row.themes.split(),
         game_url=row.game_url,
     )
@@ -114,6 +116,7 @@ def get_puzzle_rating(session: SessionDep) -> PuzzleRating:
     rating = current_rating(session)
     return PuzzleRating(
         rating=round(rating.rating, 1),
+        chesscom_estimate=chesscom_estimate(rating.rating),
         deviation=round(rating.deviation, 1),
         volatility=round(rating.volatility, 6),
         attempts=attempts_count(session),

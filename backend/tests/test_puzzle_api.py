@@ -26,6 +26,7 @@ def attempt(client, *moves: str, puzzle: str = PUZZLE):
 def test_rating_starts_at_1500_without_chesscom_games(client):
     assert client.get("/api/puzzles/rating").json() == {
         "rating": 1500.0,
+        "chesscomEstimate": 1114,
         "deviation": 250.0,
         "volatility": 0.06,
         "attempts": 0,
@@ -35,7 +36,10 @@ def test_rating_starts_at_1500_without_chesscom_games(client):
 def test_rating_starts_from_the_imported_chesscom_rating(client):
     import_games(client)  # player_a_example, blitz 1210
 
-    assert client.get("/api/puzzles/rating").json()["rating"] == 1210.0
+    # Chess.com 1210 is about Lichess 1563 (ChessGoals blitz table).
+    rating = client.get("/api/puzzles/rating").json()
+    assert rating["rating"] == 1563.4
+    assert rating["chesscomEstimate"] == 1210
 
 
 def test_next_puzzle_matches_the_fixture_shape(client):
@@ -47,6 +51,7 @@ def test_next_puzzle_matches_the_fixture_shape(client):
     assert puzzle["opponentMove"] == "f2g3"
     assert puzzle["playerColor"] == "white"
     assert puzzle["rating"] == 1913
+    assert puzzle["chesscomEstimate"] == 1747
     assert puzzle["themes"] == ["crushing", "hangingPiece", "long", "middlegame"]
 
 
