@@ -149,9 +149,18 @@ class Maia:
         return policy, best
 
     def move(
-        self, board: chess.Board, elo: int, rng: random.Random | None = None
+        self,
+        board: chess.Board,
+        elo: int,
+        rng: random.Random | None = None,
+        clamp: bool = False,
     ) -> chess.Move | None:
-        """Maia's move for a Chess.com Elo, or None if the Elo is above the Maia range."""
+        """Maia's move for a Chess.com Elo, or None if the Elo is above the Maia range.
+
+        With clamp, an Elo above the range plays like the strongest net instead.
+        """
+        if clamp:
+            elo = min(elo, max_elo(self.levels) or elo)
         chosen = plan(elo, self.levels)
         if chosen is None:
             return None

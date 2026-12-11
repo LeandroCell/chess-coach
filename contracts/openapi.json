@@ -741,11 +741,33 @@
             }
           },
           "503": {
-            "description": "Engine not available (STOCKFISH_PATH missing or engine failed)",
+            "description": "Engine not available (STOCKFISH_PATH or LC0_PATH missing, no Maia nets, or the engine failed)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bot/engines": {
+      "get": {
+        "tags": [
+          "bot"
+        ],
+        "summary": "Bot engines and whether they can play here",
+        "description": "Starts each engine once to check it (the processes are then reused for moves).",
+        "operationId": "getBotEngines",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotEngines"
                 }
               }
             }
@@ -2657,6 +2679,15 @@
             "minimum": 100,
             "maximum": 3000,
             "description": "Playing strength, roughly like Chess.com Elo"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "stockfish",
+              "maia"
+            ],
+            "description": "auto (default): Maia within its range if set up, else Stockfish. maia: always Maia (above its range like its strongest net); 503 without Maia. stockfish: never Maia."
           }
         },
         "required": [
@@ -2666,7 +2697,7 @@
       },
       "BotMove": {
         "type": "object",
-        "description": "A move of the bot. Stockfish limits its own strength from 1320 Elo up; below that a weaker move is chosen at random from several engine lines.",
+        "description": "A move of the bot. Maia (Lc0) plays human-like moves up to its strongest net (about 1725 Chess.com Elo) if set up; Stockfish limits its own strength from 1320 Elo up, below that a weaker move is chosen at random from several engine lines.",
         "properties": {
           "move": {
             "$ref": "#/components/schemas/MoveRef"
@@ -2683,6 +2714,60 @@
         "required": [
           "move",
           "engine"
+        ]
+      },
+      "BotEngineInfo": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "enum": [
+              "stockfish",
+              "maia"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "minElo": {
+            "type": "integer"
+          },
+          "maxElo": {
+            "type": "integer",
+            "description": "Strongest level this engine plays (Chess.com scale)"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the engine is not available, else null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine",
+          "available",
+          "minElo",
+          "maxElo",
+          "detail"
+        ]
+      },
+      "BotEngines": {
+        "properties": {
+          "engines": {
+            "items": {
+              "$ref": "#/components/schemas/BotEngineInfo"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engines"
         ]
       },
       "DailyPlan": {

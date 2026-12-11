@@ -232,6 +232,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bot/engines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bot engines and whether they can play here
+         * @description Starts each engine once to check it (the processes are then reused for moves).
+         */
+        get: operations["getBotEngines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/daily": {
         parameters: {
             query?: never;
@@ -410,6 +430,8 @@ export interface components {
             inTimeTrouble: boolean;
             /** @description Motifs in the best line (lines[0]) when the move is an inaccuracy, mistake or blunder; empty otherwise */
             missedMotifs: components["schemas"]["Motif"][];
+            /** @description Like Chess.com's Game Review; classification keeps the Lichess thresholds */
+            quality: components["schemas"]["MoveQuality"];
         };
         CriticalMoment: {
             ply: number;
@@ -441,10 +463,14 @@ export interface components {
             criticalMoments: components["schemas"]["CriticalMoment"][];
             phases: components["schemas"]["GamePhases"];
             timeTrouble: components["schemas"]["TimeTrouble"] | null;
+            /** @description How often each move quality occurs */
+            qualityCounts: components["schemas"]["SideQualityCounts"];
         };
         EvaluateRequest: {
             /** @description Position in FEN; must be a legal standard-chess position */
             fen: string;
+            /** @description Number of engine lines in `lines` (optional, default 1) */
+            multipv?: number;
         };
         /** @description Quick engine evaluation of one position. Same winPercent formula as the game analysis. */
         PositionEvaluation: {
@@ -457,6 +483,8 @@ export interface components {
             bestMove: components["schemas"]["MoveRef"] | null;
             /** @description Main line starting with bestMove, at most 6 plies; empty if the game is over */
             pv: components["schemas"]["MoveRef"][];
+            /** @description Best lines (as many as `multipv` asked for, fewer if there are fewer legal moves), same form as in the game analysis; empty if the game is over */
+            lines: components["schemas"]["EngineLine"][];
             /** @description Search depth reached */
             depth: number;
         };
@@ -469,7 +497,10 @@ export interface components {
             /** @description UCI move the frontend plays automatically before the player moves */
             opponentMove: string;
             playerColor: components["schemas"]["Color"];
+            /** @description Difficulty on the Lichess puzzle scale */
             rating: number;
+            /** @description The same difficulty roughly on the Chess.com scale (ChessGoals table, see backend/analysis/rating_scale.py) */
+            chesscomEstimate: number;
             themes: string[];
             gameUrl: string | null;
         };
@@ -493,7 +524,10 @@ export interface components {
             ratingUpdate: components["schemas"]["RatingUpdate"] | null;
         };
         PuzzleRating: {
+            /** @description Own puzzle rating on the Lichess puzzle scale */
             rating: number;
+            /** @description The same rating roughly on the Chess.com scale */
+            chesscomEstimate: number;
             deviation: number;
             volatility: number;
             attempts: number;
@@ -507,6 +541,27 @@ export interface components {
             type: string;
             input?: unknown;
             ctx?: Record<string, never>;
+        };
+        /**
+         * @description Move quality like Chess.com's Game Review (see backend/analysis/quality.py)
+         * @enum {string}
+         */
+        MoveQuality: "brilliant" | "great" | "best" | "excellent" | "good" | "book" | "inaccuracy" | "mistake" | "miss" | "blunder";
+        QualityCounts: {
+            brilliant: number;
+            great: number;
+            best: number;
+            excellent: number;
+            good: number;
+            book: number;
+            inaccuracy: number;
+            mistake: number;
+            miss: number;
+            blunder: number;
+        };
+        SideQualityCounts: {
+            white: components["schemas"]["QualityCounts"];
+            black: components["schemas"]["QualityCounts"];
         };
         /**
          * @description Game phase as Lichess divides a game (scalachess Divider)
@@ -571,6 +626,79 @@ export interface components {
             errorsOtherwise: number;
             gamesLostOnTime: number;
         };
+        RatingPoint: {
+            gameId: string;
+            /** Format: date-time */
+            playedAt: string;
+            /** @enum {string} */
+            timeClass: "bullet" | "blitz" | "rapid" | "daily";
+            /** @description Own Chess.com rating in this game */
+            rating: number;
+        };
+        ResultCounts: {
+            wins: number;
+            draws: number;
+            losses: number;
+        };
+        TimeClassResults: {
+            wins: number;
+            draws: number;
+            losses: number;
+            /** @enum {string} */
+            timeClass: "bullet" | "blitz" | "rapid" | "daily";
+        };
+        ProfileResults: {
+            total: components["schemas"]["ResultCounts"];
+            white: components["schemas"]["ResultCounts"];
+            black: components["schemas"]["ResultCounts"];
+            /** @description Only time classes with games */
+            byTimeClass: components["schemas"]["TimeClassResults"][];
+        };
+        ProfileStreaks: {
+            longestWinStreak: number;
+            /** @description Wins in a row up to the latest game */
+            currentWinStreak: number;
+            /** @description Wins right after a loss */
+            winsAfterLoss: number;
+        };
+        RatingRecord: {
+            gameId: string;
+            /** Format: date-time */
+            playedAt: string;
+            /** @enum {string} */
+            timeClass: "bullet" | "blitz" | "rapid" | "daily";
+            rating: number;
+        };
+        OpponentRecord: {
+            gameId: string;
+            /** Format: date-time */
+            playedAt: string;
+            opponent: string;
+            /** @description The opponent's Chess.com rating in that game */
+            rating: number;
+        };
+        MovesRecord: {
+            gameId: string;
+            /** Format: date-time */
+            playedAt: string;
+            moves: number;
+        };
+        ProfileRecords: {
+            highestRating: components["schemas"]["RatingRecord"] | null;
+            strongestOpponentBeaten: components["schemas"]["OpponentRecord"] | null;
+            /** @description Own win by checkmate with the fewest own moves */
+            fastestMate: components["schemas"]["MovesRecord"] | null;
+            /** @description Most moves (full moves) */
+            longestGame: components["schemas"]["MovesRecord"] | null;
+        };
+        OpeningFamilyStats: {
+            wins: number;
+            draws: number;
+            losses: number;
+            /** @description Opening name up to the colon or the first word like Opening, Defense, Game (e.g. 'Sicilian Defense') */
+            family: string;
+            games: number;
+        };
         /** @description Aggregated over the player's imported games; move statistics only from analyzed games, from the player's own moves */
         PlayerProfile: {
             username: string;
@@ -590,14 +718,27 @@ export interface components {
             /** @description Most played first */
             openings: components["schemas"]["OpeningStats"][];
             timeTrouble: components["schemas"]["ProfileTimeTrouble"];
+            /** @description Own rating per game, oldest first */
+            ratingHistory: components["schemas"]["RatingPoint"][];
+            results: components["schemas"]["ProfileResults"];
+            /** @description Over all games in the filter, oldest first */
+            streaks: components["schemas"]["ProfileStreaks"];
+            records: components["schemas"]["ProfileRecords"];
+            /** @description Most played first */
+            openingFamilies: components["schemas"]["OpeningFamilyStats"][];
         };
         BotMoveRequest: {
             /** @description Position in FEN; must be a legal standard-chess position with a move to play */
             fen: string;
             /** @description Playing strength, roughly like Chess.com Elo */
             elo: number;
+            /**
+             * @description auto (default): Maia within its range if set up, else Stockfish. maia: always Maia (above its range like its strongest net); 503 without Maia. stockfish: never Maia.
+             * @enum {string}
+             */
+            engine?: "auto" | "stockfish" | "maia";
         };
-        /** @description A move of the bot. Stockfish limits its own strength from 1320 Elo up; below that a weaker move is chosen at random from several engine lines. */
+        /** @description A move of the bot. Maia (Lc0) plays human-like moves up to its strongest net (about 1725 Chess.com Elo) if set up; Stockfish limits its own strength from 1320 Elo up, below that a weaker move is chosen at random from several engine lines. */
         BotMove: {
             move: components["schemas"]["MoveRef"];
             /**
@@ -605,6 +746,19 @@ export interface components {
              * @enum {string}
              */
             engine: "stockfish" | "maia";
+        };
+        BotEngineInfo: {
+            /** @enum {string} */
+            engine: "stockfish" | "maia";
+            available: boolean;
+            minElo: number;
+            /** @description Strongest level this engine plays (Chess.com scale) */
+            maxElo: number;
+            /** @description Why the engine is not available, else null */
+            detail: string | null;
+        };
+        BotEngines: {
+            engines: components["schemas"]["BotEngineInfo"][];
         };
         DailyPlan: {
             /**
@@ -687,6 +841,9 @@ export type PuzzleAttemptResult = components['schemas']['PuzzleAttemptResult'];
 export type PuzzleRating = components['schemas']['PuzzleRating'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type ValidationError = components['schemas']['ValidationError'];
+export type MoveQuality = components['schemas']['MoveQuality'];
+export type QualityCounts = components['schemas']['QualityCounts'];
+export type SideQualityCounts = components['schemas']['SideQualityCounts'];
 export type GamePhase = components['schemas']['GamePhase'];
 export type Motif = components['schemas']['Motif'];
 export type GamePhases = components['schemas']['GamePhases'];
@@ -697,9 +854,21 @@ export type AccuracyPoint = components['schemas']['AccuracyPoint'];
 export type MotifCount = components['schemas']['MotifCount'];
 export type OpeningStats = components['schemas']['OpeningStats'];
 export type ProfileTimeTrouble = components['schemas']['ProfileTimeTrouble'];
+export type RatingPoint = components['schemas']['RatingPoint'];
+export type ResultCounts = components['schemas']['ResultCounts'];
+export type TimeClassResults = components['schemas']['TimeClassResults'];
+export type ProfileResults = components['schemas']['ProfileResults'];
+export type ProfileStreaks = components['schemas']['ProfileStreaks'];
+export type RatingRecord = components['schemas']['RatingRecord'];
+export type OpponentRecord = components['schemas']['OpponentRecord'];
+export type MovesRecord = components['schemas']['MovesRecord'];
+export type ProfileRecords = components['schemas']['ProfileRecords'];
+export type OpeningFamilyStats = components['schemas']['OpeningFamilyStats'];
 export type PlayerProfile = components['schemas']['PlayerProfile'];
 export type BotMoveRequest = components['schemas']['BotMoveRequest'];
 export type BotMove = components['schemas']['BotMove'];
+export type BotEngineInfo = components['schemas']['BotEngineInfo'];
+export type BotEngines = components['schemas']['BotEngines'];
 export type DailyPlan = components['schemas']['DailyPlan'];
 export type DailyTask = components['schemas']['DailyTask'];
 export type MoveExplanation = components['schemas']['MoveExplanation'];
@@ -1229,13 +1398,33 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Engine not available (STOCKFISH_PATH missing or engine failed) */
+            /** @description Engine not available (STOCKFISH_PATH or LC0_PATH missing, no Maia nets, or the engine failed) */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getBotEngines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotEngines"];
                 };
             };
         };

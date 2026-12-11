@@ -34,7 +34,7 @@ Importiert deine Chess.com-Partien, findet deine Fehler und trainiert genau die.
 | 🎨 | **Einstellungen** – 15 Brett-Designs, Figurenstil, Notation (Nf3/Sf3/♘f3), Hell/Dunkel, Akzentfarbe | ✅ läuft |
 | 🔍 | **Partieanalyse** – Ungenauigkeiten, Fehler, Patzer, Genauigkeit, Wendepunkte | 🚧 Backend fertig, Ansicht in Arbeit |
 | 🧩 | **Taktik-Puzzles** – Lichess-Datenbank mit Rating (Glicko-2) | 🚧 Backend fertig, Ansicht geplant |
-| 🤖 | **Bot-Spiel** – Stockfish mit Stärkeregler, menschlicher spielende Maia-Bots | 🗺️ geplant |
+| 🤖 | **Bot-Spiel** – Stockfish mit Stärkeregler, menschlicher spielende Maia-Bots ab 100 Elo | ✅ Backend |
 | 🧠 | **Spielerprofil & Daily-Aufgaben** – eigene Patzer als Training | 🗺️ geplant |
 | ⚙️ | **Eigene Engine** in Rust als Gegner | 🗺️ geplant |
 
@@ -102,7 +102,7 @@ pnpm dev
 <summary>Weitere Daten (Maia, Puzzles)</summary>
 
 ```bash
-scripts/download-maia.sh 1500 1700   # Lc0 separat installieren, siehe Kommentar im Skript
+scripts/download-maia.sh             # alle Maia-Netze, unter Windows auch Lc0; danach LC0_PATH in backend/.env
 scripts/download-puzzles.sh          # Lichess-Puzzle-Datenbank
 cd backend && uv run python -m puzzles.lichess   # Puzzles einlesen (--limit N zum Testen)
 ```
