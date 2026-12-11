@@ -34,7 +34,7 @@ Importiert deine Chess.com-Partien, findet deine Fehler und trainiert genau die.
 | 🎨 | **Einstellungen** – 15 Brett-Designs, Figurenstil, Notation (Nf3/Sf3/♘f3), Hell/Dunkel, Akzentfarbe | ✅ läuft |
 | 🔍 | **Partieanalyse** – Zugbewertung wie Chess.com (Brillant bis Patzer), Genauigkeit, Bewertungskurve, bester Zug als Pfeil | ✅ läuft |
 | 🧩 | **Taktik-Puzzles** – Lichess-Datenbank mit Rating (Glicko-2), Hinweise, Statistik und Puzzle-Errungenschaften | ✅ läuft |
-| 🤖 | **Coach-Spiel** – Stockfish mit Stärkeregler, Sprüche während der Partie, Nachbesprechung danach; Maia-Bots ab 100 Elo | ✅ läuft (Maia-Auswahl im Web in Arbeit) |
+| 🤖 | **Coach-Spiel** – Stockfish oder menschlich spielende Maia-Bots, Stärke wählbar, Sprüche während der Partie, Nachbesprechung danach | ✅ läuft |
 | 🧠 | **Spielerprofil & Daily-Aufgaben** – Reiter „Heute“ mit Tagesplan, eigene Patzer als Training | ✅ läuft |
 | 🏆 | **Errungenschaften** – Rang, Rekorde, Medaillen, Rating pro Modus, Schwächen-Analyse | ✅ läuft |
 | 📖 | **Eröffnungen** – Statistik pro Eröffnung, Theorie mit erklärten Zügen, Eröffnungstrainer | ✅ läuft |

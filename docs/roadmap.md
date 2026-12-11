@@ -79,7 +79,7 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Motiv-Tags, Spielphase, Zeitnot-Auswertung
 - [x] A: Spielerprofil aggregieren und per API liefern
 - [x] B: Bot-Spiel: Stockfish mit Stärkeregler – der Coach zieht über `POST /api/bot/move` (PR #53), Stärke in den Einstellungen
-- [ ] B: Bot-Spiel: Maia-Stufen auswählbar – braucht Lc0/Maia im Backend
+- [x] B: Bot-Spiel: Maia-Stufen auswählbar – Gegnerwahl Automatisch/Maia/Stockfish im Coach (`b/maia-bots`)
 - [x] AB: Vertrag v2 – PR #35 (Profil, Analyse-Tags), Web-Seite PR #39, ergänzt um Bot-Zug und `pv` (PR #45)
 
 Zusätzlich erledigt (nicht geplant):
