@@ -178,10 +178,6 @@
   transition: r 0.12s;
 }
 
-.chart-dot:hover {
-  r: 7;
-}
-
 .dot-white {
   fill: var(--side-white);
 }
@@ -603,4 +599,83 @@ button.chip:hover {
     grid-column: 1 / -1;
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* --- Chart: hover tip and legend --- */
+.accuracy-plot {
+  position: relative;
+}
+
+.chart-date {
+  font-size: 11px;
+}
+
+.chart-guide {
+  stroke: var(--muted);
+  stroke-dasharray: 2 3;
+}
+
+.chart-tip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-bg);
+  box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.6);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+
+.chart-tip span,
+.chart-tip small {
+  color: var(--muted);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1.1rem;
+  margin: 0 0 0.7rem;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+
+.legend-dot.dot-white {
+  background: var(--side-white);
+}
+
+.legend-dot.dot-black {
+  background: var(--side-black);
+}
+
+.legend-line {
+  width: 1.2rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.legend-hint {
+  margin-left: auto;
 }

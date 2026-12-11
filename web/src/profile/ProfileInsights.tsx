@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { PlayerProfile } from '../api/schema.gen.ts'
 import type { PuzzleStart } from '../puzzles/puzzle.ts'
 import {
@@ -87,7 +88,11 @@ function AccuracyHero({
         {trend && (
           <p className={`accuracy-trend ${trend.change >= 0 ? 'up' : 'down'}`}>
             {trend.change >= 0 ? '▲' : '▼'} {num(Math.abs(trend.change))} Punkte
-            <span> zuletzt gegenüber davor</span>
+            <span>
+              {' '}
+              – deine letzten {trend.size} Partien: Ø {Math.round(trend.recent)} %, die {trend.size}{' '}
+              davor: Ø {Math.round(trend.before)} %
+            </span>
           </p>
         )}
       </div>
@@ -168,9 +173,10 @@ function AccuracyChart({
   history: readonly Point[]
   onOpenGame: (id: string) => void
 }) {
+  const [hover, setHover] = useState<number | null>(null)
   const W = 640
-  const H = 170
-  const pad = { l: 30, r: 8, t: 10, b: 18 }
+  const H = 190
+  const pad = { l: 34, r: 10, t: 10, b: 26 }
   if (history.length < 2)
     return <p className="hint">Ab zwei analysierten Partien gibt es hier eine Kurve.</p>
   const values = history.map((p) => p.accuracy)
@@ -184,53 +190,96 @@ function AccuracyChart({
     .join(' ')
   const grid = []
   for (let g = lo; g <= hi; g += hi - lo > 40 ? 20 : 10) grid.push(g)
+  // Dates under the chart: first, middle and last game.
+  const ticks = [...new Set([0, Math.floor((history.length - 1) / 2), history.length - 1])]
+  const shown = hover !== null ? history[hover] : null
+
   return (
-    <svg
-      className="accuracy-chart"
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label="Genauigkeit der letzten Partien"
-    >
-      <defs>
-        <linearGradient id="acc-area" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--accent)" stopOpacity="0.35" />
-          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {grid.map((g) => (
-        <g key={g}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(g)} y2={y(g)} className="chart-grid" />
-          <text x={pad.l - 6} y={y(g) + 4} className="chart-label">
-            {g}
+    <div className="accuracy-plot" onMouseLeave={() => setHover(null)}>
+      <svg
+        className="accuracy-chart"
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Genauigkeit pro Partie, älteste links, neueste rechts"
+      >
+        <defs>
+          <linearGradient id="acc-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--accent)" stopOpacity="0.35" />
+            <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {grid.map((g) => (
+          <g key={g}>
+            <line x1={pad.l} x2={W - pad.r} y1={y(g)} y2={y(g)} className="chart-grid" />
+            <text x={pad.l - 6} y={y(g) + 4} className="chart-label">
+              {g} %
+            </text>
+          </g>
+        ))}
+        {ticks.map((i) => (
+          <text
+            key={i}
+            x={x(i)}
+            y={H - 6}
+            className="chart-label chart-date"
+            textAnchor={i === 0 ? 'start' : i === history.length - 1 ? 'end' : 'middle'}
+          >
+            {dateShort.format(new Date(history[i].playedAt))}
           </text>
-        </g>
-      ))}
-      <path
-        d={`${line} L${x(history.length - 1)},${H - pad.b} L${x(0)},${H - pad.b} Z`}
-        fill="url(#acc-area)"
-      />
-      <path d={line} className="chart-avg" />
-      {history.map((p, i) => (
-        <circle
-          key={p.gameId}
-          cx={x(i)}
-          cy={y(p.accuracy)}
-          r="4.5"
-          className={`chart-dot dot-${p.color}`}
-          onClick={() => onOpenGame(p.gameId)}
+        ))}
+        <path
+          d={`${line} L${x(history.length - 1)},${H - pad.b} L${x(0)},${H - pad.b} Z`}
+          fill="url(#acc-area)"
+        />
+        <path d={line} className="chart-avg" />
+        {hover !== null && (
+          <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="chart-guide" />
+        )}
+        {history.map((p, i) => (
+          <circle
+            key={p.gameId}
+            cx={x(i)}
+            cy={y(p.accuracy)}
+            r={hover === i ? 7 : 4.5}
+            className={`chart-dot dot-${p.color}`}
+            onMouseEnter={() => setHover(i)}
+            onClick={() => onOpenGame(p.gameId)}
+          />
+        ))}
+      </svg>
+      {shown && hover !== null && (
+        <div
+          className="chart-tip"
+          style={{
+            left: `${(x(hover) / W) * 100}%`,
+            top: `${(y(shown.accuracy) / H) * 100}%`,
+          }}
         >
-          <title>
-            {dateShort.format(new Date(p.playedAt))} · {p.color === 'white' ? 'Weiß' : 'Schwarz'} ·{' '}
-            {num(p.accuracy)} % – Klick öffnet die Partie
-          </title>
-        </circle>
-      ))}
-      <text x={W - pad.r} y={H - 3} className="chart-label chart-legend">
-        Linie: Schnitt über 5 Partien · Punkte: einzelne Partien (hell = Weiß)
-      </text>
-    </svg>
+          <strong>{num(shown.accuracy)} % Genauigkeit</strong>
+          <span>
+            {dateShort.format(new Date(shown.playedAt))} · als{' '}
+            {shown.color === 'white' ? 'Weiß' : 'Schwarz'} · {TIME_CLASS[shown.timeClass]}
+          </span>
+          <small>Klick öffnet die Partie</small>
+        </div>
+      )}
+      <ul className="chart-legend">
+        <li>
+          <span className="legend-dot dot-white" /> eine Partie als Weiß
+        </li>
+        <li>
+          <span className="legend-dot dot-black" /> eine Partie als Schwarz
+        </li>
+        <li>
+          <span className="legend-line" /> Schnitt der letzten 5 Partien
+        </li>
+        <li className="legend-hint">Je höher ein Punkt, desto genauer hast du gespielt.</li>
+      </ul>
+    </div>
   )
 }
+
+const TIME_CLASS = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', daily: 'Täglich' } as const
 
 /* ---------- Focus ---------- */
 

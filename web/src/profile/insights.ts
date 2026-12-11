@@ -69,13 +69,13 @@ export function extremes(history: readonly Point[]): { best: Point; worst: Point
 export function accuracyTrend(
   history: readonly Point[],
   n = 10,
-): { recent: number; before: number; change: number } | null {
+): { recent: number; before: number; change: number; size: number } | null {
   if (history.length < 4) return null
   const size = Math.min(n, Math.floor(history.length / 2))
   const values = history.map((p) => p.accuracy)
   const recent = avg(values.slice(-size))!
   const before = avg(values.slice(-2 * size, -size))!
-  return { recent, before, change: recent - before }
+  return { recent, before, change: recent - before, size }
 }
 
 export interface PhaseRow {
