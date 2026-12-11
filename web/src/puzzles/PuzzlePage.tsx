@@ -9,6 +9,7 @@ import { PromotionPicker } from '../board/PromotionPicker.tsx'
 import { legalDests, needsPromotion, toSide } from '../board/game.ts'
 import { WinCelebration } from '../board/WinCelebration.tsx'
 import { useSettings } from '../settings/useSettings.ts'
+import { appendRecord } from './puzzleLog.ts'
 import {
   applyResult,
   chesscomEstimate,
@@ -63,6 +64,36 @@ export function PuzzlePage({ start }: { start?: PuzzleStart | null } = {}) {
   const [showSolution, setShowSolution] = useState(false)
   const [celebrated, setCelebrated] = useState<string | null>(null)
   const puzzleRef = useRef(0)
+  /** The puzzle on the board, for the local statistics log (puzzleLog.ts). */
+  const tracked = useRef<{
+    puzzle: PuzzleState['puzzle']
+    started: number
+    misses: number
+    hints: number
+    ratingAfter: number | null
+    logged: boolean
+  } | null>(null)
+
+  /** Writes the tracked puzzle to the log once: solved, or given up after trying. */
+  const logPuzzle = useCallback((solved: boolean) => {
+    const t = tracked.current
+    if (!t || t.logged) return
+    if (!solved && t.misses === 0 && t.hints === 0) return
+    t.logged = true
+    appendRecord({
+      id: t.puzzle.id,
+      at: new Date().toISOString(),
+      source: t.puzzle.source,
+      rating: t.puzzle.rating,
+      themes: t.puzzle.themes,
+      solved,
+      clean: solved && t.misses === 0 && t.hints === 0,
+      misses: t.misses,
+      hints: t.hints,
+      seconds: Math.round((Date.now() - t.started) / 1000),
+      ratingAfter: t.ratingAfter,
+    })
+  }, [])
 
   const loadRating = useCallback(async () => {
     const { data } = await api.GET('/api/puzzles/rating')
@@ -71,6 +102,8 @@ export function PuzzlePage({ start }: { start?: PuzzleStart | null } = {}) {
 
   const next = useCallback(
     async (choice = training) => {
+      logPuzzle(false)
+      tracked.current = null
       const id = ++puzzleRef.current
       const option = options.find((t) => t.id === choice) ?? options[0]
       setState(null)
@@ -99,6 +132,14 @@ export function PuzzlePage({ start }: { start?: PuzzleStart | null } = {}) {
           return
         }
         setState(startPuzzle(data))
+        tracked.current = {
+          puzzle: data,
+          started: Date.now(),
+          misses: 0,
+          hints: 0,
+          ratingAfter: null,
+          logged: false,
+        }
         setTimeout(() => {
           if (id === puzzleRef.current) setState((s) => s && triggerPlayed(s))
         }, TRIGGER_DELAY_MS)
@@ -118,7 +159,11 @@ export function PuzzlePage({ start }: { start?: PuzzleStart | null } = {}) {
       void loadRating()
       void next()
     }, 0)
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      // Leaving the page after trying counts as given up.
+      logPuzzle(false)
+    }
     // Only on first open; later puzzles come from the buttons.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -177,6 +222,8 @@ export function PuzzlePage({ start }: { start?: PuzzleStart | null } = {}) {
         setState(state)
         return
       }
+      if (tracked.current && data.ratingUpdate)
+        tracked.current.ratingAfter = data.ratingUpdate.after
       if (data.status === 'continue') {
         setTimeout(() => {
           if (id === puzzleRef.current) setState(applyResult(moved, data))
@@ -188,6 +235,7 @@ export function PuzzlePage({ start }: { start?: PuzzleStart | null } = {}) {
       if (data.status === 'failed') {
         // Show the wrong move briefly, then take it back for another try.
         setHelped(true)
+        if (tracked.current) tracked.current.misses++
         setTimeout(() => {
           if (id === puzzleRef.current) setState((s) => s && retry(s))
         }, MISS_MS)
@@ -195,6 +243,7 @@ export function PuzzlePage({ start }: { start?: PuzzleStart | null } = {}) {
         return
       }
       const clean = !helped
+      logPuzzle(true)
       setSession((s) =>
         clean
           ? { solved: s.solved + 1, helped: s.helped, streak: s.streak + 1 }
@@ -217,6 +266,7 @@ export function PuzzlePage({ start }: { start?: PuzzleStart | null } = {}) {
   async function askHint() {
     if (!state || state.phase !== 'solving') return
     setHelped(true)
+    if (tracked.current) tracked.current.hints++
     if (hint.stage === 1) return setHint({ stage: 2, uci: hint.uci })
     // The solution once the backend sent it, else the engine's best move.
     let uci = expectedMove(state)

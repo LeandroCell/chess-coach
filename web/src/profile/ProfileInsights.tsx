@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { PlayerProfile } from '../api/schema.gen.ts'
 import type { PuzzleStart } from '../puzzles/puzzle.ts'
 import {
@@ -8,7 +9,8 @@ import {
   focusList,
   motifRows,
   motifTip,
-  movingAverage,
+  accuracyBand,
+  linearTrend,
   openingRows,
   PHASE_NAMES,
   phaseRows,
@@ -87,7 +89,11 @@ function AccuracyHero({
         {trend && (
           <p className={`accuracy-trend ${trend.change >= 0 ? 'up' : 'down'}`}>
             {trend.change >= 0 ? '▲' : '▼'} {num(Math.abs(trend.change))} Punkte
-            <span> zuletzt gegenüber davor</span>
+            <span>
+              {' '}
+              – deine letzten {trend.size} Partien: Ø {Math.round(trend.recent)} %, die {trend.size}{' '}
+              davor: Ø {Math.round(trend.before)} %
+            </span>
           </p>
         )}
       </div>
@@ -161,6 +167,10 @@ function Gauge({ value }: { value: number }) {
   )
 }
 
+/**
+ * One bar per analysed game (oldest left), coloured by quality, with the
+ * regression line through all games as "your trend" and the overall average.
+ */
 function AccuracyChart({
   history,
   onOpenGame,
@@ -168,69 +178,137 @@ function AccuracyChart({
   history: readonly Point[]
   onOpenGame: (id: string) => void
 }) {
-  const W = 640
-  const H = 170
-  const pad = { l: 30, r: 8, t: 10, b: 18 }
+  const [hover, setHover] = useState<number | null>(null)
   if (history.length < 2)
-    return <p className="hint">Ab zwei analysierten Partien gibt es hier eine Kurve.</p>
+    return <p className="hint">Ab zwei analysierten Partien gibt es hier eine Grafik.</p>
+  const W = 640
+  const H = 200
+  const pad = { l: 36, r: 84, t: 12, b: 24 }
   const values = history.map((p) => p.accuracy)
-  const lo = Math.max(0, Math.floor((Math.min(...values) - 5) / 10) * 10)
-  const hi = Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10)
-  const x = (i: number) => pad.l + (i / (history.length - 1)) * (W - pad.l - pad.r)
-  const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b)
-  const smooth = movingAverage(values, 5)
-  const line = smooth
-    .map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
-    .join(' ')
-  const grid = []
-  for (let g = lo; g <= hi; g += hi - lo > 40 ? 20 : 10) grid.push(g)
+  const slot = (W - pad.l - pad.r) / history.length
+  const barW = Math.max(3, Math.min(22, slot * 0.62))
+  const cx = (i: number) => pad.l + slot * (i + 0.5)
+  const y = (v: number) => pad.t + (1 - v / 100) * (H - pad.t - pad.b)
+  const trend = linearTrend(values)
+  const mean = values.reduce((a, b) => a + b, 0) / values.length
+  const ticks = [...new Set([0, Math.floor((history.length - 1) / 2), history.length - 1])]
+  const shown = hover !== null ? history[hover] : null
+  const zones = [
+    { from: 75, to: 100, band: 'good', label: 'stark' },
+    { from: 50, to: 75, band: 'ok', label: 'solide' },
+    { from: 0, to: 50, band: 'weak', label: 'wackelig' },
+  ] as const
+  const trendEnd = trend ? trend.intercept + trend.slope * (history.length - 1) : 0
+
   return (
-    <svg
-      className="accuracy-chart"
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label="Genauigkeit der letzten Partien"
-    >
-      <defs>
-        <linearGradient id="acc-area" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--accent)" stopOpacity="0.35" />
-          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {grid.map((g) => (
-        <g key={g}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(g)} y2={y(g)} className="chart-grid" />
-          <text x={pad.l - 6} y={y(g) + 4} className="chart-label">
-            {g}
+    <div className="accuracy-plot" onMouseLeave={() => setHover(null)}>
+      <svg
+        className="accuracy-chart"
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Genauigkeit pro Partie als Balken, älteste links, mit Trendlinie"
+      >
+        {zones.map((z) => (
+          <g key={z.band}>
+            <rect
+              x={pad.l}
+              width={W - pad.l - pad.r}
+              y={y(z.to)}
+              height={y(z.from) - y(z.to)}
+              className={`zone zone-${z.band}`}
+            />
+            <text x={pad.l - 6} y={y(z.to) + 4} className="chart-label">
+              {z.to} %
+            </text>
+          </g>
+        ))}
+        {ticks.map((i) => (
+          <text
+            key={i}
+            x={cx(i)}
+            y={H - 6}
+            className="chart-label chart-date"
+            textAnchor={i === 0 ? 'start' : i === history.length - 1 ? 'end' : 'middle'}
+          >
+            {dateShort.format(new Date(history[i].playedAt))}
           </text>
-        </g>
-      ))}
-      <path
-        d={`${line} L${x(history.length - 1)},${H - pad.b} L${x(0)},${H - pad.b} Z`}
-        fill="url(#acc-area)"
-      />
-      <path d={line} className="chart-avg" />
-      {history.map((p, i) => (
-        <circle
-          key={p.gameId}
-          cx={x(i)}
-          cy={y(p.accuracy)}
-          r="4.5"
-          className={`chart-dot dot-${p.color}`}
-          onClick={() => onOpenGame(p.gameId)}
+        ))}
+        {history.map((p, i) => (
+          <rect
+            key={p.gameId}
+            x={cx(i) - barW / 2}
+            width={barW}
+            y={y(p.accuracy)}
+            height={y(0) - y(p.accuracy)}
+            rx={Math.min(4, barW / 2)}
+            className={`acc-bar band-${accuracyBand(p.accuracy)}${
+              hover === null ? '' : hover === i ? ' is-hover' : ' is-dim'
+            }`}
+            onMouseEnter={() => setHover(i)}
+            onClick={() => onOpenGame(p.gameId)}
+          />
+        ))}
+        <line x1={pad.l} x2={W - pad.r} y1={y(mean)} y2={y(mean)} className="chart-mean" />
+        <text x={W - pad.r + 6} y={y(mean) + 4} className="chart-tag tag-mean">
+          Ø {Math.round(mean)} %
+        </text>
+        {trend && (
+          <>
+            <line
+              x1={cx(0)}
+              x2={cx(history.length - 1)}
+              y1={y(trend.intercept)}
+              y2={y(trendEnd)}
+              className="chart-trend"
+            />
+            <text
+              x={W - pad.r + 6}
+              y={y(trendEnd) + (Math.abs(trendEnd - mean) < 6 ? (trendEnd > mean ? -8 : 16) : 4)}
+              className="chart-tag tag-trend"
+            >
+              Trend {trend.per10 >= 0 ? '▲' : '▼'}
+            </text>
+          </>
+        )}
+      </svg>
+      {shown && hover !== null && (
+        <div
+          className="chart-tip"
+          style={{
+            left: `${(cx(hover) / W) * 100}%`,
+            top: `${(y(shown.accuracy) / H) * 100}%`,
+          }}
         >
-          <title>
-            {dateShort.format(new Date(p.playedAt))} · {p.color === 'white' ? 'Weiß' : 'Schwarz'} ·{' '}
-            {num(p.accuracy)} % – Klick öffnet die Partie
-          </title>
-        </circle>
-      ))}
-      <text x={W - pad.r} y={H - 3} className="chart-label chart-legend">
-        Linie: Schnitt über 5 Partien · Punkte: einzelne Partien (hell = Weiß)
-      </text>
-    </svg>
+          <strong>{num(shown.accuracy)} % Genauigkeit</strong>
+          <span>
+            {dateShort.format(new Date(shown.playedAt))} · als{' '}
+            {shown.color === 'white' ? 'Weiß' : 'Schwarz'} · {TIME_CLASS[shown.timeClass]}
+          </span>
+          <small>Klick öffnet die Partie</small>
+        </div>
+      )}
+      <div className="chart-explain">
+        <p>
+          <strong>Jeder Balken ist eine Partie</strong> – links die älteste, rechts die neueste. Je
+          höher, desto genauer hast du gespielt: <span className="key band-good">grün ab 75 %</span>
+          , <span className="key band-ok">gelb ab 50 %</span>,{' '}
+          <span className="key band-weak">rot darunter</span>.
+        </p>
+        {trend && (
+          <p>
+            <span className="legend-trend" /> <strong>Trend</strong> (Gerade durch alle Partien):{' '}
+            {Math.abs(trend.per10) < 1
+              ? 'ungefähr gleichbleibend.'
+              : `${trend.per10 > 0 ? 'du wirst besser' : 'es geht bergab'} – etwa ${num(Math.abs(trend.per10))} Punkte pro 10 Partien.`}{' '}
+            <span className="legend-mean" /> Ø = dein Schnitt.
+          </p>
+        )}
+      </div>
+    </div>
   )
 }
+
+const TIME_CLASS = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', daily: 'Täglich' } as const
 
 /* ---------- Focus ---------- */
 

@@ -31,6 +31,32 @@ export function movingAverage(values: readonly number[], window = 5): number[] {
   return values.map((_, i) => avg(values.slice(Math.max(0, i - window + 1), i + 1))!)
 }
 
+/**
+ * Least-squares line through the values (x = game index). `per10` is the change
+ * over ten games in accuracy points.
+ */
+export function linearTrend(
+  values: readonly number[],
+): { slope: number; intercept: number; per10: number } | null {
+  const n = values.length
+  if (n < 3) return null
+  const mx = (n - 1) / 2
+  const my = values.reduce((a, b) => a + b, 0) / n
+  let num = 0
+  let den = 0
+  values.forEach((v, i) => {
+    num += (i - mx) * (v - my)
+    den += (i - mx) ** 2
+  })
+  const slope = num / den
+  return { slope, intercept: my - slope * mx, per10: slope * 10 }
+}
+
+/** Quality band of one game's accuracy, for the colour of its bar. */
+export function accuracyBand(accuracy: number): 'good' | 'ok' | 'weak' {
+  return accuracy >= 75 ? 'good' : accuracy >= 50 ? 'ok' : 'weak'
+}
+
 export interface AccuracySplit {
   label: string
   accuracy: number
@@ -69,13 +95,13 @@ export function extremes(history: readonly Point[]): { best: Point; worst: Point
 export function accuracyTrend(
   history: readonly Point[],
   n = 10,
-): { recent: number; before: number; change: number } | null {
+): { recent: number; before: number; change: number; size: number } | null {
   if (history.length < 4) return null
   const size = Math.min(n, Math.floor(history.length / 2))
   const values = history.map((p) => p.accuracy)
   const recent = avg(values.slice(-size))!
   const before = avg(values.slice(-2 * size, -size))!
-  return { recent, before, change: recent - before }
+  return { recent, before, change: recent - before, size }
 }
 
 export interface PhaseRow {
