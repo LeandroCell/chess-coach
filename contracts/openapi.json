@@ -1630,10 +1630,9 @@
           },
           "multipv": {
             "type": "integer",
-            "maximum": 5,
             "minimum": 1,
-            "description": "Number of engine lines in `lines` (default 1)",
-            "default": 1
+            "maximum": 5,
+            "description": "Number of engine lines in `lines` (optional, default 1)"
           }
         },
         "required": [

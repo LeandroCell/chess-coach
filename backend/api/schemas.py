@@ -319,12 +319,19 @@ class PositionRequest(ApiModel):
 
 
 class EvaluateRequest(PositionRequest):
-    multipv: int = Field(
-        default=1,
-        ge=1,
-        le=MAX_MULTIPV,
-        description="Number of engine lines in `lines` (default 1)",
-    )
+    # Optional without a "default" in the schema: openapi-typescript would make it required.
+    multipv: Annotated[
+        int | None,
+        Field(ge=1, le=MAX_MULTIPV),
+        WithJsonSchema(
+            {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": MAX_MULTIPV,
+                "description": "Number of engine lines in `lines` (optional, default 1)",
+            }
+        ),
+    ] = None
 
 
 class PositionEvaluation(ApiModel):

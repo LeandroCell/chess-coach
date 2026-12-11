@@ -120,7 +120,7 @@ def get_analysis_status(game_id: GameId, session: SessionDep) -> AnalysisStatus:
 )
 def evaluate(body: EvaluateRequest, request: Request, session: SessionDep) -> PositionEvaluation:
     board = chess.Board(body.fen)  # validated in EvaluateRequest
-    settings = replace(quick_settings(), multipv=body.multipv)
+    settings = replace(quick_settings(), multipv=body.multipv or 1)
     try:
         with request.app.state.quick_engine.use() as engine:
             result = evaluate_cached(session, engine, board, settings)
