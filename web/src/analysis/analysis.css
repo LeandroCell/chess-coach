@@ -153,6 +153,7 @@
   /* Scrolls by itself when tall, so it never slides under the move list. */
   flex: 0 1 auto;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 0.7rem 0.75rem;
   border-bottom: 1px solid var(--line);
@@ -168,7 +169,7 @@
   display: grid;
   gap: 0.1rem;
   min-width: 0;
-  padding: 0.5rem 0.65rem 0.45rem;
+  padding: 0.3rem 0.6rem;
   border-radius: var(--radius-sm);
 }
 
@@ -198,7 +199,7 @@
 }
 
 .accuracy-value {
-  font-size: 1.7rem;
+  font-size: 1.2rem;
   font-weight: 780;
   letter-spacing: -0.02em;
   line-height: 1.05;
@@ -373,4 +374,53 @@
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   font-size: 0.84rem;
   line-height: 1.45;
+}
+
+/* Ratings overview: closed by default so the move list keeps the focus. */
+.quality-details summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.1rem;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  list-style: none;
+}
+
+.quality-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.quality-details summary::before {
+  content: '▸';
+  transition: transform 0.15s;
+}
+
+.quality-details[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.quality-details summary:hover {
+  color: var(--text);
+}
+
+.quality-chips {
+  display: flex;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+.quality-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--mark);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.quality-chip .q-badge {
+  margin: 0;
 }

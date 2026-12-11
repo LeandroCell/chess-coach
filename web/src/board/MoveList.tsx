@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { QualityBadge } from '../analysis/QualityBadge.tsx'
-import { QUALITY_INFO, type Quality } from '../analysis/moveQuality.ts'
+import { NOTABLE, QUALITY_INFO, type Quality } from '../analysis/moveQuality.ts'
 import '../analysis/analysis.css'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
@@ -34,13 +34,14 @@ export function MoveList({ moves, ply, onSelect, note, mark }: MoveListProps) {
           <span className="move-number">{number}.</span>
           {[white, black].map((cell, i) => {
             if (!cell) return <span key={i} />
-            const kind = mark?.(cell.ply)
+            const rated = mark?.(cell.ply)
+            const kind = rated && NOTABLE.has(rated) ? rated : undefined
             return (
               <span key={i} className="move-cell">
                 <button
                   className={`move${cell.ply === ply ? ' move-current' : ''}${kind ? ` move-${kind}` : ''}`}
                   onClick={() => onSelect(cell.ply)}
-                  title={kind && QUALITY_INFO[kind].label}
+                  title={rated && QUALITY_INFO[rated].label}
                 >
                   {formatSan(cell.san, settings.notation)}
                   {kind && <QualityBadge quality={kind} />}
