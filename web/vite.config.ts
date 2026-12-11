@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   // ONNX Runtime (Piper voice) finds its .wasm via explicit URLs; pre-bundling would break that.
   optimizeDeps: { exclude: ['onnxruntime-web', '@mintplex-labs/piper-tts-web'] },
+  // The Piper worker loads its runtime lazily (code splitting), which needs ES-module workers.
+  worker: { format: 'es' },
   server: {
     // In 'api' mode the app calls /api/... on its own origin; forward that to the backend.
     proxy: { '/api': 'http://127.0.0.1:8000' },

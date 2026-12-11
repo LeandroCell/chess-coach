@@ -23,9 +23,7 @@ export function MoveList({ moves, ply, onSelect, note, mark }: MoveListProps) {
 
   // Keep the highlighted move in view while stepping through a long game.
   useEffect(() => {
-    listRef.current
-      ?.querySelector('.move-current')
-      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    listRef.current?.querySelector('.move-current')?.scrollIntoView({ block: 'nearest' })
   }, [ply])
 
   return (

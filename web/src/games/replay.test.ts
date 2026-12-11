@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { Chess } from 'chess.js'
 import type { GameMove } from '../api/schema.gen.ts'
 import {
   chessAt,
+  positionsOf,
   clocksAt,
   fenAt,
   formatClock,
@@ -78,5 +80,22 @@ describe('replay helpers', () => {
     expect(formatSpent(1.3)).toBe('1.3s')
     expect(formatSpent(42.4)).toBe('42s')
     expect(formatSpent(125)).toBe('2:05')
+  })
+})
+
+describe('positionsOf', () => {
+  it('has one entry per ply with turn, check and material', () => {
+    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    const sans = ['e4', 'f5', 'exf5', 'g5', 'Qh5']
+    const chess = new Chess(start)
+    const moves = sans.map((san) => {
+      const m = chess.move(san)
+      return { san, fenAfter: chess.fen(), uci: m.lan } as unknown as GameMove
+    })
+    const positions = positionsOf(start, moves)
+    expect(positions).toHaveLength(6)
+    expect(positions[0].turn).toBe('white')
+    expect(positions[3].material.captured.white).toEqual(['p'])
+    expect(positions[5].inCheck).toBe(true)
   })
 })
