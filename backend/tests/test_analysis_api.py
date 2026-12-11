@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -283,6 +284,41 @@ def test_explanation_matches_the_fixture_shape(client):
     assert first["text"] == "Der Zug war in Ordnung." and first["provider"] == "ollama"
     assert (first["cached"], second["cached"]) == (False, True)
     assert client.post(f"{GAME}/moves/99/explanation").status_code == 404
+
+
+def read_events(text: str) -> list[tuple[str, dict]]:
+    events = []
+    for block in text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        events.append((lines["event"], json.loads(lines["data"])))
+    return events
+
+
+def test_explanation_stream_sends_checked_sentences_then_the_result(client):
+    from tests.test_explain import StreamingProvider
+
+    assert client.post(f"{GAME}/moves/6/explanation/stream").status_code == 409
+    client.post(f"{GAME}/analysis")
+    assert client.post(f"{GAME}/moves/6/explanation/stream").status_code == 503
+    provider = StreamingProvider([], pieces=["Der Zug war ungenau. ", "Besser war Entwicklung."])
+    client.app.state.explain_provider_factory = lambda: provider
+    assert client.post(f"{GAME}/moves/99/explanation/stream").status_code == 404
+
+    response = client.post(f"{GAME}/moves/6/explanation/stream")
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = read_events(response.text)
+    assert events[:2] == [
+        ("sentence", {"text": "Der Zug war ungenau."}),
+        ("sentence", {"text": "Besser war Entwicklung."}),
+    ]
+    kind, done = events[2]
+    assert kind == "done"
+    assert set(done) == set(load_fixture("move-explanation.json"))
+    assert done["text"] == "Der Zug war ungenau. Besser war Entwicklung."
+    assert done["cached"] is False
+
+    # Stored: the normal endpoint returns it from the cache.
+    assert client.post(f"{GAME}/moves/6/explanation").json()["cached"] is True
 
 
 def test_warmup_loads_a_local_model_in_the_background(client):

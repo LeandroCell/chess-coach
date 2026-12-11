@@ -34,6 +34,8 @@ Alle JSON-Fixtures wurden gegen die Schemas in `openapi.json` validiert.
 
 ## Konventionen
 
+- Streaming: `POST /api/games/{gameId}/moves/{ply}/explanation/stream` antwortet mit Server-Sent Events (`sentence`, `reset`, `done`, `error`, Beschreibung im Vertrag). Mit `fetch` lesen, `EventSource` kann kein POST. Keine Fixture-Datei, die Form von `done` ist `move-explanation.json`.
+
 - Ratings: Puzzle-Schwierigkeit und Puzzle-Rating sind auf der Lichess-Skala; `chesscomEstimate` ist derselbe Wert grob auf der Chess.com-Skala (ChessGoals-Tabelle, Issue #62). Bot-Elo ist Chess.com-Skala.
 - `Opening`: Name, ECO und Buchlinie (`line`) aus der Lichess-Eröffnungsliste (CC0), sobald `scripts/download-openings.sh` gelaufen ist; tiefste benannte Stellung der Partie gewinnt, Zugumstellungen eingeschlossen. Sonst der grobe Chess.com-Name und `line: []` (Issue #73). Jeder Halbzug in `line` hat `book`: `true` aus der Liste, `false` für die Fortsetzung mit der Stockfish-Hauptvariante bis 20 Halbzüge (Issue #73; wird pro Eröffnung einmal berechnet und kann anfangs fehlen).
 
