@@ -110,7 +110,7 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 
 ## Puzzles
 
-- Reiter „Puzzles“ (`src/puzzles/PuzzlePage.tsx`): `GET /api/puzzles/next` (Training „Gemischt“, „Eigene Fehler“ = `source=own-game`, sonst `theme`), Gegnerzug nach 0,7 s automatisch, jeder eigene Zug geht an `POST /api/puzzles/{id}/attempt` (alle eigenen Züge bisher). Das Backend entscheidet weiter/gelöst/verfehlt; bei verfehlt roter (gespielt) und grüner (richtig) Pfeil, Lösung auf Knopfdruck. Rating aus `GET /api/puzzles/rating`.
+- Reiter „Puzzles“ (`src/puzzles/PuzzlePage.tsx`): `GET /api/puzzles/next` (Training „Gemischt“, „Eigene Fehler“ = `source=own-game`, sonst `theme`), Gegnerzug nach 0,7 s automatisch, jeder eigene Zug geht an `POST /api/puzzles/{id}/attempt` (alle eigenen Züge bisher). Das Backend entscheidet weiter/gelöst/verfehlt. Bei verfehlt roter Pfeil, der Zug wird zurückgenommen und der Spieler hat unbegrenzt weitere Versuche (nur der erste abgeschlossene Versuch zählt im Backend fürs Rating). Hinweis-Knopf: 1× markiert die Figur, 2× zeigt den Zug als Pfeil (Lösung aus dem Backend, sonst bester Zug aus `evaluatePosition`). Konfetti nur ohne Hilfe. Schwierigkeit als grobe Chess.com-Schätzung (`chesscomEstimate`, Stützwerte als Faustregel, nicht offiziell) neben dem Lichess-Wert. Rating aus `GET /api/puzzles/rating`.
 - Ablauf ohne UI in `puzzle.ts` (mit Tests), Themennamen deutsch (`themeLabels`).
 - Achtung: chessground bindet Maus-Ereignisse nur, wenn das Brett beim Erzeugen interaktiv ist. Darum bekommt das Brett während des Gegnerzugs eine leere `dests`-Map statt `undefined`.
 

@@ -75,11 +75,6 @@
   background: color-mix(in srgb, var(--win) 14%, var(--row));
 }
 
-.status-failed {
-  border-left-color: var(--loss);
-  background: color-mix(in srgb, var(--loss) 14%, var(--row));
-}
-
 .puzzle-facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -155,4 +150,27 @@
   .puzzle-layout {
     grid-template-columns: 1fr;
   }
+}
+
+.puzzle-sub {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.status-missed {
+  border-left-color: var(--loss);
+  background: color-mix(in srgb, var(--loss) 14%, var(--row));
+}
+
+.puzzle-hint {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--row);
+  font-weight: 650;
+}
+
+.puzzle-hint:disabled {
+  opacity: 0.5;
 }

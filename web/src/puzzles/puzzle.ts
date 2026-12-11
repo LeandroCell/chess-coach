@@ -5,7 +5,7 @@ import type { Puzzle, PuzzleAttemptResult } from '../api/schema.gen.ts'
  * Puzzle flow without UI: the opponent's triggering move is played first,
  * then the player moves; the backend checks every move (never this code).
  */
-export type Phase = 'intro' | 'solving' | 'checking' | 'solved' | 'failed'
+export type Phase = 'intro' | 'solving' | 'checking' | 'missed' | 'solved'
 
 export interface PuzzleState {
   puzzle: Puzzle
@@ -14,9 +14,12 @@ export interface PuzzleState {
   /** Only the player's moves (sent to the backend). */
   playerMoves: string[]
   phase: Phase
-  /** Full solution once finished (player and opponent moves after the trigger). */
+  /** Full solution once the backend sent it (player and opponent moves after the trigger). */
   solution: string[] | null
+  /** Rating change of the first finished try (only that one counts). */
   ratingChange: { before: number; after: number } | null
+  /** Wrong moves so far; the player may try again as often as they like. */
+  misses: number
 }
 
 export function startPuzzle(puzzle: Puzzle): PuzzleState {
@@ -27,6 +30,7 @@ export function startPuzzle(puzzle: Puzzle): PuzzleState {
     phase: 'intro',
     solution: null,
     ratingChange: null,
+    misses: 0,
   }
 }
 
@@ -50,6 +54,10 @@ export function applyResult(state: PuzzleState, result: PuzzleAttemptResult): Pu
   const ratingChange = result.ratingUpdate
     ? { before: result.ratingUpdate.before, after: result.ratingUpdate.after }
     : null
+  const finished = {
+    solution: result.solution ?? state.solution,
+    ratingChange: state.ratingChange ?? ratingChange,
+  }
   if (result.status === 'continue') {
     return {
       ...state,
@@ -57,7 +65,54 @@ export function applyResult(state: PuzzleState, result: PuzzleAttemptResult): Pu
       phase: 'solving',
     }
   }
-  return { ...state, phase: result.status, solution: result.solution, ratingChange }
+  if (result.status === 'failed') {
+    return { ...state, ...finished, phase: 'missed', misses: state.misses + 1 }
+  }
+  return { ...state, ...finished, phase: 'solved' }
+}
+
+/** Take the wrong move back; the player tries again from the same position. */
+export function retry(state: PuzzleState): PuzzleState {
+  if (state.phase !== 'missed') return state
+  return {
+    ...state,
+    line: state.line.slice(0, -1),
+    playerMoves: state.playerMoves.slice(0, -1),
+    phase: 'solving',
+  }
+}
+
+/**
+ * The move the player should find now, if the solution is already known
+ * (the backend sends it with the first finished try).
+ */
+export function expectedMove(state: PuzzleState): string | null {
+  return state.solution?.[state.playerMoves.length * 2] ?? null
+}
+
+/**
+ * Rough Chess.com equivalent of a Lichess puzzle rating, interpolated between
+ * anchor points. Only an estimate for orientation (Lichess ratings run higher,
+ * most at low levels); the anchors are a rule of thumb, not an official table.
+ */
+const CHESSCOM_ANCHORS: [lichess: number, chesscom: number][] = [
+  [400, 100],
+  [1000, 500],
+  [1500, 1100],
+  [2000, 1700],
+  [2500, 2350],
+  [3000, 2900],
+]
+
+export function chesscomEstimate(lichess: number): number {
+  const a = CHESSCOM_ANCHORS
+  if (lichess <= a[0][0]) return a[0][1]
+  for (let i = 1; i < a.length; i++) {
+    const [l0, c0] = a[i - 1]
+    const [l1, c1] = a[i]
+    if (lichess <= l1) return Math.round((c0 + ((lichess - l0) / (l1 - l0)) * (c1 - c0)) / 10) * 10
+  }
+  return a.at(-1)![1] + (lichess - a.at(-1)![0])
 }
 
 /** Board position after the given UCI moves from the puzzle FEN (chess.js only replays). */

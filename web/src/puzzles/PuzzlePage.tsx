@@ -1,6 +1,7 @@
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Chess, Square } from 'chess.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { evaluatePosition } from '../analysis/evaluate.ts'
 import { api, errorMessage } from '../api/client.ts'
 import type { PuzzleRating } from '../api/schema.gen.ts'
 import { ChessBoard } from '../board/ChessBoard.tsx'
@@ -9,6 +10,9 @@ import { WinCelebration } from '../board/WinCelebration.tsx'
 import { useSettings } from '../settings/useSettings.ts'
 import {
   applyResult,
+  chesscomEstimate,
+  expectedMove,
+  retry,
   playerMoved,
   positionAfter,
   solutionSan,
@@ -24,6 +28,11 @@ import './puzzles.css'
 const TRIGGER_DELAY_MS = 700
 /** Pause before the opponent's reply. */
 const REPLY_DELAY_MS = 350
+/** How long a wrong move stays on the board before it is taken back. */
+const MISS_MS = 900
+
+/** Hint stages: 1 = highlight the piece, 2 = show the move. */
+type Hint = { stage: 0 } | { stage: 1 | 2; uci: string }
 
 type Load =
   { kind: 'loading' } | { kind: 'empty'; message: string } | { kind: 'error'; message: string }
@@ -42,7 +51,10 @@ export function PuzzlePage() {
   const [rating, setRating] = useState<PuzzleRating | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<{ from: Square; to: Square } | null>(null)
-  const [session, setSession] = useState({ solved: 0, failed: 0, streak: 0 })
+  const [session, setSession] = useState({ solved: 0, helped: 0, streak: 0 })
+  const [hint, setHint] = useState<Hint>({ stage: 0 })
+  /** True once a hint was used or a move missed in this puzzle. */
+  const [helped, setHelped] = useState(false)
   const [showSolution, setShowSolution] = useState(false)
   const [celebrated, setCelebrated] = useState<string | null>(null)
   const puzzleRef = useRef(0)
@@ -59,6 +71,8 @@ export function PuzzlePage() {
       setState(null)
       setError(null)
       setShowSolution(false)
+      setHint({ stage: 0 })
+      setHelped(false)
       setLoad({ kind: 'loading' })
       try {
         const { data, error, response } = await api.GET('/api/puzzles/next', {
@@ -135,7 +149,7 @@ export function PuzzlePage() {
   const turn = toSide(chess.turn())
   const myTurn = phase === 'solving' && turn === puzzle.playerColor
   const lastUci = state.line.at(-1)
-  const done = phase === 'solved' || phase === 'failed'
+  const done = phase === 'solved'
 
   async function commit(from: Square, to: Square, promotion?: string) {
     if (!state || state.phase !== 'solving') return
@@ -143,6 +157,7 @@ export function PuzzlePage() {
     const id = puzzleRef.current
     const moved = playerMoved(state, uci)
     setState(moved)
+    setHint({ stage: 0 })
     try {
       const { data, error } = await api.POST('/api/puzzles/{puzzleId}/attempt', {
         params: { path: { puzzleId: state.puzzle.id } },
@@ -160,11 +175,22 @@ export function PuzzlePage() {
         }, REPLY_DELAY_MS)
         return
       }
-      setState(applyResult(moved, data))
+      const after = applyResult(moved, data)
+      setState(after)
+      if (data.status === 'failed') {
+        // Show the wrong move briefly, then take it back for another try.
+        setHelped(true)
+        setTimeout(() => {
+          if (id === puzzleRef.current) setState((s) => s && retry(s))
+        }, MISS_MS)
+        if (state.misses === 0) void loadRating()
+        return
+      }
+      const clean = !helped
       setSession((s) =>
-        data.status === 'solved'
-          ? { solved: s.solved + 1, failed: s.failed, streak: s.streak + 1 }
-          : { solved: s.solved, failed: s.failed + 1, streak: 0 },
+        clean
+          ? { solved: s.solved + 1, helped: s.helped, streak: s.streak + 1 }
+          : { solved: s.solved, helped: s.helped + 1, streak: 0 },
       )
       void loadRating()
     } catch {
@@ -180,20 +206,35 @@ export function PuzzlePage() {
     else void commit(from, to)
   }
 
-  // After a miss: red arrow for the played move, green for the right one.
+  async function askHint() {
+    if (!state || state.phase !== 'solving') return
+    setHelped(true)
+    if (hint.stage === 1) return setHint({ stage: 2, uci: hint.uci })
+    // The solution once the backend sent it, else the engine's best move.
+    let uci = expectedMove(state)
+    if (!uci) {
+      try {
+        uci = (await evaluatePosition(chess.fen())).bestMove?.uci ?? null
+      } catch {
+        setError('Für einen Hinweis braucht das Backend Stockfish.')
+        return
+      }
+    }
+    if (uci) setHint({ stage: 1, uci })
+  }
+
+  // Wrong move: red arrow. Hint: circle on the piece, then the move as an arrow.
   const shapes: DrawShape[] = []
-  if (phase === 'failed' && state.solution) {
-    const missIndex = (state.playerMoves.length - 1) * 2
-    const right = state.solution[missIndex]
+  if (phase === 'missed') {
     const [pf, pt] = toSquares(state.playerMoves.at(-1)!)
     shapes.push({ orig: pf, dest: pt, brush: 'red' })
-    if (right) {
-      const [rf, rt] = toSquares(right)
-      shapes.push({ orig: rf, dest: rt, brush: 'green' })
-    }
+  } else if (hint.stage > 0 && 'uci' in hint) {
+    const [hf, ht] = toSquares(hint.uci)
+    shapes.push(
+      hint.stage === 1 ? { orig: hf, brush: 'green' } : { orig: hf, dest: ht, brush: 'green' },
+    )
   }
-  const boardFen =
-    phase === 'failed' ? positionAfter(puzzle.fen, state.line.slice(0, -1)).fen() : chess.fen()
+  const boardFen = chess.fen()
   const solution =
     done && state.solution ? solutionSan(puzzle.fen, puzzle.opponentMove, state.solution) : []
   const change = state.ratingChange
@@ -220,12 +261,12 @@ export function PuzzlePage() {
             // Never undefined while the puzzle runs: chessground binds input only
             // to boards that are created interactive.
             dests={done ? undefined : myTurn && !pending ? legalDests(chess) : new Map()}
-            lastMove={phase === 'failed' || !lastUci ? undefined : toSquares(lastUci)}
-            inCheck={phase !== 'failed' && chess.inCheck()}
+            lastMove={lastUci ? toSquares(lastUci) : undefined}
+            inCheck={chess.inCheck()}
             onMove={handleMove}
             shapes={shapes}
           />
-          {phase === 'solved' && settings.winCelebration && celebrated !== puzzle.id && (
+          {phase === 'solved' && !helped && settings.winCelebration && celebrated !== puzzle.id && (
             <WinCelebration
               title="Gelöst!"
               subtitle={change !== null ? `${signed(change)} Punkte` : 'Stark gespielt'}
@@ -240,23 +281,29 @@ export function PuzzlePage() {
             {(phase === 'solving' || phase === 'checking') && (
               <>
                 <strong>{puzzle.playerColor === 'white' ? 'Weiß' : 'Schwarz'} am Zug</strong>
-                <span>Finde den besten Zug.</span>
+                <span>
+                  {hint.stage === 1
+                    ? 'Mit der markierten Figur geht es weiter.'
+                    : hint.stage === 2
+                      ? 'Der grüne Pfeil zeigt den Zug.'
+                      : state.misses > 0
+                        ? `Neuer Versuch (${state.misses}× daneben). Du hast unbegrenzt Versuche.`
+                        : 'Finde den besten Zug.'}
+                </span>
+              </>
+            )}
+            {phase === 'missed' && (
+              <>
+                <strong>Das war es nicht.</strong>
+                <span>Der Zug wird zurückgenommen, versuch es nochmal.</span>
               </>
             )}
             {phase === 'solved' && (
               <>
-                <strong>Gelöst!</strong>
+                <strong>{helped ? 'Geschafft!' : 'Gelöst!'}</strong>
                 <span>
-                  {change !== null ? `Puzzle-Rating ${signed(change)}` : 'Stark gespielt.'}
-                </span>
-              </>
-            )}
-            {phase === 'failed' && (
-              <>
-                <strong>Nicht ganz.</strong>
-                <span>
-                  Grün ist der richtige Zug
-                  {change !== null ? ` · Puzzle-Rating ${signed(change)}` : ''}.
+                  {helped ? 'Mit Hinweis oder nach Fehlversuch. ' : ''}
+                  {change !== null ? `Puzzle-Rating ${signed(change)}` : ''}
                 </span>
               </>
             )}
@@ -282,9 +329,13 @@ export function PuzzlePage() {
           {error && <p className="stats-error">{error}</p>}
 
           <dl className="puzzle-facts">
-            <div>
+            <div title="Grobe Umrechnung der Lichess-Puzzlewertung auf Chess.com, nur zur Orientierung">
               <dt>Schwierigkeit</dt>
-              <dd>{puzzle.rating}</dd>
+              <dd>
+                ca. {chesscomEstimate(puzzle.rating)}
+                <span className="puzzle-sub"> Chess.com</span>
+              </dd>
+              <span className="puzzle-sub">Lichess {puzzle.rating}</span>
             </div>
             <div>
               <dt>Quelle</dt>
@@ -319,12 +370,22 @@ export function PuzzlePage() {
             </a>
           )}
 
+          {!done && (
+            <button
+              className="puzzle-hint"
+              onClick={() => void askHint()}
+              disabled={phase !== 'solving' || hint.stage === 2}
+            >
+              💡 {hint.stage === 0 ? 'Hinweis' : 'Zug zeigen'}
+            </button>
+          )}
+
           <div className="puzzle-session">
             <span>
               <strong className="good">{session.solved}</strong> gelöst
             </span>
             <span>
-              <strong className="bad">{session.failed}</strong> verfehlt
+              <strong>{session.helped}</strong> mit Hilfe
             </span>
             <span>
               <strong>{session.streak}</strong> in Folge
