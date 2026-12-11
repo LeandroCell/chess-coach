@@ -71,13 +71,14 @@ Die Schnittstelle steht in [`contracts/openapi.json`](contracts/openapi.json). D
 
 Voraussetzungen: Git, [uv](https://docs.astral.sh/uv/) (Python), Node.js + [pnpm](https://pnpm.io/). Skripte in Git Bash ausführen.
 
-**1. Stockfish holen** (bleibt lokal, nicht im Git)
+**1. Stockfish und Eröffnungsliste holen** (bleiben lokal, nicht im Git)
 
 ```bash
 scripts/download-stockfish.sh
+scripts/download-openings.sh         # Lichess-Eröffnungsliste: Namen, Buchzüge, Theorie (~400 KB)
 ```
 
-Das Skript entpackt auch unter Windows ohne `unzip` (über `tar.exe` von Windows oder PowerShell) und gibt am Ende die Zeile `STOCKFISH_PATH=...` für `backend/.env` aus.
+Ohne die Eröffnungsliste gibt es nur die groben Chess.com-Namen und keine Buchzüge; wird sie später geholt, bekommen auch alte Analysen ihre Buchzüge. Das Stockfish-Skript entpackt auch unter Windows ohne `unzip` (über `tar.exe` von Windows oder PowerShell) und gibt am Ende die Zeile `STOCKFISH_PATH=...` für `backend/.env` aus.
 
 **2. Backend starten**
 
@@ -108,7 +109,6 @@ pnpm dev
 ```bash
 scripts/download-maia.sh             # alle Maia-Netze, unter Windows auch Lc0; danach LC0_PATH in backend/.env
 scripts/download-puzzles.sh          # Lichess-Puzzle-Datenbank
-scripts/download-openings.sh         # Lichess-Eröffnungsliste (Namen und Buchzüge, ~400 KB)
 cd backend && uv run python -m puzzles.lichess   # Puzzles einlesen (--limit N zum Testen)
 ```
 
