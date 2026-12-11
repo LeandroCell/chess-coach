@@ -85,7 +85,8 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
   - Spielerkarte: Schach-Rang aus Trophäenpunkten (Bauer bis König, `rankFor`), Rating-Verlauf, Serien (`records.ts` `overview`).
   - „Fast geschafft“ (`almostThere`), Rekorde (`records`), 23 Errungenschaften in fünf Gruppen mit Stufen Bronze bis Diamant als Sechseck-Medaillen (`achievements.ts`, Metallfarben als Tokens `--bronze` … `--diamond` in `index.css`); geheime bleiben verdeckt, bis sie freigeschaltet sind.
   - „Wo du Punkte liegen lässt“ aus dem Profil: Partiephasen, verpasste Motive (`motifName`), Zeitnot.
-  - Eine Eröffnungstabelle mit Partien, Siegen/Remis/Niederlagen und Gewinnrate, aufklappbar nach Varianten (`openingStats.ts`).
+  - Rating pro Chess.com-Modus (Bullet, Blitz, Rapid, Täglich; `ratings.ts`, `RatingSection.tsx`): eigene Wertung aus den Partien, Verlauf als Diagramm, Veränderung und Ø pro Partie für 7 Tage, 30 Tage, 3 Monate, 1 Jahr oder gesamt (Startwert = letzte Partie vor dem Zeitraum).
+  - Eine Eröffnungstabelle (Klick auf eine Eröffnung zeigt Idee, Hauptlinie, Pläne und Merksatz aus `openingTheory.ts`, handgeschrieben, Linien per Test auf Legalität geprüft; Klick auf eine Variante zeigt deren Idee) mit Partien, Siegen/Remis/Niederlagen und Gewinnrate, aufklappbar nach Varianten (`openingStats.ts`).
 - Eröffnungsnamen: `openingDetail` (`src/games/openingName.ts`) teilt den Chess.com-Namen in Familie, Variante und Schlusszüge; angezeigt über `OpeningLabel`. Das freie Brett erkennt zusätzlich bekannte Varianten (`src/board/openings.ts`, Namen „Familie: Variante“).
 - Sobald das Backend ein Spielerprofil liefert (Roadmap A), die Statistik von dort beziehen statt selbst zu zählen.
 

@@ -11,11 +11,15 @@ import {
   rankFor,
   type Achievement,
   type Category,
+  type MyGame,
 } from './achievements.ts'
 import { openingStats, winRate, type Record3 } from './openingStats.ts'
 import { motifName, overview, records, type Overview } from './records.ts'
 import { useAllGames } from './useAllGames.ts'
 import { useProfile } from './useProfile.ts'
+import { theoryFor } from './openingTheory.ts'
+import { RatingSection } from './RatingSection.tsx'
+import { MODES, playedModes, ratingSeries } from './ratings.ts'
 import './stats.css'
 
 const CATEGORIES: Category[] = ['Siege', 'Ausdauer', 'Stil', 'Präzision', 'Geheim']
@@ -77,7 +81,9 @@ function Stats({
 
   return (
     <div className="stats">
-      <PlayerCard name={me} stats={stats} points={points} />
+      <PlayerCard name={me} stats={stats} points={points} games={mine} />
+
+      <RatingSection games={mine} />
 
       {near.length > 0 && (
         <section>
@@ -133,7 +139,17 @@ function Stats({
 }
 
 /** Rank from trophy points, rating curve and the key numbers. */
-function PlayerCard({ name, stats, points }: { name: string; stats: Overview; points: number }) {
+function PlayerCard({
+  name,
+  stats,
+  points,
+  games,
+}: {
+  name: string
+  stats: Overview
+  points: number
+  games: readonly MyGame[]
+}) {
   const { rank, next, progress } = rankFor(points)
   const streak =
     stats.streak > 0
@@ -158,12 +174,15 @@ function PlayerCard({ name, stats, points }: { name: string; stats: Overview; po
             : `${points} Punkte · höchster Rang`}
         </span>
       </div>
-      <div className="player-rating">
-        <span className="tile-label">Rating</span>
-        <strong className="rating-now">{stats.rating ?? '–'}</strong>
-        <span className="rating-peak">Bestwert {stats.peakRating ?? '–'}</span>
-        <Sparkline values={stats.ratingHistory} />
-      </div>
+      <ul className="player-modes" aria-label="Rating pro Modus">
+        {playedModes(games).map((m) => (
+          <li key={m.mode}>
+            <span className="tile-label">{MODES.find((x) => x.id === m.mode)!.label}</span>
+            <strong>{m.rating}</strong>
+            <Sparkline values={ratingSeries(games, m.mode).map((p) => p.rating)} />
+          </li>
+        ))}
+      </ul>
       <dl className="player-tiles">
         <div>
           <dt>Partien</dt>
@@ -411,6 +430,11 @@ function WeakSpots({ profile }: { profile: PlayerProfile }) {
 function OpeningTable({ games, me }: { games: readonly GameSummary[]; me: string }) {
   const [color, setColor] = useState<Color | 'all'>('all')
   const [open, setOpen] = useState<string | null>(null)
+  const [variation, setVariation] = useState<string | null>(null)
+  const toggle = (family: string) => {
+    setOpen(open === family ? null : family)
+    setVariation(null)
+  }
   const rows = useMemo(
     () => openingStats(games, me, color === 'all' ? undefined : color),
     [games, me, color],
@@ -450,32 +474,28 @@ function OpeningTable({ games, me }: { games: readonly GameSummary[]; me: string
           <tbody>
             {rows.map((row) => {
               const expanded = open === row.family
-              const canExpand = row.variations.some((v) => v.name)
+              const named = row.variations.filter((v) => v.name)
               return (
                 <Fragment key={row.family}>
                   <tr
                     className={`opening-row${expanded ? ' expanded' : ''}`}
-                    onClick={() => canExpand && setOpen(expanded ? null : row.family)}
+                    onClick={() => toggle(row.family)}
                   >
                     <td>
                       <span className="opening-cell">
-                        <span className={`chevron${canExpand ? '' : ' chevron-none'}`} aria-hidden>
+                        <span className="chevron" aria-hidden>
                           ›
                         </span>
-                        {canExpand ? (
-                          <button
-                            className="opening-toggle"
-                            aria-expanded={expanded}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setOpen(expanded ? null : row.family)
-                            }}
-                          >
-                            {row.family}
-                          </button>
-                        ) : (
-                          row.family
-                        )}
+                        <button
+                          className="opening-toggle"
+                          aria-expanded={expanded}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggle(row.family)
+                          }}
+                        >
+                          {row.family}
+                        </button>
                       </span>
                     </td>
                     <td className="num">{row.games}</td>
@@ -487,10 +507,30 @@ function OpeningTable({ games, me }: { games: readonly GameSummary[]; me: string
                     </td>
                     <td className="num muted">{dateFormat.format(new Date(row.lastPlayed))}</td>
                   </tr>
+                  {expanded && (
+                    <tr className="theory-row">
+                      <td colSpan={5}>
+                        <TheoryPanel family={row.family} variation={variation} />
+                      </td>
+                    </tr>
+                  )}
                   {expanded &&
+                    named.length > 0 &&
                     row.variations.map((v) => (
-                      <tr key={v.name ?? ''} className="variation-row">
-                        <td>{v.name ?? 'ohne Variante'}</td>
+                      <tr
+                        key={v.name ?? ''}
+                        className={`variation-row${v.name && v.name === variation ? ' selected' : ''}`}
+                        onClick={() => v.name && setVariation(v.name === variation ? null : v.name)}
+                      >
+                        <td>
+                          {v.name ? (
+                            <button className="opening-toggle" aria-pressed={v.name === variation}>
+                              {v.name}
+                            </button>
+                          ) : (
+                            'ohne Variante'
+                          )}
+                        </td>
                         <td className="num">{v.games}</td>
                         <td>
                           <ResultBar record={v} />
@@ -527,4 +567,48 @@ function WinRate({ record }: { record: Record3 }) {
   const rate = winRate(record) ?? 0
   const tone = rate >= 60 ? 'good' : rate < 40 ? 'bad' : 'even'
   return <span className={`win-rate rate-${tone}`}>{rate} %</span>
+}
+
+/** Opening theory for the open row: idea, main line, plans, rule of thumb. */
+function TheoryPanel({ family, variation }: { family: string; variation: string | null }) {
+  const t = theoryFor(family, variation)
+  if (!t) {
+    return (
+      <div className="theory">
+        <p className="theory-idea">Zu dieser Eröffnung gibt es noch keine Erklärung.</p>
+      </div>
+    )
+  }
+  return (
+    <div className="theory">
+      <div className="theory-main">
+        <h4>{variation && t.variationIdea ? variation : family}</h4>
+        <p className="theory-idea">{t.variationIdea ?? t.idea}</p>
+        {t.variationIdea && <p className="theory-family">{t.idea}</p>}
+        <p className="theory-line" aria-label="Hauptlinie">
+          {t.line.map((san, i) => (
+            <span key={i}>
+              {i % 2 === 0 && <span className="theory-num">{i / 2 + 1}.</span>}
+              {san}{' '}
+            </span>
+          ))}
+        </p>
+      </div>
+      <dl className="theory-plans">
+        <div>
+          <dt>Plan für Weiß</dt>
+          <dd>{t.white}</dd>
+        </div>
+        <div>
+          <dt>Plan für Schwarz</dt>
+          <dd>{t.black}</dd>
+        </div>
+        <div className="theory-remember">
+          <dt>Merke</dt>
+          <dd>{t.remember}</dd>
+        </div>
+      </dl>
+      {!variation && <p className="theory-hint">Tipp: Klick auf eine Variante für ihre Idee.</p>}
+    </div>
+  )
 }

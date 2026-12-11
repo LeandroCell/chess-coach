@@ -112,37 +112,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.player-rating {
-  grid-area: rating;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas:
-    'label label'
-    'now peak'
-    'spark spark';
-  align-items: baseline;
-  gap: 0 0.6rem;
-}
-
-.player-rating .tile-label {
-  grid-area: label;
-}
-
-.rating-now {
-  grid-area: now;
-  font-size: 2rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.rating-peak {
-  grid-area: peak;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
 .sparkline {
-  grid-area: spark;
   width: 100%;
   height: 3.5rem;
   overflow: visible;
@@ -766,5 +736,283 @@
   .opening-table th:nth-child(5),
   .opening-table td:nth-child(5) {
     display: none;
+  }
+}
+
+/* --- Rating per mode --- */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.mode-tab {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'icon name'
+    'icon rating'
+    'icon games';
+  column-gap: 0.75rem;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+  text-align: left;
+}
+
+.mode-tab.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  background:
+    radial-gradient(
+      ellipse 80% 140% at 0% 50%,
+      color-mix(in srgb, var(--accent) 20%, transparent),
+      transparent 70%
+    ),
+    var(--panel-bg);
+}
+
+.mode-icon {
+  grid-area: icon;
+  font-size: 1.6rem;
+  color: var(--accent);
+}
+
+.mode-name {
+  grid-area: name;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.mode-rating {
+  grid-area: rating;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mode-games {
+  grid-area: games;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.rating-panel {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+}
+
+.rating-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rating-peak-all {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.rating-figures div {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+}
+
+.rating-figures dt {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.rating-figures dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.3rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-record {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.rating-empty {
+  margin: 0;
+}
+
+.rating-chart {
+  width: 100%;
+  height: auto;
+}
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-dasharray: 3 4;
+}
+
+.chart-tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-area {
+  fill: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.chart-dot {
+  stroke: var(--panel-bg);
+  stroke-width: 2;
+  fill: var(--muted);
+}
+
+.dot-win {
+  fill: var(--win);
+}
+
+.dot-loss {
+  fill: var(--loss);
+}
+
+@media (max-width: 760px) {
+  .rating-figures {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.player-modes {
+  grid-area: rating;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.6rem;
+}
+
+.player-modes li {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.player-modes strong {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Opening theory --- */
+.theory-row td {
+  padding: 0 0.6rem 0.6rem;
+}
+
+.theory {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 0.6rem 1.2rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--row));
+  cursor: default;
+}
+
+.theory h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+}
+
+.theory-idea {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.theory-family {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.theory-line {
+  margin: 0.6rem 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.theory-num {
+  margin-right: 0.15rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.theory-plans {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.theory-plans dt {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.theory-plans dd {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.theory-remember {
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+.theory-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.variation-row {
+  cursor: pointer;
+}
+
+.variation-row.selected td {
+  background: var(--current);
+}
+
+@media (max-width: 760px) {
+  .theory {
+    grid-template-columns: 1fr;
   }
 }
