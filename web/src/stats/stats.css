@@ -408,19 +408,22 @@
 
 .achievement-body {
   display: grid;
+  /* minmax(0, …): long words must not push the body wider than the card. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.3rem;
   min-width: 0;
   flex: 1;
 }
 
 .achievement-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  line-height: 1.25;
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 .achievement-level {
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   background: linear-gradient(145deg, var(--medal-hi), var(--medal-lo));
@@ -439,7 +442,6 @@
 .achievement-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem;
 }
 
@@ -476,6 +478,9 @@
 }
 
 .achievement-value {
+  flex-shrink: 0;
+  margin-left: auto;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;

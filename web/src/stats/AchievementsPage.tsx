@@ -311,10 +311,7 @@ function AchievementCard({ achievement: a }: { achievement: Achievement }) {
         <span className="badge-hex">{hidden ? '?' : a.icon}</span>
       </span>
       <div className="achievement-body">
-        <div className="achievement-title">
-          <strong>{hidden ? 'Geheim' : a.title}</strong>
-          {a.level > 0 && <span className="achievement-level">{LEVEL_NAMES[a.level - 1]}</span>}
-        </div>
+        <strong className="achievement-title">{hidden ? 'Geheim' : a.title}</strong>
         <p className="achievement-goal">
           {hidden
             ? 'Wird verraten, sobald du sie freischaltest.'
@@ -329,6 +326,7 @@ function AchievementCard({ achievement: a }: { achievement: Achievement }) {
                 <span key={i} className={`tier tier-${i + 1}${i < a.level ? ' tier-done' : ''}`} />
               ))}
             </span>
+            {a.level > 0 && <span className="achievement-level">{LEVEL_NAMES[a.level - 1]}</span>}
             <span className="achievement-value">{done ? a.value : `${a.value} / ${a.next}`}</span>
           </div>
         )}
