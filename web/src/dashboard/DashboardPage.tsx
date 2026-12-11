@@ -1,23 +1,9 @@
-import type { DailyPlan, DailyTask, PlayerProfile } from '../api/schema.gen.ts'
-import type { PuzzleStart } from '../puzzles/puzzle.ts'
+import type { DailyPlan, DailyTask } from '../api/schema.gen.ts'
+import { ProfileInsights, type InsightActions } from '../profile/ProfileInsights.tsx'
 import { myUsername } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
-import { motifName } from '../stats/records.ts'
-import { Sparkline } from '../stats/Sparkline.tsx'
 import { useProfile } from '../stats/useProfile.ts'
-import '../stats/stats.css'
-import {
-  accuracyTrend,
-  dayProgress,
-  nextTask,
-  PHASE_NAMES,
-  phaseErrors,
-  taskDone,
-  taskStart,
-  taskText,
-  timeTroubleRates,
-  weakestPhase,
-} from './daily.ts'
+import { dayProgress, nextTask, TASK_COLOR, taskDone, taskStart, taskText } from './daily.ts'
 import './dashboard.css'
 import { useDaily } from './useDaily.ts'
 
@@ -28,10 +14,11 @@ const dayFormat = new Intl.DateTimeFormat('de-DE', {
 })
 
 /** Start page: today's training plan and what the profile says to work on. */
-export function DashboardPage({ onTrain }: { onTrain: (start: PuzzleStart) => void }) {
+export function DashboardPage({ actions }: { actions: InsightActions }) {
   const { settings } = useSettings()
   const daily = useDaily()
-  const profile = useProfile(myUsername(settings))
+  const username = myUsername(settings)
+  const profile = useProfile(username)
 
   return (
     <section className="dashboard">
@@ -39,198 +26,155 @@ export function DashboardPage({ onTrain }: { onTrain: (start: PuzzleStart) => vo
       {daily.kind === 'error' && (
         <p className="stats-error">Tagesplan nicht verfügbar: {daily.message}</p>
       )}
-      {daily.kind === 'ready' && <DailyCard plan={daily.plan} onTrain={onTrain} />}
+      {daily.kind === 'ready' && <DailyCard plan={daily.plan} onTrain={actions.onTrain} />}
+
+      <header className="dashboard-section">
+        <h2>Dein Profil</h2>
+        <span>Die ganze Auswertung steht unter Errungenschaften.</span>
+      </header>
       {profile ? (
-        <ProfileCard profile={profile} onTrain={onTrain} />
+        <ProfileInsights profile={profile} mode="summary" actions={actions} />
       ) : (
-        !myUsername(settings) && (
-          <p className="hint">
-            Trag in den Einstellungen deinen Chess.com-Namen ein, dann erscheint hier dein Profil.
-          </p>
-        )
+        <p className="hint">
+          {username
+            ? 'Profil wird geladen …'
+            : 'Trag in den Einstellungen deinen Chess.com-Namen ein, dann erscheint hier dein Profil.'}
+        </p>
       )}
     </section>
   )
 }
 
-function DailyCard({ plan, onTrain }: { plan: DailyPlan; onTrain: (start: PuzzleStart) => void }) {
+function DailyCard({ plan, onTrain }: { plan: DailyPlan; onTrain: InsightActions['onTrain'] }) {
   const progress = dayProgress(plan)
   const next = nextTask(plan)
   const review = plan.tasks.find((t) => t.kind === 'review')
   const extraReviews = review ? plan.reviewsDue - (review.target - review.done) : 0
   const date = new Date(`${plan.date}T12:00:00`)
+  const left = progress.target - progress.done
 
   return (
-    <article className="daily-card">
-      <header className="daily-head">
-        <div
-          className="daily-ring"
-          style={{ '--p': `${progress.share * 360}deg` } as React.CSSProperties}
-          role="img"
-          aria-label={`${progress.done} von ${progress.target} Puzzles erledigt`}
-        >
-          <span>
-            <strong>{progress.done}</strong>/{progress.target}
-          </span>
-        </div>
-        <div className="daily-title">
-          <h2>Dein Training heute</h2>
-          <p className="daily-date">{dayFormat.format(date)}</p>
-          <p className="daily-status">
-            {next
-              ? `Noch ${progress.target - progress.done} Puzzles, dann ist der Tag geschafft.`
-              : 'Alles erledigt für heute. Stark!'}
-          </p>
-        </div>
-        {next && (
-          <button className="daily-go" onClick={() => onTrain(taskStart(next))}>
-            {progress.done === 0 ? 'Loslegen' : 'Weitermachen'}: {taskText(next).title}
-          </button>
-        )}
-      </header>
-
-      <ol className="daily-tasks">
-        {plan.tasks.map((task, i) => (
-          <TaskRow key={i} task={task} onTrain={onTrain} />
-        ))}
-      </ol>
-
-      {extraReviews > 0 && (
-        <p className="daily-note">
-          {extraReviews === 1
-            ? '1 weitere eigene Stellung ist fällig'
-            : `${extraReviews} weitere eigene Stellungen sind fällig`}{' '}
-          – unter Puzzles → „Eigene Fehler“ kannst du sie gleich mitmachen.
+    <article className={next ? 'daily-card' : 'daily-card day-done'}>
+      <DayRing plan={plan} />
+      <div className="daily-body">
+        <p className="daily-date">{dayFormat.format(date)}</p>
+        <h2>{next ? 'Dein Training heute' : 'Tagesziel geschafft!'}</h2>
+        <p className="daily-status">
+          {next
+            ? `Noch ${left} ${left === 1 ? 'Puzzle' : 'Puzzles'} – etwa ${Math.max(1, Math.round(left * 1.5))} Minuten.`
+            : 'Alle Aufgaben erledigt. Wer mag, macht einfach weiter.'}
         </p>
-      )}
+        <ol className="daily-tasks">
+          {plan.tasks.map((task, i) => (
+            <TaskRow key={i} task={task} onTrain={onTrain} />
+          ))}
+        </ol>
+        <div className="daily-foot">
+          {next && (
+            <button className="daily-go" onClick={() => onTrain(taskStart(next))}>
+              {progress.done === 0 ? 'Loslegen' : 'Weitermachen'}: {taskText(next).title}
+            </button>
+          )}
+          {extraReviews > 0 && (
+            <p className="daily-note">
+              + {extraReviews} weitere eigene Stellungen sind fällig (Puzzles → „Eigene Fehler“).
+            </p>
+          )}
+        </div>
+      </div>
     </article>
   )
 }
 
-function TaskRow({ task, onTrain }: { task: DailyTask; onTrain: (start: PuzzleStart) => void }) {
+/** One arc per task (length = its share of the day), filled as far as it is done. */
+function DayRing({ plan }: { plan: DailyPlan }) {
+  const progress = dayProgress(plan)
+  const r = 64
+  const C = 2 * Math.PI * r
+  const gap = plan.tasks.length > 1 ? 10 : 0
+  // Arc i starts after the full length (incl. gap) of all tasks before it.
+  const lengths = plan.tasks.map((task) => (task.target / Math.max(1, progress.target)) * C)
+  const arcs = plan.tasks.map((task, i) => {
+    const len = lengths[i]
+    const start = lengths.slice(0, i).reduce((a, b) => a + b, 0)
+    const filled = (Math.min(task.done, task.target) / Math.max(1, task.target)) * (len - gap)
+    return { task, start, len: len - gap, filled }
+  })
+  return (
+    <div className="day-ring">
+      <svg
+        viewBox="0 0 160 160"
+        role="img"
+        aria-label={`${progress.done} von ${progress.target} Puzzles erledigt`}
+      >
+        <g transform="rotate(-90 80 80)">
+          {arcs.map(({ task, start, len, filled }, i) => (
+            <g key={i}>
+              <circle
+                cx="80"
+                cy="80"
+                r={r}
+                className="ring-track"
+                strokeDasharray={`${len} ${C}`}
+                strokeDashoffset={-start}
+              />
+              {filled > 0 && (
+                <circle
+                  cx="80"
+                  cy="80"
+                  r={r}
+                  className="ring-fill"
+                  style={{ stroke: TASK_COLOR[task.kind] }}
+                  strokeDasharray={`${filled} ${C}`}
+                  strokeDashoffset={-start}
+                />
+              )}
+            </g>
+          ))}
+        </g>
+      </svg>
+      <div className="day-ring-center">
+        {progress.share >= 1 ? (
+          <strong className="day-ring-check">✓</strong>
+        ) : (
+          <>
+            <strong>{progress.done}</strong>
+            <span>von {progress.target}</span>
+          </>
+        )}
+        <small>{Math.round(progress.share * 100)} %</small>
+      </div>
+    </div>
+  )
+}
+
+function TaskRow({ task, onTrain }: { task: DailyTask; onTrain: InsightActions['onTrain'] }) {
   const { title, why } = taskText(task)
   const done = taskDone(task)
   const share = task.target === 0 ? 1 : Math.min(task.done, task.target) / task.target
   return (
-    <li className={done ? 'daily-task task-done' : 'daily-task'}>
+    <li
+      className={done ? 'daily-task task-done' : 'daily-task'}
+      style={{ '--task': TASK_COLOR[task.kind] } as React.CSSProperties}
+    >
       <span className="task-check" aria-hidden>
         {done ? '✓' : ''}
       </span>
       <div className="task-main">
-        <strong>{title}</strong>
+        <div className="task-line">
+          <strong>{title}</strong>
+          <span className="task-count">
+            {Math.min(task.done, task.target)}/{task.target}
+          </span>
+        </div>
         <span className="task-why">{why}</span>
         <span className="task-bar" aria-hidden>
           <span style={{ width: `${share * 100}%` }} />
         </span>
       </div>
-      <span className="task-count">
-        {Math.min(task.done, task.target)}/{task.target}
-      </span>
       <button className="task-start" onClick={() => onTrain(taskStart(task))}>
         {done ? 'Mehr' : 'Starten'}
       </button>
     </li>
-  )
-}
-
-const pct = (n: number) => `${Math.round(n)} %`
-
-function ProfileCard({
-  profile,
-  onTrain,
-}: {
-  profile: PlayerProfile
-  onTrain: (start: PuzzleStart) => void
-}) {
-  const trend = accuracyTrend(profile)
-  const phases = phaseErrors(profile)
-  const worst = weakestPhase(profile)
-  const maxPer10 = Math.max(...phases.map((p) => p.per10 ?? 0), 0.1)
-  const motifs = [...profile.motifs].sort((a, b) => b.missed - a.missed).slice(0, 3)
-  const time = timeTroubleRates(profile)
-
-  return (
-    <article className="profile-card">
-      <header className="stats-heading">
-        <h2>Dein Profil</h2>
-        <span className="stats-count">
-          {profile.gamesAnalyzed} von {profile.gamesTotal} Partien analysiert
-        </span>
-      </header>
-
-      <div className="profile-grid">
-        <section className="profile-box">
-          <h3>Genauigkeit</h3>
-          <p className="profile-big">
-            {profile.averageAccuracy === null ? '–' : pct(profile.averageAccuracy)}
-          </p>
-          {trend && (
-            <p className={trend.change >= 0 ? 'profile-trend up' : 'profile-trend down'}>
-              {trend.change >= 0 ? '▲' : '▼'} {Math.abs(trend.change).toFixed(1)} Punkte in den
-              letzten Partien
-            </p>
-          )}
-          <Sparkline values={profile.accuracyHistory.slice(-30).map((p) => p.accuracy)} />
-        </section>
-
-        <section className="profile-box">
-          <h3>Fehler pro 10 Züge</h3>
-          <ul className="phase-bars">
-            {phases.map(({ phase, per10 }) => (
-              <li key={phase} className={phase === worst ? 'phase-worst' : undefined}>
-                <span>{PHASE_NAMES[phase]}</span>
-                <span className="phase-track" aria-hidden>
-                  <span style={{ width: `${((per10 ?? 0) / maxPer10) * 100}%` }} />
-                </span>
-                <span className="phase-value">{per10 === null ? '–' : per10.toFixed(1)}</span>
-              </li>
-            ))}
-          </ul>
-          {worst && (
-            <p className="profile-note">
-              Im <strong>{PHASE_NAMES[worst]}</strong> passieren dir die meisten Fehler.
-            </p>
-          )}
-        </section>
-
-        <section className="profile-box">
-          <h3>Oft übersehen</h3>
-          {motifs.length === 0 ? (
-            <p className="profile-note">Noch keine Motive – erst ein paar Partien analysieren.</p>
-          ) : (
-            <ul className="motif-train">
-              {motifs.map((m) => (
-                <li key={m.motif}>
-                  <span>{motifName(m.motif)}</span>
-                  <span className="motif-count">{m.missed}×</span>
-                  <button onClick={() => onTrain({ source: 'lichess', theme: m.motif })}>
-                    Üben
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="profile-box">
-          <h3>Zeitnot</h3>
-          {time ? (
-            <>
-              <p className="profile-big">{pct(time.trouble)}</p>
-              <p className="profile-note">
-                Fehler in Zeitnot, sonst {pct(time.otherwise)}.{' '}
-                {time.trouble > time.otherwise
-                  ? 'Unter Druck wird es deutlich wackliger.'
-                  : 'Unter Druck bleibst du ruhig.'}
-                {profile.timeTrouble.gamesLostOnTime > 0 &&
-                  ` ${profile.timeTrouble.gamesLostOnTime}× auf Zeit verloren.`}
-              </p>
-            </>
-          ) : (
-            <p className="profile-note">Kaum Züge in Zeitnot – gut eingeteilt.</p>
-          )}
-        </section>
-      </div>
-    </article>
   )
 }

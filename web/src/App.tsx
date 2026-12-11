@@ -64,6 +64,15 @@ export default function App() {
     setPuzzleStart(start)
   }
 
+  /** Buttons on the start page and the trophy room: train a motif, open a game. */
+  const actions = {
+    onTrain: train,
+    onOpenGame: (gameId: string) => {
+      show('games')
+      setOpenGame(gameId)
+    },
+  }
+
   return (
     <main>
       <header className="app-header">
@@ -90,7 +99,7 @@ export default function App() {
       {view === 'settings' ? (
         <SettingsPage imports={imports} />
       ) : view === 'achievements' ? (
-        <AchievementsPage key={imports.revision} />
+        <AchievementsPage key={imports.revision} actions={actions} />
       ) : view === 'puzzles' ? (
         // New key per start: the page opens with that training.
         <PuzzlePage
@@ -98,7 +107,7 @@ export default function App() {
           start={puzzleStart}
         />
       ) : view === 'today' ? (
-        <DashboardPage onTrain={train} />
+        <DashboardPage actions={actions} />
       ) : view === 'board' ? (
         <BoardTab />
       ) : openGame ? (
