@@ -993,6 +993,88 @@
         }
       }
     },
+    "/api/games/{gameId}/moves/{ply}/explanation/stream": {
+      "post": {
+        "tags": [
+          "explain"
+        ],
+        "summary": "Explain a move sentence by sentence as the model writes it (issue #93)",
+        "operationId": "streamMoveExplanation",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ply",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "1-based half-move index"
+            },
+            "description": "1-based half-move index"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Server-Sent Events (read with fetch, EventSource cannot POST):\n\n- `event: sentence`, data `{\"text\": \"...\"}`: the next sentence; already checked against the\n  engine lines, like the whole answer of explainMove.\n- `event: reset`, data `{}`: drop the sentences shown so far; a corrected answer follows.\n- `event: done`, data `MoveExplanation`: the full text, stored like explainMove.\n- `event: error`, data `Error`: the model failed or kept naming wrong moves; nothing stored.\n\nA stored explanation comes at once as sentences plus done (cached true). Errors before\nthe stream starts are answered like explainMove (404, 409, 503).",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game or move not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Analysis not finished; see /analysis/status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No language model configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/explain/warmup": {
       "post": {
         "tags": [
