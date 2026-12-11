@@ -4,6 +4,8 @@
  * is turned into words first: "Nxe5+" -> "Springer schlägt e5, Schach".
  */
 
+import { DEFAULT_VOICE, type VoiceId, voiceById } from './voices.ts'
+
 const PIECES: Record<string, string> = {
   K: 'König',
   Q: 'Dame',
@@ -113,6 +115,16 @@ let current: HTMLAudioElement | null = null
 
 const onProgress = (share: number) => {
   if (status.kind !== 'ready') setStatus({ kind: 'loading', share })
+}
+
+/** Piper voice in use (setting `coachVoice`). */
+let voice: VoiceId = DEFAULT_VOICE
+export function setSpeechVoice(id: VoiceId) {
+  if (id === voice) return
+  voice = id
+  stopSpeaking()
+  // The new voice loads on next use; a failed one gets another chance.
+  setStatus({ kind: 'idle' })
 }
 
 /** 0 = silent, 1 = normalised to full scale, up to 3 = compressed louder. */
@@ -228,12 +240,13 @@ export function speak(text: string, { interrupt = true } = {}) {
   const spoken = toSpeech(text)
   if (status.kind === 'fallback') return systemSpeak(spoken)
   const gen = generation
-  for (const sentence of sentences(spoken)) {
+  const parts = sentences(spoken)
+  parts.forEach((sentence, index) => {
     // Compute one after the other (one model), play in order as soon as ready.
     const audio = synthChain.then(async () => {
       if (gen !== generation) return null
       const { synthesize } = await import('./piperClient.ts')
-      const blob = await synthesize(sentence, onProgress)
+      const blob = await synthesize(sentence, voiceById(voice).piper, onProgress)
       if (status.kind !== 'ready') setStatus({ kind: 'ready' })
       return blob
     })
@@ -247,10 +260,13 @@ export function speak(text: string, { interrupt = true } = {}) {
       } catch (e) {
         if (status.kind === 'fallback' || gen !== generation) return
         setStatus({ kind: 'fallback', reason: (e as Error).message })
-        systemSpeak(spoken)
+        // Only one voice at a time: drop the Piper sentences still queued and let
+        // the browser voice say the rest, from the sentence that failed.
+        generation++
+        systemSpeak(parts.slice(index).join(' '))
       }
     })
-  }
+  })
 }
 
 export function stopSpeaking() {
@@ -270,7 +286,7 @@ export function prepareVoice() {
   if (status.kind !== 'idle') return
   setStatus({ kind: 'loading', share: 0 })
   import('./piperClient.ts')
-    .then(({ loadVoice }) => loadVoice(onProgress))
+    .then(({ loadVoice }) => loadVoice(voiceById(voice).piper, onProgress))
     .then(() => setStatus({ kind: 'ready' }))
     .catch((e: unknown) => setStatus({ kind: 'fallback', reason: (e as Error).message }))
 }

@@ -8,7 +8,7 @@ import { PuzzlePage } from './puzzles/PuzzlePage.tsx'
 import { useAutoImport } from './games/useAutoImport.ts'
 import { AchievementsPage } from './stats/AchievementsPage.tsx'
 import { SettingsPage } from './settings/SettingsPage.tsx'
-import { setSpeechVolume, stopSpeaking } from './explain/speech.ts'
+import { setSpeechVoice, setSpeechVolume, stopSpeaking } from './explain/speech.ts'
 import { useSettings } from './settings/useSettings.ts'
 import { useMe } from './games/useMe.ts'
 
@@ -34,6 +34,7 @@ export default function App() {
   const [puzzleStart, setPuzzleStart] = useState<PuzzleStart | null>(null)
   const { settings } = useSettings()
   useEffect(() => setSpeechVolume(settings.speechVolume), [settings.speechVolume])
+  useEffect(() => setSpeechVoice(settings.coachVoice), [settings.coachVoice])
   // Leaving a page (other tab, back to the list) ends whatever the voice was saying.
   useEffect(() => stopSpeaking(), [view, openGame])
   useEffect(() => {

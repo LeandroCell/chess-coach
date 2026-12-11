@@ -1,8 +1,8 @@
 /**
- * Natural German voice that runs locally in the browser: Piper (MIT) with the
- * "Thorsten" voice (CC0) on ONNX Runtime Web.
+ * Natural German voice that runs locally in the browser: Piper (MIT) on ONNX
+ * Runtime Web, with one of the voices in voices.ts.
  *
- * The voice model (~63 MB) is downloaded once from Hugging Face and then kept in
+ * Each voice model (up to ~63 MB) is downloaded once from Hugging Face and then kept in
  * the browser's private file storage (OPFS), so later use works offline. The
  * runtime files (ONNX and the phonemizer) are bundled by Vite from node_modules,
  * no CDN. This module is loaded lazily, only when something is spoken.
@@ -13,14 +13,25 @@ import ortMjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url'
 import piperData from '@diffusionstudio/piper-wasm/build/piper_phonemize.data?url'
 import piperWasm from '@diffusionstudio/piper-wasm/build/piper_phonemize.wasm?url'
 
-export const VOICE_ID = 'de_DE-thorsten-medium'
+import type { PiperVoiceId } from './voices.ts'
 
 let session: Promise<TtsSession> | null = null
+let sessionVoice: PiperVoiceId | null = null
 
-/** Starts the session once; `onProgress` gets the model download (0..1). */
-export function loadVoice(onProgress: (share: number) => void): Promise<TtsSession> {
-  session ??= TtsSession.create({
-    voiceId: VOICE_ID,
+/**
+ * Starts the session for `voice` (again only when the voice changes);
+ * `onProgress` gets the model download (0..1).
+ */
+export function loadVoice(
+  voice: PiperVoiceId,
+  onProgress: (share: number) => void,
+): Promise<TtsSession> {
+  if (session && sessionVoice === voice) return session
+  // The library keeps one global session; drop it so the new voice loads.
+  TtsSession._instance = null
+  sessionVoice = voice
+  session = TtsSession.create({
+    voiceId: voice,
     progress: (p) => {
       if (p.url.endsWith('.onnx') && p.total > 0) onProgress(p.loaded / p.total)
     },
@@ -32,13 +43,18 @@ export function loadVoice(onProgress: (share: number) => void): Promise<TtsSessi
     },
   }).catch((e: unknown) => {
     session = null
+    sessionVoice = null
     throw e
   })
   return session
 }
 
 /** Audio (WAV) for one piece of text. */
-export async function synthesize(text: string, onProgress: (share: number) => void): Promise<Blob> {
-  const tts = await loadVoice(onProgress)
+export async function synthesize(
+  text: string,
+  voice: PiperVoiceId,
+  onProgress: (share: number) => void,
+): Promise<Blob> {
+  const tts = await loadVoice(voice, onProgress)
   return tts.predict(text)
 }

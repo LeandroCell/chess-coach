@@ -3,9 +3,11 @@
  * computation, which would freeze the page (e.g. while stepping through a game).
  */
 import { loadVoice, synthesize } from './piperVoice.ts'
+import type { PiperVoiceId } from './voices.ts'
 
 export type WorkerRequest =
-  { id: number; kind: 'load' } | { id: number; kind: 'speak'; text: string }
+  | { id: number; kind: 'load'; voice: PiperVoiceId }
+  | { id: number; kind: 'speak'; text: string; voice: PiperVoiceId }
 
 export type WorkerResponse =
   | { id: number; kind: 'progress'; share: number }
@@ -18,10 +20,10 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   const progress = (share: number) => post({ id: data.id, kind: 'progress', share })
   try {
     if (data.kind === 'load') {
-      await loadVoice(progress)
+      await loadVoice(data.voice, progress)
       post({ id: data.id, kind: 'done' })
     } else {
-      post({ id: data.id, kind: 'done', blob: await synthesize(data.text, progress) })
+      post({ id: data.id, kind: 'done', blob: await synthesize(data.text, data.voice, progress) })
     }
   } catch (e) {
     post({ id: data.id, kind: 'error', message: e instanceof Error ? e.message : String(e) })
