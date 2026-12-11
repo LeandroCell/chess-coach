@@ -216,7 +216,7 @@ const LINES: [name: string, ...moves: string[][]][] = [
 ]
 
 /** Piece placement + side to move: equal for transposed move orders. */
-const positionKey = (fen: string) => fen.split(' ').slice(0, 2).join(' ')
+export const positionKey = (fen: string) => fen.split(' ').slice(0, 2).join(' ')
 
 let index: Map<string, string> | undefined
 
@@ -232,6 +232,24 @@ export function openingIndex(): Map<string, string> {
     }
   }
   return index
+}
+
+let book: Set<string> | undefined
+
+/** Every position on a known opening line, including the ones on the way. */
+export function bookPositions(): Set<string> {
+  if (book) return book
+  book = new Set()
+  for (const [, ...lines] of LINES) {
+    for (const line of lines) {
+      const chess = new Chess()
+      for (const san of line) {
+        chess.move(san)
+        book.add(positionKey(chess.fen()))
+      }
+    }
+  }
+  return book
 }
 
 /** Opening of the game so far, or null if no known line was reached. */

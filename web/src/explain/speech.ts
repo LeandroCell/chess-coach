@@ -102,11 +102,75 @@ const onProgress = (share: number) => {
   if (status.kind !== 'ready') setStatus({ kind: 'loading', share })
 }
 
-function play(blob: Blob, gen: number): Promise<void> {
+/** 0 = silent, 1 = normalised to full scale, up to 3 = compressed louder. */
+let volume = 1.5
+export function setSpeechVolume(value: number) {
+  volume = Math.max(0, Math.min(3, value))
+}
+
+/** Gain that lifts a quiet recording to full scale, times the chosen volume. */
+export function gainFor(peak: number, chosen: number): number {
+  if (chosen <= 0) return 0
+  return (chosen / Math.max(peak, 0.05)) * 0.95
+}
+
+let audioContext: AudioContext | null = null
+let currentSource: AudioBufferSourceNode | null = null
+
+/**
+ * Web Audio path: an <audio> element stops at volume 1, and Piper's output is
+ * quiet. Normalise to the peak, apply the volume, and let a compressor catch
+ * anything above full scale so it gets louder instead of clipping.
+ */
+async function playLoud(blob: Blob, gen: number): Promise<void> {
+  audioContext ??= new AudioContext()
+  const ctx = audioContext
+  if (ctx.state === 'suspended') await ctx.resume()
+  const buffer = await ctx.decodeAudioData(await blob.arrayBuffer())
+  if (gen !== generation) return
+  let peak = 0
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    for (const v of buffer.getChannelData(c)) peak = Math.max(peak, Math.abs(v))
+  }
+  const source = ctx.createBufferSource()
+  source.buffer = buffer
+  const gain = ctx.createGain()
+  gain.gain.value = gainFor(peak, volume)
+  const limiter = ctx.createDynamicsCompressor()
+  limiter.threshold.value = -6
+  limiter.knee.value = 6
+  limiter.ratio.value = 12
+  limiter.attack.value = 0.003
+  limiter.release.value = 0.1
+  source.connect(gain).connect(limiter).connect(ctx.destination)
+  currentSource = source
+  await new Promise<void>((resolve) => {
+    source.onended = () => {
+      if (currentSource === source) currentSource = null
+      resolve()
+    }
+    source.start()
+  })
+}
+
+async function play(blob: Blob, gen: number): Promise<void> {
+  if (gen !== generation) return
+  if (typeof AudioContext !== 'undefined') {
+    try {
+      return await playLoud(blob, gen)
+    } catch {
+      // fall through to the plain element
+    }
+  }
+  return playElement(blob, gen)
+}
+
+function playElement(blob: Blob, gen: number): Promise<void> {
   if (gen !== generation) return Promise.resolve()
   return new Promise((resolve) => {
     const url = URL.createObjectURL(blob)
     const audio = new Audio(url)
+    audio.volume = Math.min(1, volume)
     current = audio
     const done = () => {
       URL.revokeObjectURL(url)
@@ -156,6 +220,12 @@ export function speak(text: string, { interrupt = true } = {}) {
 export function stopSpeaking() {
   generation++
   current?.pause()
+  try {
+    currentSource?.stop()
+  } catch {
+    // already stopped
+  }
+  currentSource = null
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
 }
 
@@ -174,6 +244,7 @@ function systemSpeak(spoken: string) {
   if (!('speechSynthesis' in window)) return
   const utterance = new SpeechSynthesisUtterance(spoken)
   utterance.lang = 'de-DE'
+  utterance.volume = Math.min(1, volume)
   const voices = window.speechSynthesis.getVoices()
   const voice =
     voices.find((v) => v.lang === 'de-DE') ?? voices.find((v) => v.lang.startsWith('de'))

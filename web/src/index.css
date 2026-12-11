@@ -18,6 +18,17 @@
   --text: light-dark(#0a0a0a, #f2f2f2);
   --muted: light-dark(#6b6b6b, #8c8c8c);
   --win: #5cb874;
+  /* Move ratings (Chess.com-like meaning, own colours). */
+  --q-brilliant: #1fb5a6;
+  --q-great: #5a8fc4;
+  --q-best: #7fb33f;
+  --q-excellent: #8fbf55;
+  --q-good: #8aa37a;
+  --q-book: #a88a69;
+  --q-inaccuracy: #e8b53a;
+  --q-mistake: #e58a2b;
+  --q-miss: #e5625a;
+  --q-blunder: #cf3a32;
   --loss: #e3675b;
   /* Evaluation curve: White's and Black's share. */
   --curve-white: light-dark(#dcdcdc, #d6d6d6);

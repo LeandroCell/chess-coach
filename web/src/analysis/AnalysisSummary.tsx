@@ -7,13 +7,9 @@ import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
 import { VoiceStatus } from '../explain/VoiceStatus.tsx'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
-import {
-  formatAccuracy,
-  MISTAKE_INFO,
-  MISTAKES,
-  mistakeAt,
-  mistakeCounts,
-} from './classification.ts'
+import { formatAccuracy, mistakeAt } from './classification.ts'
+import { BAD, QUALITIES, QUALITY_INFO, qualityAt, qualityCounts } from './moveQuality.ts'
+import { QualityBadge } from './QualityBadge.tsx'
 import './analysis.css'
 
 /** How long a mistake must stay on screen before it is read aloud. */
@@ -34,7 +30,7 @@ interface AnalysisSummaryProps {
  */
 export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummaryProps) {
   const { settings } = useSettings()
-  const kind = mistakeAt(analysis, ply)
+  const kind = qualityAt(analysis, ply)
   const move = analysis.moves[ply - 1]
   const notation = settings.notation
   const explanation = useMemo(() => {
@@ -63,25 +59,16 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
   }, [settings.speech, spoken])
   useEffect(() => stopSpeaking, [])
 
+  const counts = useMemo(
+    () => ({ white: qualityCounts(analysis, 'white'), black: qualityCounts(analysis, 'black') }),
+    [analysis],
+  )
   const face = (color: Color) => {
-    const counts = mistakeCounts(analysis, color)
     return (
       <div className={`accuracy-face face-${color}${color === myColor ? ' face-mine' : ''}`}>
         <span className="accuracy-name">{color === myColor ? 'Du' : game[color].username}</span>
         <span className="accuracy-value" title="Genauigkeit">
           {formatAccuracy(analysis.accuracy[color])}
-        </span>
-        <span className="accuracy-counts">
-          {MISTAKES.map((m) => (
-            <span
-              key={m}
-              className={`accuracy-count move-${m}${counts[m] === 0 ? ' count-zero' : ''}`}
-              title={`${counts[m]} × ${MISTAKE_INFO[m].label}`}
-            >
-              <span className="move-mark">{MISTAKE_INFO[m].symbol}</span>
-              {counts[m]}
-            </span>
-          ))}
         </span>
       </div>
     )
@@ -94,14 +81,19 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
         {face('black')}
       </div>
       {kind && move && (
-        <p className={`analysis-verdict move-${kind}`}>
-          <span className="verdict-move">
-            {formatSan(move.san, settings.notation)}
-            <span className="move-mark">{MISTAKE_INFO[kind].symbol}</span>
-          </span>
+        <p className={`analysis-verdict q-${kind}`}>
+          <QualityBadge quality={kind} large />
           <span>
-            {MISTAKE_INFO[kind].label}, besser war{' '}
-            <strong>{formatSan(move.bestMove.san, settings.notation)}</strong>
+            <strong className="verdict-move">{formatSan(move.san, settings.notation)}</strong>{' '}
+            <strong className="verdict-label">{QUALITY_INFO[kind].verdict}</strong>
+            {BAD.has(kind) || kind === 'good' || kind === 'excellent' ? (
+              <>
+                , {BAD.has(kind) ? 'besser war' : 'bester Zug war'}{' '}
+                <strong>{formatSan(move.bestMove.san, settings.notation)}</strong>
+              </>
+            ) : (
+              <span className="muted"> · {QUALITY_INFO[kind].hint}</span>
+            )}
           </span>
         </p>
       )}
@@ -116,6 +108,22 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
           <span aria-hidden>💡</span> <strong>{lesson.title}.</strong> {lesson.rule}
         </p>
       )}
+      <table className="quality-table" aria-label="Zugbewertung">
+        <tbody>
+          {QUALITIES.filter((q) => counts.white[q] + counts.black[q] > 0).map((q) => (
+            <tr key={q}>
+              <th scope="row" title={QUALITY_INFO[q].hint}>
+                {QUALITY_INFO[q].label}
+              </th>
+              <td className={`q-count q-${q}`}>{counts.white[q]}</td>
+              <td>
+                <QualityBadge quality={q} />
+              </td>
+              <td className={`q-count q-${q}`}>{counts.black[q]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {settings.speech && <VoiceStatus />}
     </div>
   )

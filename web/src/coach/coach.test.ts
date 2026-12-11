@@ -12,11 +12,12 @@ describe('strengthLabel', () => {
 })
 
 describe('classifyMove', () => {
-  it('uses the thresholds from docs/analysis-notes.md, from the mover’s side', () => {
+  it('uses Chess.com thresholds (5 / 10 / 20), from the mover’s side', () => {
     expect(classifyMove(60, 57, 'white')).toBeNull()
     expect(classifyMove(60, 55, 'white')).toBe('inaccuracy')
     expect(classifyMove(60, 50, 'white')).toBe('mistake')
-    expect(classifyMove(60, 45, 'white')).toBe('blunder')
+    expect(classifyMove(60, 45, 'white')).toBe('mistake')
+    expect(classifyMove(60, 40, 'white')).toBe('blunder')
     expect(classifyMove(40, 60, 'black')).toBe('blunder')
     expect(classifyMove(60, 40, 'black')).toBeNull()
   })

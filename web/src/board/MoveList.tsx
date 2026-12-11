@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { MISTAKE_INFO, type Mistake } from '../analysis/classification.ts'
+import { QualityBadge } from '../analysis/QualityBadge.tsx'
+import { QUALITY_INFO, type Quality } from '../analysis/moveQuality.ts'
 import '../analysis/analysis.css'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
@@ -13,7 +14,7 @@ interface MoveListProps {
   /** Small extra text after a move, e.g. the time spent on it. */
   note?: (ply: number) => string | undefined
   /** Engine verdict on a move (?!, ?, ??), from the game analysis. */
-  mark?: (ply: number) => Mistake | undefined
+  mark?: (ply: number) => Quality | undefined
 }
 
 /** Numbered two-column move list; the shown move is highlighted and every move is clickable. */
@@ -39,10 +40,10 @@ export function MoveList({ moves, ply, onSelect, note, mark }: MoveListProps) {
                 <button
                   className={`move${cell.ply === ply ? ' move-current' : ''}${kind ? ` move-${kind}` : ''}`}
                   onClick={() => onSelect(cell.ply)}
-                  title={kind && MISTAKE_INFO[kind].label}
+                  title={kind && QUALITY_INFO[kind].label}
                 >
                   {formatSan(cell.san, settings.notation)}
-                  {kind && <span className="move-mark">{MISTAKE_INFO[kind].symbol}</span>}
+                  {kind && <QualityBadge quality={kind} />}
                 </button>
                 {note?.(cell.ply) && <span className="move-note">{note(cell.ply)}</span>}
               </span>
