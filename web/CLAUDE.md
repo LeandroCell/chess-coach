@@ -45,6 +45,7 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
 - Partie-Wiedergabe: `src/games/GameReplay.tsx` lädt `/api/games/{gameId}`; Stellungen kommen aus `fenAfter`, Uhren aus `clockSeconds` (`src/games/replay.ts`). Brett-Bausteine `PlayerBar`, `MoveList`/`MoveNav` (Pfeiltasten) teilt sie mit dem freien Brett.
 - Automatischer Import (`src/games/useAutoImport.ts`): nur im api-Modus mit Chess.com-Name (Einstellungen, sonst `VITE_CHESSCOM_USERNAME`). Startet `POST /api/imports` mit `since` = aktueller UTC-Monat beim Start, im Intervall aus den Einstellungen (Standard 3 min) und bei Fensterfokus; das Backend speichert nur neue Partien. Nur abgeschlossene Partien (Archiv), nie laufende.
 - Fehlt ein Feld, zuerst eine Vertragsänderung vorschlagen, nicht im Frontend erfinden.
+- **Vercel:** Das Projekt ist mit GitHub verbunden (Leandros Account, Issue #41). Jeder PR bekommt eine Preview, `main` geht in Produktion; Leandro nimmt sie an. Gebaut wird im api-Modus mit `VITE_API_BASE_URL=http://127.0.0.1:8000`, die Seite spricht also mit dem Backend auf dem eigenen Rechner (CORS im Backend). Läuft das Backend nicht, zeigt sie Fehler. Geschützt per Deployment Protection, nicht öffentlich. In `web/` ist dafür nichts weiter nötig.
 
 ## Einstellungen
 
