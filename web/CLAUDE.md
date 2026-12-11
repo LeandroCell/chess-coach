@@ -89,7 +89,7 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 ## Errungenschaften und Eröffnungen
 
 - Reiter „Errungenschaften“ (`src/stats/AchievementsPage.tsx`) ist ein Trophäenraum. Er lädt alle Partien (`useAllGames`, Seiten à 200) und das Spielerprofil (`useProfile`, `GET /api/profile`):
-  - Spielerkarte: Schach-Rang aus Trophäenpunkten (Bauer bis König, `rankFor`), Rating-Verlauf, Serien (`records.ts` `overview`).
+  - Spielerkarte: Schach-Rang aus Trophäenpunkten (Bauer bis König, `rankFor`), Rating-Verlauf, Serien (`records.ts` `overview`). Ergebnisse, Serien, Ratings und Rekorde (höchstes Rating, stärkster besiegter Gegner, schnellstes Matt, längste Partie) kommen aus dem Profil (`results`, `streaks`, `ratingHistory`, `records`); gezählt wird nur noch, was das Profil nicht kennt (Verlustserie, „Größter Coup“, „Schnellster Sieg“ inkl. Aufgabe) und ohne Profil. Errungenschaften und Rating pro Modus brauchen weiter die Partienliste (Daten pro Partie).
   - „Fast geschafft“ (`almostThere`), Rekorde (`records`), 23 Errungenschaften in fünf Gruppen mit Stufen Bronze bis Diamant als Sechseck-Medaillen (`achievements.ts`, Metallfarben als Tokens `--bronze` … `--diamond` in `index.css`); geheime bleiben verdeckt, bis sie freigeschaltet sind.
   - „Wo du Punkte liegen lässt“ = `ProfileInsights` (`src/profile/`, Modus `full`): Genauigkeit als Halbkreis-Anzeige und Balken pro Partie (farbig nach Qualität, Trend als Regressionsgerade `linearTrend`, Ø-Linie, Klick öffnet die Partie), Aufteilung nach Farbe und Modus, beste/schwächste Partie; „Darauf solltest du dich konzentrieren“ (`focusList`: Motiv, teuerste Phase, Zeitnot oder Patzer, je mit Übungsknopf); Phasen als gestapelte Balken (Ungenauigkeit/Fehler/Patzer pro 10 Züge); verpasste Motive mit Tipps (`motifTip`); Zeitnot; Eröffnungen, die laufen, und Baustellen (Varianten zur Familie zusammengefasst). Logik in `insights.ts` mit Tests.
   - Rating pro Chess.com-Modus (Bullet, Blitz, Rapid, Täglich; `ratings.ts`, `RatingSection.tsx`): eigene Wertung aus den Partien, Verlauf als Diagramm, Veränderung und Ø pro Partie für 7 Tage, 30 Tage, 3 Monate, 1 Jahr oder gesamt (Startwert = letzte Partie vor dem Zeitraum).
@@ -137,6 +137,5 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 
 ## Offene Backend-Anbindungen (Endpunkte fertig, Fixtures in `contracts/fixtures/`)
 
-- Der Reiter „Errungenschaften“ soll mehr Zahlen vom Profil holen statt selbst zu zählen.
 - **Erklärungen per Sprachmodell** in der Wiedergabe, eigene Texte als Ersatz.
 - Puzzles lokal: `scripts/download-puzzles.sh`, dann in `backend/` `uv run python -m puzzles.lichess --limit 50000`.

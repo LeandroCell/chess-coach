@@ -1,5 +1,6 @@
 import type { PlayerProfile } from '../api/schema.gen.ts'
 import { chronological, longestStreak, type MyGame } from './achievements.ts'
+import { MODES } from './ratings.ts'
 
 export interface Overview {
   games: number
@@ -17,7 +18,8 @@ export interface Overview {
   ratingHistory: number[]
 }
 
-export function overview(games: readonly MyGame[]): Overview {
+/** Counted from the game list (also the fallback without a profile). */
+function ownOverview(games: readonly MyGame[]): Overview {
   const ordered = chronological(games)
   const count = (o: string) => games.filter((g) => g.side.outcome === o).length
   let streak = 0
@@ -43,6 +45,32 @@ export function overview(games: readonly MyGame[]): Overview {
   }
 }
 
+/**
+ * Results, streaks and ratings from the backend profile where it has them,
+ * else counted from the games. The profile knows only winning runs, so a
+ * current losing run still comes from the games.
+ */
+export function overview(games: readonly MyGame[], profile?: PlayerProfile | null): Overview {
+  const own = ownOverview(games)
+  if (!profile?.results || !profile.streaks) return own
+  const { wins, draws, losses } = profile.results.total
+  const total = wins + draws + losses
+  const ratings = (profile.ratingHistory ?? []).map((p) => p.rating)
+  const winRun = profile.streaks.currentWinStreak
+  return {
+    games: total,
+    wins,
+    draws,
+    losses,
+    winRate: total ? Math.round((wins / total) * 100) : null,
+    streak: winRun > 0 ? winRun : Math.min(own.streak, 0),
+    bestStreak: profile.streaks.longestWinStreak,
+    rating: ratings.at(-1) ?? own.rating,
+    peakRating: profile.records?.highestRating?.rating ?? own.peakRating,
+    ratingHistory: ratings.length ? ratings : own.ratingHistory,
+  }
+}
+
 export interface Record {
   id: string
   icon: string
@@ -52,11 +80,18 @@ export interface Record {
 }
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('de-DE')
+const modeName = (id: string) => MODES.find((m) => m.id === id)?.label ?? id
 
-/** Personal bests from the game list and, if present, the profile. */
+/** Personal bests: from the profile where the backend has them, the rest from the games. */
 export function records(games: readonly MyGame[], profile: PlayerProfile | null): Record[] {
   const out: Record[] = []
   const won = games.filter((g) => g.side.outcome === 'win')
+  const backend = profile?.records
+  const opponentIn = (gameId: string) => games.find((g) => g.game.id === gameId)?.side.opponent
+  const against = (gameId: string) => {
+    const opponent = opponentIn(gameId)
+    return opponent ? `gegen ${opponent.username}, ` : ''
+  }
 
   const upset = won
     .filter((g) => g.side.opponent.rating != null && g.side.me.rating != null)
@@ -71,6 +106,15 @@ export function records(games: readonly MyGame[], profile: PlayerProfile | null)
       detail: `gegen ${upset.g.side.opponent.username} (${upset.g.side.opponent.rating}), ${date(upset.g.game.playedAt)}`,
     })
 
+  if (backend?.strongestOpponentBeaten)
+    out.push({
+      id: 'beaten',
+      icon: '🏆',
+      label: 'Stärkster besiegter Gegner',
+      value: String(backend.strongestOpponentBeaten.rating),
+      detail: `${backend.strongestOpponentBeaten.opponent}, ${date(backend.strongestOpponentBeaten.playedAt)}`,
+    })
+
   const fastest = [...won].sort((a, b) => a.game.plyCount - b.game.plyCount)[0]
   if (fastest)
     out.push({
@@ -81,8 +125,25 @@ export function records(games: readonly MyGame[], profile: PlayerProfile | null)
       detail: `gegen ${fastest.side.opponent.username}, ${date(fastest.game.playedAt)}`,
     })
 
+  if (backend?.fastestMate)
+    out.push({
+      id: 'mate',
+      icon: '♚',
+      label: 'Schnellstes Matt',
+      value: `${backend.fastestMate.moves} Züge`,
+      detail: `${against(backend.fastestMate.gameId)}${date(backend.fastestMate.playedAt)}`,
+    })
+
   const longest = [...games].sort((a, b) => b.game.plyCount - a.game.plyCount)[0]
-  if (longest)
+  if (backend?.longestGame)
+    out.push({
+      id: 'longest',
+      icon: '🏃',
+      label: 'Längste Partie',
+      value: `${backend.longestGame.moves} Züge`,
+      detail: `${against(backend.longestGame.gameId)}${date(backend.longestGame.playedAt)}`,
+    })
+  else if (longest)
     out.push({
       id: 'longest',
       icon: '🏃',
@@ -104,13 +165,21 @@ export function records(games: readonly MyGame[], profile: PlayerProfile | null)
   const peak = games
     .filter((g) => g.side.me.rating != null)
     .sort((a, b) => b.side.me.rating! - a.side.me.rating!)[0]
-  if (peak)
+  if (backend?.highestRating)
+    out.push({
+      id: 'peak',
+      icon: '📈',
+      label: 'Höchstes Rating',
+      value: String(backend.highestRating.rating),
+      detail: `${modeName(backend.highestRating.timeClass)}, ${date(backend.highestRating.playedAt)}`,
+    })
+  else if (peak)
     out.push({
       id: 'peak',
       icon: '📈',
       label: 'Höchstes Rating',
       value: String(peak.side.me.rating),
-      detail: `${peak.game.timeClass}, ${date(peak.game.playedAt)}`,
+      detail: `${modeName(peak.game.timeClass)}, ${date(peak.game.playedAt)}`,
     })
   return out
 }

@@ -97,7 +97,7 @@ function Stats({
     () => [...achievements({ games: mine, profile }), ...puzzleAchievements(puzzleLog)],
     [mine, profile, puzzleLog],
   )
-  const stats = useMemo(() => overview(mine), [mine])
+  const stats = useMemo(() => overview(mine, profile), [mine, profile])
   const bests = useMemo(() => records(mine, profile), [mine, profile])
   const points = list.reduce((sum, a) => sum + a.points, 0)
   const near = almostThere(list)
