@@ -17,6 +17,7 @@ import { openingStats, winRate, type Record3 } from './openingStats.ts'
 import { motifName, overview, records, type Overview } from './records.ts'
 import { useAllGames } from './useAllGames.ts'
 import { useProfile } from './useProfile.ts'
+import { OpeningPlayer } from './OpeningPlayer.tsx'
 import { theoryFor } from './openingTheory.ts'
 import { RatingSection } from './RatingSection.tsx'
 import { MODES, playedModes, ratingSeries } from './ratings.ts'
@@ -575,7 +576,10 @@ function TheoryPanel({ family, variation }: { family: string; variation: string 
   if (!t) {
     return (
       <div className="theory">
-        <p className="theory-idea">Zu dieser Eröffnung gibt es noch keine Erklärung.</p>
+        <p className="theory-idea">
+          Zu dieser Eröffnung gibt es noch keine Theorie-Linie. Sobald das Backend jede Eröffnung
+          selbst erkennt und ihre Linie liefert (Issue #73), lässt sie sich hier abspielen.
+        </p>
       </div>
     )
   }
@@ -608,6 +612,7 @@ function TheoryPanel({ family, variation }: { family: string; variation: string 
           <dd>{t.remember}</dd>
         </div>
       </dl>
+      <OpeningPlayer line={t.line} title={variation && t.variationIdea ? variation : family} />
       {!variation && <p className="theory-hint">Tipp: Klick auf eine Variante für ihre Idee.</p>}
     </div>
   )

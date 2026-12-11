@@ -325,13 +325,13 @@ export function PuzzlePage() {
           {error && <p className="stats-error">{error}</p>}
 
           <dl className="puzzle-facts">
-            <div title="Grobe Umrechnung der Lichess-Puzzlewertung auf Chess.com, nur zur Orientierung">
+            {/* Only Chess.com numbers on the site; the Lichess value is converted. */}
+            <div title="Auf die Chess.com-Skala umgerechnet (Faustregel)">
               <dt>Schwierigkeit</dt>
               <dd>
                 ca. {chesscomEstimate(puzzle.rating)}
                 <span className="puzzle-sub"> Chess.com</span>
               </dd>
-              <span className="puzzle-sub">Lichess {puzzle.rating}</span>
             </div>
             <div>
               <dt>Quelle</dt>

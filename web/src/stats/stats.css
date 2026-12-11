@@ -1016,3 +1016,101 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* --- Opening player: board left, moves and explanation right, spans the theory card --- */
+.opening-player {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0.4rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.opening-player-board {
+  aspect-ratio: 1;
+  width: 100%;
+}
+
+.opening-player-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.opening-player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.opening-play {
+  padding: 0.35rem 0.9rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.opening-player-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.opening-player-moves li {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.opening-player-moves .move {
+  padding: 0.12rem 0.35rem;
+}
+
+.opening-player-moves .engine-ply .move {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.opening-player-legend {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.legend-engine {
+  font-style: italic;
+}
+
+.opening-player-text {
+  flex: 1;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--panel-bg);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.engine-note {
+  color: var(--muted);
+}
+
+.opening-player .move-nav {
+  padding: 0;
+  border-top: none;
+}
+
+@media (max-width: 640px) {
+  .opening-player {
+    grid-template-columns: 1fr;
+  }
+}
