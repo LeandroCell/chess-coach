@@ -14,7 +14,7 @@
 | `game-0001-detail.json` | `GameDetail` | `GET /api/games/{id}` |
 | `game-0001-analysis.json` | `GameAnalysis` | `GET /api/games/{id}/analysis` |
 | `analysis-status-running.json` | `AnalysisStatus` | `GET /api/games/{id}/analysis/status` |
-| `evaluate-startpos.json` | `PositionEvaluation` | `POST /api/evaluate` (Startstellung; Wert, Tiefe und Hauptvariante `pv` von Hand gesetzt) |
+| `evaluate-startpos.json` | `PositionEvaluation` | `POST /api/evaluate` (Startstellung; Wert, Tiefe, Hauptvariante `pv` und `lines` von Hand gesetzt; mehr Linien mit `multipv` bis 5, Issue #61) |
 | `daily.json` | `DailyPlan` | `GET /api/daily` (Zahlen von Hand gesetzt) |
 | `move-explanation.json` | `MoveExplanation` | `POST /api/games/{id}/moves/{ply}/explanation` (Text von Hand geschrieben) |
 | `bot-move.json` | `BotMove` | `POST /api/bot/move` (Zug von Hand gesetzt) |
