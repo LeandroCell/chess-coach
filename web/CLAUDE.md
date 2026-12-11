@@ -50,6 +50,7 @@ Die Skriptnamen in `package.json` beim Anlegen genau so wählen.
 - Reiter „Einstellungen“ steht immer ganz rechts (`src/settings/SettingsPage.tsx`).
 - Werte in `localStorage` (`chess-coach.settings.v1`), geprüft in `parseSettings` (`src/settings/settings.ts`), bereitgestellt über `SettingsProvider` / `useSettings()`.
 - Aussehen läuft über CSS-Variablen auf `:root` (`--board-light`, `--board-dark`, `--coord-scale`, `--accent`) und `data-pieces`. Design-Wünsche als neue Option dort einbauen, nicht fest im Code ändern.
+- Hintergrund (Einstellung `backdrop`, Standard „Glut“): sieben Designs in `src/settings/backdrops.css` (Glut, Großes Brett, Sternennacht, Figuren, Neon, Clubraum, Schlicht), gesetzt als `data-backdrop` auf `:root`. Reines CSS auf `body::before`/`::after`, Bewegung nur über `transform`/`opacity` (kein Blur über animierten Ebenen), stillgestellt bei `prefers-reduced-motion`. Vorschau-Kacheln nutzen dieselben Regeln (`.backdrop-preview`).
 - Grundlook (schlicht, schwarz): Farb-Tokens in `src/index.css` (`--bg`, `--panel-bg`, `--row`, `--line`, `--hover`, `--current`, `--text`, `--muted`, `--win`, `--loss`), alle per `light-dark()` für Hell/Dunkel. Neue Farben als Token anlegen, nicht als Hex-Wert in Komponenten-CSS. Schrift: Geist (`@fontsource-variable/geist`, OFL, lokal gebündelt, kein CDN).
 
 ## Bewertungsbalken und Sieg-Animation
