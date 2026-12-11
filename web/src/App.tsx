@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { BoardTab } from './coach/BoardTab.tsx'
 import { DashboardPage } from './dashboard/DashboardPage.tsx'
 import type { PuzzleStart } from './puzzles/puzzle.ts'
@@ -11,25 +11,26 @@ import { SettingsPage } from './settings/SettingsPage.tsx'
 import { setSpeechVoice, setSpeechVolume, stopSpeaking } from './explain/speech.ts'
 import { useSettings } from './settings/useSettings.ts'
 import { useMe } from './games/useMe.ts'
+import { isPlainClick, parsePath, pathFor, type Route, type View } from './routes.ts'
 
-/** Main tabs; settings always stay last (far right). */
-const VIEWS = [
+/** Main tabs; settings always stay last (far right). Addresses in routes.ts. */
+const VIEWS: readonly { id: View; label: string }[] = [
   { id: 'today', label: 'Heute' },
   { id: 'games', label: 'Meine Partien' },
   { id: 'board', label: 'Freies Brett' },
   { id: 'puzzles', label: 'Puzzles' },
   { id: 'achievements', label: 'Errungenschaften' },
   { id: 'settings', label: '⚙ Einstellungen' },
-] as const
-
-type View = (typeof VIEWS)[number]['id']
+]
 
 const NOTICE_MS = 6000
 
 export default function App() {
-  const [view, setView] = useState<View>('today')
+  /** Tab and open game come from the address, so reload and back/forward keep them. */
+  const [route, setRoute] = useState<Route>(() => parsePath(window.location.pathname))
+  const view = route.view
   /** Game shown in the replay; null = the list. */
-  const [openGame, setOpenGame] = useState<string | null>(null)
+  const openGame = route.view === 'games' ? route.gameId : null
   /** Training the puzzle page starts with (from the daily plan); null = its default. */
   const [puzzleStart, setPuzzleStart] = useState<PuzzleStart | null>(null)
   const { settings } = useSettings()
@@ -56,10 +57,36 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [newGames, dismiss])
 
+  useEffect(() => {
+    const onPop = () => {
+      setRoute(parsePath(window.location.pathname))
+      setPuzzleStart(null)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  /** Go to a route and add it to the browser history (once, not on every render). */
+  function navigate(next: Route) {
+    const path = pathFor(next)
+    if (path !== window.location.pathname) window.history.pushState(null, '', path)
+    setRoute(next)
+  }
+
   function show(id: View) {
-    setView(id)
-    setOpenGame(null)
+    navigate({ view: id, gameId: null })
     setPuzzleStart(null)
+  }
+
+  function setOpenGame(gameId: string | null) {
+    navigate({ view: 'games', gameId })
+  }
+
+  /** Tabs are links: a plain click stays in the app, middle- or Ctrl-click opens a new tab. */
+  function onTabClick(event: MouseEvent<HTMLAnchorElement>, id: View) {
+    if (!isPlainClick(event)) return
+    event.preventDefault()
+    show(id)
   }
 
   function train(start: PuzzleStart) {
@@ -71,7 +98,7 @@ export default function App() {
   const actions = {
     onTrain: train,
     onOpenGame: (gameId: string) => {
-      show('games')
+      setPuzzleStart(null)
       setOpenGame(gameId)
     },
   }
@@ -89,14 +116,15 @@ export default function App() {
         </h1>
         <nav className="tabs">
           {VIEWS.map(({ id, label }) => (
-            <button
+            <a
               key={id}
+              href={pathFor({ view: id, gameId: null })}
               className={id === view ? 'tab tab-active' : 'tab'}
               aria-current={id === view ? 'page' : undefined}
-              onClick={() => show(id)}
+              onClick={(event) => onTabClick(event, id)}
             >
               {label}
-            </button>
+            </a>
           ))}
         </nav>
       </header>
