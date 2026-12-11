@@ -190,6 +190,16 @@ def test_ollama_asks_to_unload_the_model_soon():
     )
     provider.complete("system", "prompt")
     assert seen["body"]["keep_alive"] == "1m"
+    assert seen["body"]["think"] is False
+
+
+@pytest.mark.parametrize(
+    ("setting", "sent"), [("30m", "30m"), ("-1m", "-1m"), ("-1", -1), ("0", 0), (" 300 ", 300)]
+)
+def test_keep_alive_numbers_are_sent_as_numbers(setting, sent):
+    from explain.providers import keep_alive_value
+
+    assert keep_alive_value(setting) == sent
 
 
 def test_ollama_is_started_when_not_running():

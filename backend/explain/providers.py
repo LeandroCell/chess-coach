@@ -151,13 +151,24 @@ def start_ollama(url: str, wait_seconds: float = OLLAMA_START_SECONDS) -> bool:
     return False
 
 
+def keep_alive_value(text: str) -> str | int:
+    """Ollama takes a duration with unit as text, but plain seconds only as a number: the
+    text "-1" fails with "missing unit in duration" (issue #93)."""
+    text = text.strip()
+    try:
+        return int(text)
+    except ValueError:
+        return text
+
+
 @dataclass
 class OllamaProvider:
     model: str
     url: str = OLLAMA_URL
     name: str = "ollama"
     http: httpx2.Client | None = None
-    # How long Ollama keeps the model in graphics memory after an answer ("1m", "0", "-1").
+    # How long Ollama keeps the model in graphics memory after an answer: a duration with
+    # unit ("30m", "-1m" = for good) or plain seconds ("0" = at once, "-1" = for good).
     keep_alive: str = OLLAMA_KEEP_ALIVE
     # Called when Ollama is not reachable; returns True once it runs (None = never start it).
     starter: Callable[[str], bool] | None = None
@@ -171,7 +182,10 @@ class OllamaProvider:
                 {"role": "user", "content": prompt},
             ],
             "stream": False,
-            "keep_alive": self.keep_alive,
+            # Thinking models (e.g. qwen3) otherwise think before every answer: 1.2 s instead
+            # of about 17 s per explanation (measured in issue #93).
+            "think": False,
+            "keep_alive": keep_alive_value(self.keep_alive),
             "options": {"temperature": 0.3},
         }
         endpoint = f"{self.url.rstrip('/')}/api/chat"
