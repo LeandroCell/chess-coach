@@ -1,2 +1,4 @@
 allowBuilds:
   protobufjs: false
+patchedDependencies:
+  '@mintplex-labs/piper-tts-web': patches/@mintplex-labs__piper-tts-web.patch

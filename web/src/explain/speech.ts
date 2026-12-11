@@ -227,7 +227,8 @@ export function speak(text: string, { interrupt = true } = {}) {
   const spoken = toSpeech(text)
   if (status.kind === 'fallback') return systemSpeak(spoken)
   const gen = generation
-  for (const sentence of sentences(spoken)) {
+  const parts = sentences(spoken)
+  parts.forEach((sentence, index) => {
     // Compute one after the other (one model), play in order as soon as ready.
     const audio = synthChain.then(async () => {
       if (gen !== generation) return null
@@ -246,10 +247,13 @@ export function speak(text: string, { interrupt = true } = {}) {
       } catch (e) {
         if (status.kind === 'fallback' || gen !== generation) return
         setStatus({ kind: 'fallback', reason: (e as Error).message })
-        systemSpeak(spoken)
+        // Only one voice at a time: drop the Piper sentences still queued and let
+        // the browser voice say the rest, from the sentence that failed.
+        generation++
+        systemSpeak(parts.slice(index).join(' '))
       }
     })
-  }
+  })
 }
 
 export function stopSpeaking() {

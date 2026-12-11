@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@mintplex-labs/piper-tts-web': 336c22fa69bedf7406a4a7923f37c676f8ccec6fc349ce19a73f75ec19458570
+
 importers:
 
   .:
@@ -196,7 +199,7 @@ importers:
         version: 10.5.0
       '@mintplex-labs/piper-tts-web':
         specifier: 1.0.5
-        version: 1.0.5(onnxruntime-web@1.31.1)
+        version: 1.0.5(patch_hash=336c22fa69bedf7406a4a7923f37c676f8ccec6fc349ce19a73f75ec19458570)(onnxruntime-web@1.31.1)
       chess.js:
         specifier: ^1.4.0
         version: 1.4.0
@@ -1660,7 +1663,7 @@ snapshots:
 
   '@lichess-org/chessground@10.5.0': {}
 
-  '@mintplex-labs/piper-tts-web@1.0.5(onnxruntime-web@1.31.1)':
+  '@mintplex-labs/piper-tts-web@1.0.5(patch_hash=336c22fa69bedf7406a4a7923f37c676f8ccec6fc349ce19a73f75ec19458570)(onnxruntime-web@1.31.1)':
     dependencies:
       onnxruntime-web: 1.31.1
 

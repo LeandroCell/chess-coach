@@ -1,0 +1,33 @@
+diff --git a/dist/piper-tts-web.js b/dist/piper-tts-web.js
+index 250fa0133830669eb6c0c215ae494cb9eb7db4bf..b0aae5156c23e2e7d047547738bdc6589b12805f 100644
+--- a/dist/piper-tts-web.js
++++ b/dist/piper-tts-web.js
+@@ -360,12 +360,27 @@ _progressCallback = new WeakMap();
+ _wasmPaths = new WeakMap();
+ _logger = new WeakMap();
+ _TtsSession_instances = new WeakSet();
++// chess-coach patch: older Piper models (fewer than 256 symbols, e.g. de_DE
++// kerstin/ramona/eva_k/karlsson) use their own phoneme_id_map; the built-in
++// ids only fit the newer models. Map the phonemes with the model's table.
++function phonemeIdsFor(output, config) {
++  const map = config.phoneme_id_map;
++  if (!map || config.num_symbols >= 256 || !output.phonemes) return output.phoneme_ids;
++  const pad = map["_"] ?? [0];
++  const ids = [...(map["^"] ?? [1]), ...pad];
++  for (const phoneme of Array.from(output.phonemes.join("").normalize("NFC"))) {
++    const id = map[phoneme];
++    if (id) ids.push(...id, ...pad);
++  }
++  ids.push(...(map["$"] ?? [2]));
++  return ids;
++}
+ predictChunk_fn = async function(text) {
+   const input = JSON.stringify([{ text: text.trim() }]);
+   const phonemeIds = await new Promise(async (resolve) => {
+     const module = await __privateGet(this, _createPiperPhonemize).call(this, {
+       print: (data) => {
+-        resolve(JSON.parse(data).phoneme_ids);
++        resolve(phonemeIdsFor(JSON.parse(data), __privateGet(this, _modelConfig)));
+       },
+       printErr: (message) => {
+         throw new Error(message);
