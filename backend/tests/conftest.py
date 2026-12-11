@@ -21,6 +21,13 @@ def no_auto_analysis(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_opening_theory(monkeypatch):
+    """No Stockfish continuation of opening lines in the background; test_openings turns it
+    on where needed."""
+    monkeypatch.setenv("CHESS_COACH_OPENING_THEORY", "0")
+
+
+@pytest.fixture(autouse=True)
 def no_language_model(monkeypatch):
     """Tests never call a real language model, even if backend/.env configures one (an
     empty value wins over .env, see api.main.load_env_file)."""

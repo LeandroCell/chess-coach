@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import create_app
+from db.models import OpeningTheory
 from importer.cache import ArchiveCache
 from importer.chesscom import ChessComClient
 
@@ -16,6 +17,32 @@ BASE = "https://api.chess.com/pub/player/player_a_example/games"
 
 def load_fixture(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+def seed_theory(client, fixture: dict) -> None:
+    """Store the fixture's Stockfish continuation (book: false moves) as computed theory;
+    tests have no Stockfish, the fixture shows a real one (Stockfish 19, depth 18)."""
+    with client.app.state.session_factory() as session:
+        for opening in openings_in(fixture):
+            line = " ".join(move["uci"] for move in opening["line"] if move["book"])
+            if session.get(OpeningTheory, line) is None:
+                theory = [move["uci"] for move in opening["line"] if not move["book"]]
+                session.add(
+                    OpeningTheory(
+                        line=line, moves=" ".join(theory), engine="Stockfish 19", settings="-"
+                    )
+                )
+        session.commit()
+
+
+def openings_in(data) -> list[dict]:
+    if isinstance(data, dict):
+        if "family" in data and "line" in data:
+            return [data]
+        return [found for value in data.values() for found in openings_in(value)]
+    if isinstance(data, list):
+        return [found for value in data for found in openings_in(value)]
+    return []
 
 
 def fixture_raw_game() -> dict:
@@ -120,20 +147,23 @@ def test_unknown_import_is_404(client):
 
 def test_game_list_matches_contract_fixture(client):
     import_games(client)
+    expected = load_fixture("games-list.json")
+    seed_theory(client, expected)
 
     body = client.get("/api/games").json()
 
-    expected = load_fixture("games-list.json")
     expected["items"] = [item | OUR_VALUES for item in expected["items"]]
     assert body == expected
 
 
 def test_game_detail_matches_contract_fixture(client):
     import_games(client)
+    expected = load_fixture("game-0001-detail.json")
+    seed_theory(client, expected)
 
     body = client.get("/api/games/chesscom-live-0000000000").json()
 
-    assert body == load_fixture("game-0001-detail.json") | OUR_VALUES
+    assert body == expected | OUR_VALUES
 
 
 def test_game_list_filters_by_username_case_insensitively(client):

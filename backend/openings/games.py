@@ -44,16 +44,24 @@ def name_pending(session: Session, book: OpeningBook | None = None) -> int:
         named += len(games)
 
 
-def opening_dict(eco: str | None, name: str | None, initial_fen: str, line: str | None) -> dict:
-    """Opening in contract form: family and variation split at the colon, line with SAN."""
+def opening_dict(
+    eco: str | None,
+    name: str | None,
+    initial_fen: str,
+    line: str | None,
+    theory: str | None = None,
+) -> dict:
+    """Opening in contract form: family and variation split at the colon, line with SAN; the
+    book line (book true) followed by its Stockfish continuation (book false), if any."""
     parts = name.split(":", 1) if name else []
     moves = []
     if line:
         board = chess.Board(initial_fen)
-        for uci in line.split():
-            move = chess.Move.from_uci(uci)
-            moves.append({"uci": uci, "san": board.san(move), "book": True})
-            board.push(move)
+        for ucis, book in ((line, True), (theory or "", False)):
+            for uci in ucis.split():
+                move = chess.Move.from_uci(uci)
+                moves.append({"uci": uci, "san": board.san(move), "book": book})
+                board.push(move)
     return {
         "eco": eco,
         "name": name,
@@ -61,3 +69,9 @@ def opening_dict(eco: str | None, name: str | None, initial_fen: str, line: str 
         "variation": parts[1].strip() if len(parts) == 2 else None,
         "line": moves,
     }
+
+
+def game_opening(game: Game) -> dict:
+    """The game's opening in contract form, with the theory continuation once computed."""
+    theory = game.opening_theory.moves if game.opening_theory is not None else None
+    return opening_dict(game.eco, game.opening_name, game.initial_fen, game.opening_line, theory)

@@ -25,6 +25,7 @@ from db.session import database_url, make_engine, make_session_factory
 from explain.providers import Provider, configured_provider
 from importer.chesscom import ChessComClient
 from openings.games import name_pending
+from openings.theory import run_fill_theory
 
 API_VERSION = "0.1.0"
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -82,7 +83,8 @@ def add_cors(app: FastAPI) -> None:
     )
 
 
-def name_openings(session_factory) -> None:
+def name_openings(session_factory, engine_factory: Callable[[], Engine] | None = None) -> None:
+    """Name older games, then compute missing theory lines (openings/theory.py)."""
     try:
         with session_factory() as session:
             named = name_pending(session)
@@ -91,6 +93,8 @@ def name_openings(session_factory) -> None:
             logger.info("named the openings of %d games", named)
     except Exception:
         logger.exception("naming openings failed")
+    if engine_factory is not None:
+        run_fill_theory(session_factory, engine_factory)
 
 
 def create_app(
@@ -110,10 +114,11 @@ def create_app(
         migrate(db_url)
         engine = make_engine(db_url)
         app.state.session_factory = make_session_factory(engine)
-        # Name openings of games imported before the opening book (in the background, the
-        # book takes about two seconds to load).
+        # Name openings of games imported before the opening book and continue the named
+        # lines with Stockfish (in the background: the book takes about two seconds to load,
+        # the theory a few seconds per opening the first time).
         threading.Thread(
-            target=name_openings, args=(app.state.session_factory,), daemon=True
+            target=name_openings, args=(app.state.session_factory, engine_factory), daemon=True
         ).start()
         app.state.client_factory = client_factory
         app.state.engine_factory = engine_factory

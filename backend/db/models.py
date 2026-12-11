@@ -134,6 +134,10 @@ class Game(Base):
     analysis: Mapped["GameAnalysis | None"] = relationship(
         back_populates="game", cascade="all, delete-orphan"
     )
+    # Stockfish continuation of the named line (openings/theory.py), shared by line.
+    opening_theory: Mapped["OpeningTheory | None"] = relationship(
+        primaryjoin="foreign(Game.opening_line) == OpeningTheory.line", viewonly=True
+    )
 
 
 class GameMove(Base):
@@ -156,6 +160,22 @@ class GameMove(Base):
     time_spent_seconds: Mapped[float | None]
 
     game: Mapped[Game] = relationship(back_populates="moves")
+
+
+class OpeningTheory(Base):
+    """Stockfish continuation of a named opening line up to the theory length (issue #73).
+
+    One row per book line (UCI moves from the start position, as in games.opening_line), so
+    all games with the same named opening share it.
+    """
+
+    __tablename__ = "opening_theory"
+
+    line: Mapped[str] = mapped_column(Text, primary_key=True)
+    moves: Mapped[str] = mapped_column(Text)  # UCI continuation after the line, may be empty
+    engine: Mapped[str] = mapped_column(String(64))
+    settings: Mapped[str] = mapped_column(String(64))
+    computed_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class PositionEvaluation(Base):
