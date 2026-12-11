@@ -72,7 +72,7 @@ Zusätzlich erledigt (nicht geplant):
 
 - [x] A: Lichess-Puzzle-CSV importieren (Skript lädt, Backend liest ein), Themen-Index
 - [x] A: Puzzle-Endpunkte: nächste Aufgabe, Lösung prüfen, Rating-Update (Glicko-2, Start aus dem Chess.com-Rating)
-- [ ] B: Puzzle-Modus: erster Lösungszug automatisch (Gegnerzug), Eingabe prüfen, Rating anzeigen
+- [x] B: Puzzle-Modus: erster Lösungszug automatisch (Gegnerzug), Eingabe prüfen, Rating anzeigen – PR #58, dazu unbegrenzte Versuche, zweistufiger Hinweis, Chess.com-Schätzung pro Puzzle
 
 ## Phase 4 – Profil und Bots (grob, Vertrag v2)
 
@@ -87,6 +87,7 @@ Zusätzlich erledigt (nicht geplant):
 - [x] B: Flüssige Wiedergabe: Sprachausgabe im Web Worker, Stellungen vorberechnet (PR #54)
 - [x] B: Sieben wählbare Seitenhintergründe (PR #55)
 - [x] B: Errungenschaften als Trophäenraum mit Profil-Schwächen, Rating pro Modus und Eröffnungstheorie (PR #56)
+- [x] B: Bauernumwandlung mit Figurenwahl direkt auf dem Brett, in allen Modi (PR #58)
 
 ## Phase 5 – Daily, Retry, Erklärungen (grob)
 
