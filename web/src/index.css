@@ -93,6 +93,26 @@ h1 {
   letter-spacing: -0.02em;
 }
 
+/* Logo and name lead back to the start page ("Heute"). */
+.wordmark-home {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.wordmark-home:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
 .wordmark-knight {
   font-family: 'Segoe UI Symbol', 'DejaVu Sans', 'Noto Sans Symbols 2', serif;
   display: grid;
