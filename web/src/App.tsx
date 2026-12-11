@@ -7,7 +7,7 @@ import { useAutoImport } from './games/useAutoImport.ts'
 import { AchievementsPage } from './stats/AchievementsPage.tsx'
 import { myUsername } from './settings/settings.ts'
 import { SettingsPage } from './settings/SettingsPage.tsx'
-import { setSpeechVolume } from './explain/speech.ts'
+import { setSpeechVolume, stopSpeaking } from './explain/speech.ts'
 import { useSettings } from './settings/useSettings.ts'
 
 /** Main tabs; settings always stay last (far right). */
@@ -29,6 +29,13 @@ export default function App() {
   const [openGame, setOpenGame] = useState<string | null>(null)
   const { settings } = useSettings()
   useEffect(() => setSpeechVolume(settings.speechVolume), [settings.speechVolume])
+  // Leaving a page (other tab, back to the list) ends whatever the voice was saying.
+  useEffect(() => stopSpeaking(), [view, openGame])
+  useEffect(() => {
+    const onHide = () => document.hidden && stopSpeaking()
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [])
   const imports = useAutoImport(myUsername(settings), {
     enabled: settings.autoImport,
     intervalMinutes: settings.autoImportMinutes,

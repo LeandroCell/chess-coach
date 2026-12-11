@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import type { Color, GameAnalysis, GameDetail } from '../api/schema.gen.ts'
-import { pick, ROASTS } from '../coach/coach.ts'
+import { pick } from '../coach/coach.ts'
+import { COMMENTARY } from '../explain/commentary.ts'
 import { explainAnalysedMove, lessonForAnalysedMove } from '../explain/fromAnalysis.ts'
 import { SpeakButton } from '../explain/SpeakButton.tsx'
 import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
@@ -41,8 +42,8 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
     })
     const mistake = mistakeAt(analysis, ply)
     if (!text || !own || !mistake) return text
-    // A cheeky line for your own mistakes; fixed per move so it does not change on re-render.
-    return `${pick(ROASTS[mistake], () => (ply * 0.618) % 1)} ${text}`
+    // A commentator's line on your own mistakes; fixed per move so it does not change on re-render.
+    return `${pick(COMMENTARY[mistake], () => (ply * 0.618) % 1)} ${text}`
   }, [analysis, ply, notation, myColor])
   const lesson = useMemo(() => lessonForAnalysedMove(analysis, ply), [analysis, ply])
   // Everything the panel shows about this move, in reading order.
