@@ -25,3 +25,10 @@ def no_language_model(monkeypatch):
     """Tests never call a real language model, even if backend/.env configures one (an
     empty value wins over .env, see api.main.load_env_file)."""
     monkeypatch.setenv("CHESS_COACH_EXPLAIN_PROVIDER", "")
+
+
+@pytest.fixture(autouse=True)
+def no_maia(monkeypatch):
+    """Bot tests use Stockfish (the fake engine) unless they set up Maia themselves, even if
+    backend/.env points to a real Lc0."""
+    monkeypatch.setenv("LC0_PATH", "")
