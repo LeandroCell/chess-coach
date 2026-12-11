@@ -378,7 +378,7 @@ function PhaseCard({ profile }: { profile: PlayerProfile }) {
       </ul>
       <p className="stack-legend">
         <span className="seg-inacc" /> Ungenauigkeit <span className="seg-mistake" /> Fehler{' '}
-        <span className="seg-blunder" /> Patzer
+        <span className="seg-blunder" /> Blunder
       </p>
       {weak && <p className="insight-tip">{phaseTip(weak.phase)}</p>}
     </article>

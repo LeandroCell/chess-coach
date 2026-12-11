@@ -58,6 +58,13 @@ class MoveRef(ApiModel):
     san: str
 
 
+class OpeningMove(MoveRef):
+    book: bool = Field(
+        description="true: part of the named line of the Lichess opening list; false: "
+        "continuation from Stockfish's main line (computer theory, not master practice)"
+    )
+
+
 class Opening(ApiModel):
     """From the Lichess opening list when the game matches a named line (the deepest one, transpositions included); otherwise the rough name from Chess.com and an empty line."""  # noqa: E501
 
@@ -65,9 +72,10 @@ class Opening(ApiModel):
     name: str | None
     family: str | None = Field(description="Name before the colon, e.g. 'Sicilian Defense'")
     variation: str | None = Field(description="Name after the colon, null if there is none")
-    line: list[MoveRef] = Field(
-        description="Moves of the named line from the start position (book moves); empty "
-        "without a match"
+    line: list[OpeningMove] = Field(
+        description="Theory line from the start position, at most 20 plies: first the moves "
+        "of the named line (book true), then Stockfish's main line (book false) once it has "
+        "been computed for this opening. Empty without a match"
     )
 
 
@@ -444,10 +452,39 @@ class Puzzle(ApiModel):
     game_url: str | None
 
 
-class PuzzleAttemptRequest(ApiModel):
+# Optional in requests, documented as a plain integer (not "or null") like in the contract.
+Count = Annotated[int | None, WithJsonSchema({"type": "integer", "minimum": 0})]
+
+
+class PuzzleEffort(ApiModel):
+    """What the client counted during the current try (optional, for the history)."""
+
+    hints_used: Count = Field(
+        default=None,
+        ge=0,
+        description="Hints shown so far. Any hint before the first finished try makes it a "
+        "loss for the rating, even if the puzzle is then solved.",
+    )
+    misses: Count = Field(
+        default=None,
+        ge=0,
+        description="Wrong moves taken back so far in this try",
+    )
+    seconds: Count = Field(
+        default=None,
+        ge=0,
+        description="Seconds since the puzzle was shown",
+    )
+
+
+class PuzzleAttemptRequest(PuzzleEffort):
     moves: list[str] = Field(
         description="All player moves so far (UCI), not including opponent moves"
     )
+
+
+class PuzzleGiveUpRequest(PuzzleEffort):
+    pass
 
 
 class RatingUpdate(ApiModel):
@@ -473,6 +510,33 @@ class PuzzleAttemptResult(ApiModel):
     opponent_reply: str | None
     solution: list[str] | None
     rating_update: RatingUpdate | None
+
+
+class PuzzleHistoryEntry(ApiModel):
+    """A finished puzzle: solved (maybe after misses or hints) or given up."""
+
+    id: int = Field(description="Entry id; pass it as `before` for older entries")
+    puzzle_id: str
+    finished_at: datetime
+    source: PuzzleSource
+    puzzle_rating: int = Field(description="Difficulty as in the puzzle database (Lichess scale)")
+    themes: list[str]
+    solved: bool
+    gave_up: bool
+    first_try: bool = Field(description="First finished try of this puzzle (the rated one)")
+    hints_used: int | None = Field(description="null for entries from before this was recorded")
+    misses: int | None = Field(description="null for entries from before this was recorded")
+    seconds: int | None = Field(description="null for entries from before this was recorded")
+    rating_after: float | None = Field(
+        description="Own puzzle rating after this puzzle; null if it did not change the rating"
+    )
+
+
+class PuzzleHistory(ApiModel):
+    entries: list[PuzzleHistoryEntry] = Field(description="Newest first")
+    next_before: int | None = Field(
+        description="Pass as `before` to get the next (older) page; null on the last page"
+    )
 
 
 class PuzzleRating(ApiModel):
@@ -666,3 +730,14 @@ class MoveExplanation(ApiModel):
     provider: ExplainProvider
     model: str = Field(description="Model name as configured, e.g. claude-opus-5-5")
     cached: bool = Field(description="true if the stored explanation was returned")
+
+
+class ExplainWarmup(ApiModel):
+    """Answer to the warm-up request: the model loads in the background (issue #93)."""
+
+    provider: ExplainProvider | None = Field(description="null: no language model configured")
+    model: str | None
+    warming: bool = Field(
+        description="true: a local model (Ollama) is being loaded now; false: nothing to "
+        "load (Claude, or none configured)"
+    )

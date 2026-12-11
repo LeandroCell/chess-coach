@@ -129,7 +129,7 @@ export function records(games: readonly MyGame[], profile: PlayerProfile | null)
     out.push({
       id: 'mate',
       icon: '♚',
-      label: 'Schnellstes Matt',
+      label: 'Schnellstes Checkmate',
       value: `${backend.fastestMate.moves} Züge`,
       detail: `${against(backend.fastestMate.gameId)}${date(backend.fastestMate.playedAt)}`,
     })
@@ -187,7 +187,7 @@ export function records(games: readonly MyGame[], profile: PlayerProfile | null)
 /** German names for the backend's tactic motifs (Lichess theme ids). */
 const MOTIF_NAMES: { [id: string]: string } = {
   fork: 'Gabel',
-  mate: 'Matt',
+  mate: 'Checkmate',
   enPassant: 'En passant',
   defensiveMove: 'Verteidigungszug',
   smotheredMate: 'Ersticktes Matt',
@@ -196,9 +196,9 @@ const MOTIF_NAMES: { [id: string]: string } = {
   hangingPiece: 'Hängende Figur',
   discoveredAttack: 'Abzugsangriff',
   doubleCheck: 'Doppelschach',
-  mateIn1: 'Matt in 1',
-  mateIn2: 'Matt in 2',
-  mateIn3: 'Matt in 3',
+  mateIn1: 'Mate in 1',
+  mateIn2: 'Mate in 2',
+  mateIn3: 'Mate in 3',
   backRankMate: 'Grundreihenmatt',
   trappedPiece: 'Gefangene Figur',
   deflection: 'Ablenkung',

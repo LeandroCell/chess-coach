@@ -172,9 +172,49 @@ export interface paths {
         put?: never;
         /**
          * Check the player's moves so far; finishing (solved/failed) updates the rating once
-         * @description Own-game puzzles never change the rating (ratingUpdate stays null); every finished try schedules their next repetition.
+         * @description Own-game puzzles never change the rating (ratingUpdate stays null); every finished try schedules their next repetition. A hint before the first finished try (hintsUsed > 0) makes it a loss for the rating even if solved. Solved puzzles go into the history (GET /api/puzzles/history); after a failed move the player may try again or give up.
          */
         post: operations["attemptPuzzle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/puzzles/{puzzleId}/give-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop without solving; counts as lost if the puzzle was not rated yet
+         * @description For the history and the rating: a Lichess puzzle not rated yet counts as lost. Send it when the player stops after a wrong move or a hint (also when moving on to the next puzzle).
+         */
+        post: operations["giveUpPuzzle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/puzzles/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finished puzzles, newest first
+         * @description All finished puzzles (solved or given up), newest first, paged with `before`. Ratings are raw (Lichess scale for puzzleRating); the frontend converts for display.
+         */
+        get: operations["getPuzzleHistory"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -512,8 +552,22 @@ export interface components {
             gameUrl: string | null;
         };
         PuzzleAttemptRequest: {
+            /** @description Hints shown so far. Any hint before the first finished try makes it a loss for the rating, even if the puzzle is then solved. */
+            hintsUsed?: number;
+            /** @description Wrong moves taken back so far in this try */
+            misses?: number;
+            /** @description Seconds since the puzzle was shown */
+            seconds?: number;
             /** @description All player moves so far (UCI), not including opponent moves */
             moves: string[];
+        };
+        PuzzleGiveUpRequest: {
+            /** @description Hints shown so far. Any hint before the first finished try makes it a loss for the rating, even if the puzzle is then solved. */
+            hintsUsed?: number;
+            /** @description Wrong moves taken back so far in this try */
+            misses?: number;
+            /** @description Seconds since the puzzle was shown */
+            seconds?: number;
         };
         RatingUpdate: {
             before: number;
@@ -529,6 +583,37 @@ export interface components {
             opponentReply: string | null;
             solution: string[] | null;
             ratingUpdate: components["schemas"]["RatingUpdate"] | null;
+        };
+        PuzzleHistory: {
+            /** @description Newest first */
+            entries: components["schemas"]["PuzzleHistoryEntry"][];
+            /** @description Pass as `before` to get the next (older) page; null on the last page */
+            nextBefore: number | null;
+        };
+        /** @description A finished puzzle: solved (maybe after misses or hints) or given up. */
+        PuzzleHistoryEntry: {
+            /** @description Entry id; pass it as `before` for older entries */
+            id: number;
+            puzzleId: string;
+            /** Format: date-time */
+            finishedAt: string;
+            /** @enum {string} */
+            source: "lichess" | "own-game";
+            /** @description Difficulty as in the puzzle database (Lichess scale) */
+            puzzleRating: number;
+            themes: string[];
+            solved: boolean;
+            gaveUp: boolean;
+            /** @description First finished try of this puzzle (the rated one) */
+            firstTry: boolean;
+            /** @description null for entries from before this was recorded */
+            hintsUsed: number | null;
+            /** @description null for entries from before this was recorded */
+            misses: number | null;
+            /** @description null for entries from before this was recorded */
+            seconds: number | null;
+            /** @description Own puzzle rating after this puzzle; null if it did not change the rating */
+            ratingAfter: number | null;
         };
         PuzzleRating: {
             /** @description Own puzzle rating on the Lichess puzzle scale */
@@ -843,8 +928,11 @@ export type EvaluateRequest = components['schemas']['EvaluateRequest'];
 export type PositionEvaluation = components['schemas']['PositionEvaluation'];
 export type Puzzle = components['schemas']['Puzzle'];
 export type PuzzleAttemptRequest = components['schemas']['PuzzleAttemptRequest'];
+export type PuzzleGiveUpRequest = components['schemas']['PuzzleGiveUpRequest'];
 export type RatingUpdate = components['schemas']['RatingUpdate'];
 export type PuzzleAttemptResult = components['schemas']['PuzzleAttemptResult'];
+export type PuzzleHistory = components['schemas']['PuzzleHistory'];
+export type PuzzleHistoryEntry = components['schemas']['PuzzleHistoryEntry'];
 export type PuzzleRating = components['schemas']['PuzzleRating'];
 export type HttpValidationError = components['schemas']['HTTPValidationError'];
 export type ValidationError = components['schemas']['ValidationError'];
@@ -1308,6 +1396,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    giveUpPuzzle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                puzzleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PuzzleGiveUpRequest"];
+            };
+        };
+        responses: {
+            /** @description OK (status failed, with the solution) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PuzzleAttemptResult"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getPuzzleHistory: {
+        parameters: {
+            query?: {
+                limit?: number;
+                before?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PuzzleHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

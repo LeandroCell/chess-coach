@@ -79,12 +79,18 @@ describe('words', () => {
     expect(materialWords(3.2)).toBe('eine Figur')
     expect(materialWords(4)).toBe('etwa 4 Bauerneinheiten')
     expect(evalWords({ cp: 150 }, 'black')).toBe('−1,5')
-    expect(evalWords({ mate: -2 }, 'black')).toBe('Matt in 2 für dich')
-    expect(evalWords({ mate: 3 }, 'black', false)).toBe('Matt in 3 gegen Schwarz')
+    expect(evalWords({ mate: -2 }, 'black')).toBe('Mate in 2 für dich')
+    expect(evalWords({ mate: 3 }, 'black', false)).toBe('Mate in 3 gegen Schwarz')
   })
 })
 
 describe('toSpeech', () => {
+  it('spells English terms for the German voice', () => {
+    expect(toSpeech('Ba6 ist ein Blunder. Best Move war Theory, Mate in 2.')).toBe(
+      'Läufer a6 ist ein Blander. Best Muuv war Thiori, Meit in 2.',
+    )
+  })
+
   it('turns notation into words', () => {
     expect(toSpeech('Nach 3.Nxe5+ folgt O-O.')).toBe(
       'Nach Springer schlägt e5, Schach folgt kurze Rochade.',
@@ -93,7 +99,7 @@ describe('toSpeech', () => {
       'Besser war d schlägt e4, Stockfish: plus 0,3 und minus 1,1.',
     )
     expect(toSpeech('8…e8=Q# und ♘f3 und Sf3')).toBe(
-      'e8, wird Dame, Matt und Springer f3 und Springer f3',
+      'e8, wird Dame, Tschekmeit und Springer f3 und Springer f3',
     )
   })
 })

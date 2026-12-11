@@ -78,7 +78,7 @@ export const ROASTS: Record<Mistake, readonly string[]> = {
     'Weltklasse! Also für mich. Für dich eher nicht.',
     'Hast du das Brett gerade verkehrt herum angeschaut?',
     'Das Video davon würd ich nicht hochladen.',
-    'Patzer des Monats. Glückwunsch, ehrlich verdient.',
+    'Blunder des Monats. Glückwunsch, ehrlich verdient.',
   ],
 }
 
@@ -133,7 +133,7 @@ export const coachSays = {
       {
         inaccuracy: `${san} ist ungenau, besser war ${bestSan}.`,
         mistake: `${san} ist ein Fehler, ${bestSan} war stärker.`,
-        blunder: `${san} ist ein Patzer, ${bestSan} hätte gehalten.`,
+        blunder: `${san} ist ein Blunder, ${bestSan} hätte gehalten.`,
       }[kind]
     }`,
   botMove: (san: string, random?: Random) =>
@@ -171,16 +171,16 @@ export const coachSays = {
   win: (random?: Random) =>
     pick(
       [
-        'Matt. Okay, du hast gewonnen. Ich hab dich gewinnen lassen. Vielleicht.',
-        'Schachmatt! Respekt, das hab ich nicht kommen sehen. 🎉',
+        'Checkmate. Okay, du hast gewonnen. Ich hab dich gewinnen lassen. Vielleicht.',
+        'Checkmate! Respekt, das hab ich nicht kommen sehen. 🎉',
       ],
       random,
     ),
   loss: (random?: Random) =>
     pick(
       [
-        'Schachmatt. War schön mit dir. Für mich jedenfalls. Revanche?',
-        'Matt! Keine Sorge, ich erzähl es niemandem. Fast niemandem.',
+        'Checkmate. War schön mit dir. Für mich jedenfalls. Revanche?',
+        'Checkmate! Keine Sorge, ich erzähl es niemandem. Fast niemandem.',
       ],
       random,
     ),

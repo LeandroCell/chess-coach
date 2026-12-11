@@ -165,6 +165,11 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
             onChange={(showDests) => update({ showDests })}
           />
           <Toggle
+            label="Premoves: Zug vormerken, während der Coach noch überlegt"
+            checked={settings.premoves}
+            onChange={(premoves) => update({ premoves })}
+          />
+          <Toggle
             label="Letzten Zug markieren"
             checked={settings.highlightLastMove}
             onChange={(highlightLastMove) => update({ highlightLastMove })}

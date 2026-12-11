@@ -14,7 +14,13 @@ from explain.providers import (
     ProviderUnavailable,
     configured_provider,
 )
-from explain.service import CheckFailed, NotExplainable, explain_move
+from explain.service import (
+    CheckFailed,
+    NotExplainable,
+    explain_move,
+    explain_move_stream,
+    split_sentences,
+)
 from importer.store import store_games
 from tests.test_api import load_fixture
 from tests.test_store import raw_game
@@ -178,7 +184,7 @@ def test_claude_refusal_and_errors_become_unavailable():
         unauthorized.complete("s", "p")
 
 
-def test_ollama_asks_to_unload_the_model_soon():
+def test_ollama_keeps_the_model_loaded_for_a_while():
     seen = {}
 
     def handler(request: httpx2.Request) -> httpx2.Response:
@@ -189,7 +195,67 @@ def test_ollama_asks_to_unload_the_model_soon():
         model="m", http=httpx2.Client(transport=httpx2.MockTransport(handler))
     )
     provider.complete("system", "prompt")
-    assert seen["body"]["keep_alive"] == "1m"
+    assert seen["body"]["keep_alive"] == "30m"
+    assert seen["body"]["think"] is False
+
+
+@pytest.mark.parametrize(
+    ("setting", "sent"), [("30m", "30m"), ("-1m", "-1m"), ("-1", -1), ("0", 0), (" 300 ", 300)]
+)
+def test_keep_alive_numbers_are_sent_as_numbers(setting, sent):
+    from explain.providers import keep_alive_value
+
+    assert keep_alive_value(setting) == sent
+
+
+def test_warm_up_loads_the_model_and_never_raises():
+    seen = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append((request.url.path, json.loads(request.content)))
+        if len(seen) == 1:
+            raise httpx2.ConnectError("connection refused", request=request)
+        return httpx2.Response(200, json={"done": True})
+
+    started = []
+    provider = OllamaProvider(
+        model="m",
+        keep_alive="-1",
+        http=httpx2.Client(transport=httpx2.MockTransport(handler)),
+        starter=lambda url: started.append(url) or True,
+    )
+    provider.warm_up()
+    assert started == ["http://localhost:11434"]
+    assert seen[-1] == ("/api/generate", {"model": "m", "keep_alive": -1})
+
+    def broken(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(500)
+
+    OllamaProvider(model="m", http=httpx2.Client(transport=httpx2.MockTransport(broken))).warm_up()
+
+
+def test_ollama_streams_the_answer_in_pieces():
+    lines = [
+        {"message": {"content": "Nd4 "}, "done": False},
+        {"message": {"content": "war ungenau."}, "done": False},
+        {"message": {"content": ""}, "done": True},
+    ]
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert json.loads(request.content)["stream"] is True
+        body = "\n".join(json.dumps(line) for line in lines) + "\n"
+        return httpx2.Response(200, content=body.encode())
+
+    provider = OllamaProvider(
+        model="m", http=httpx2.Client(transport=httpx2.MockTransport(handler))
+    )
+    assert list(provider.stream("system", "prompt")) == ["Nd4 ", "war ungenau."]
+
+
+def test_providers_without_streaming_answer_in_one_piece():
+    from explain.providers import stream_answer
+
+    assert list(stream_answer(FakeProvider(["Ganz."]), "s", "p")) == ["Ganz."]
 
 
 def test_ollama_is_started_when_not_running():
@@ -305,3 +371,66 @@ def test_answer_with_the_wrong_piece_is_retried(session, game):
     provider = FakeProvider(["Der Damenzug Nd4 war schwach.", "Nd4 war schwach."])
     assert explain_move(session, game, 6, provider).text == "Nd4 war schwach."
     assert "falsche Figur" in provider.prompts[1]
+
+
+@dataclass
+class StreamingProvider(FakeProvider):
+    pieces: list[str] = field(default_factory=list)
+
+    def stream(self, system: str, prompt: str):
+        self.prompts.append(prompt)
+        yield from self.pieces
+
+
+def test_split_sentences_keeps_move_numbers_together():
+    assert split_sentences("Nach 3... Nd4 droht viel. Besser war Nf6! Dann") == (
+        ["Nach 3... Nd4 droht viel.", "Besser war Nf6!"],
+        "Dann",
+    )
+    assert split_sentences("1. e4 e5, dann z. B. Nf3. Gut") == (
+        ["1. e4 e5, dann z. B. Nf3."],
+        "Gut",
+    )
+
+
+def test_streamed_sentences_are_checked_and_stored(session, game):
+    provider = StreamingProvider(
+        [], pieces=["Nd4 lässt ", "viel zu. Besser war ", "Nf6. Das ", "entwickelt."]
+    )
+    events = list(explain_move_stream(session, game, 6, provider))
+
+    assert events[:-1] == [
+        ("sentence", "Nd4 lässt viel zu."),
+        ("sentence", "Besser war Nf6."),
+        ("sentence", "Das entwickelt."),
+    ]
+    kind, result = events[-1]
+    assert kind == "done" and not result.cached
+    assert result.text == "Nd4 lässt viel zu. Besser war Nf6. Das entwickelt."
+    session.commit()
+
+    cached = list(explain_move_stream(session, game, 6, provider))
+    assert [kind for kind, _ in cached] == ["sentence", "sentence", "sentence", "done"]
+    assert cached[-1][1].cached
+
+
+def test_a_failing_sentence_is_never_sent(session, game):
+    provider = StreamingProvider(
+        ["Besser war Nf6."], pieces=["Nd4 war ungenau. ", "Besser war Qh5. ", "Gut."]
+    )
+    events = list(explain_move_stream(session, game, 6, provider))
+
+    assert events == [
+        ("sentence", "Nd4 war ungenau."),
+        ("reset", None),
+        ("sentence", "Besser war Nf6."),
+        ("done", events[-1][1]),
+    ]
+    assert "Qh5" in provider.prompts[1]
+    assert all("Qh5" not in str(payload) for _, payload in events)
+
+
+def test_stream_ends_with_an_error_when_the_retry_fails_too(session, game):
+    provider = StreamingProvider(["Besser war Qh5."], pieces=["Besser war Qh5."])
+    events = list(explain_move_stream(session, game, 6, provider))
+    assert [kind for kind, _ in events] == ["reset", "error"]

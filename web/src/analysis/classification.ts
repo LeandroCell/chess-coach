@@ -10,7 +10,7 @@ export const MISTAKES: readonly Mistake[] = ['inaccuracy', 'mistake', 'blunder']
 export const MISTAKE_INFO: Record<Mistake, { symbol: string; label: string }> = {
   inaccuracy: { symbol: '?!', label: 'Ungenauigkeit' },
   mistake: { symbol: '?', label: 'Fehler' },
-  blunder: { symbol: '??', label: 'Patzer' },
+  blunder: { symbol: '??', label: 'Blunder' },
 }
 
 /**

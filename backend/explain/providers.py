@@ -6,17 +6,20 @@ profile); the API key belongs in backend/.env, never in the repo.
 
 Ollama does not have to run all the time: when it is not reachable on this machine, the
 backend starts `ollama serve` itself (hidden, CHESS_COACH_OLLAMA_AUTOSTART=0 turns this off)
-and asks Ollama to unload the model soon after each answer (CHESS_COACH_OLLAMA_KEEP_ALIVE),
-so the graphics memory is free again while playing.
+and asks Ollama to unload the model 30 minutes after the last answer
+(CHESS_COACH_OLLAMA_KEEP_ALIVE): loading takes 7-15 s, so with a shorter time almost every
+explanation would wait for it (issue #93); "0" frees the graphics memory at once.
 """
 
+import json
+import logging
 import os
 import shutil
 import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -25,9 +28,11 @@ from urllib.parse import urlparse
 import anthropic
 import httpx2
 
+log = logging.getLogger(__name__)
+
 CLAUDE_MODEL = "claude-opus-5-5"
 OLLAMA_URL = "http://localhost:11434"
-OLLAMA_KEEP_ALIVE = "1m"
+OLLAMA_KEEP_ALIVE = "30m"
 OLLAMA_START_SECONDS = 30.0
 TIMEOUT_SECONDS = 120.0
 
@@ -151,29 +156,86 @@ def start_ollama(url: str, wait_seconds: float = OLLAMA_START_SECONDS) -> bool:
     return False
 
 
+def keep_alive_value(text: str) -> str | int:
+    """Ollama takes a duration with unit as text, but plain seconds only as a number: the
+    text "-1" fails with "missing unit in duration" (issue #93)."""
+    text = text.strip()
+    try:
+        return int(text)
+    except ValueError:
+        return text
+
+
 @dataclass
 class OllamaProvider:
     model: str
     url: str = OLLAMA_URL
     name: str = "ollama"
     http: httpx2.Client | None = None
-    # How long Ollama keeps the model in graphics memory after an answer ("1m", "0", "-1").
+    # How long Ollama keeps the model in graphics memory after an answer: a duration with
+    # unit ("30m", "-1m" = for good) or plain seconds ("0" = at once, "-1" = for good).
     keep_alive: str = OLLAMA_KEEP_ALIVE
     # Called when Ollama is not reachable; returns True once it runs (None = never start it).
     starter: Callable[[str], bool] | None = None
 
-    def complete(self, system: str, prompt: str) -> str:
+    def warm_up(self) -> None:
+        """Load the model now (an empty prompt only loads it), starting Ollama if needed,
+        so the next explanation does not wait 7-15 s for it (issue #93). Never raises."""
         http = self.http or httpx2.Client(timeout=TIMEOUT_SECONDS)
-        body = {
+        body = {"model": self.model, "keep_alive": keep_alive_value(self.keep_alive)}
+        endpoint = f"{self.url.rstrip('/')}/api/generate"
+        try:
+            try:
+                http.post(endpoint, json=body).raise_for_status()
+            except httpx2.ConnectError:
+                if self.starter and self.starter(self.url):
+                    http.post(endpoint, json=body).raise_for_status()
+        except httpx2.HTTPError as error:
+            log.info("warming up Ollama failed: %s", error)
+
+    def _body(self, system: str, prompt: str, stream: bool) -> dict:
+        return {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": prompt},
             ],
-            "stream": False,
-            "keep_alive": self.keep_alive,
+            "stream": stream,
+            # Thinking models (e.g. qwen3) otherwise think before every answer: 1.2 s instead
+            # of about 17 s per explanation (measured in issue #93).
+            "think": False,
+            "keep_alive": keep_alive_value(self.keep_alive),
             "options": {"temperature": 0.3},
         }
+
+    def stream(self, system: str, prompt: str) -> Iterator[str]:
+        """The answer in pieces as Ollama writes it (one JSON object per line)."""
+        http = self.http or httpx2.Client(timeout=TIMEOUT_SECONDS)
+        body = self._body(system, prompt, stream=True)
+        endpoint = f"{self.url.rstrip('/')}/api/chat"
+        if self.starter and not _reachable(http, self.url) and not self.starter(self.url):
+            raise ProviderUnavailable(f"Ollama not reachable at {self.url}")
+        wrote = False
+        try:
+            with http.stream("POST", endpoint, json=body) as response:
+                response.raise_for_status()
+                for line in response.iter_lines():
+                    if not line.strip():
+                        continue
+                    piece = json.loads(line).get("message", {}).get("content", "")
+                    if piece:
+                        wrote = True
+                        yield piece
+        except httpx2.HTTPError as error:
+            raise ProviderUnavailable(f"Ollama not reachable at {self.url}: {error}") from error
+        except (AttributeError, TypeError, ValueError) as error:
+            raise ProviderUnavailable("Ollama returned an unexpected answer") from error
+        if not wrote:
+            raise ProviderUnavailable("Ollama returned no text")
+
+    def complete(self, system: str, prompt: str) -> str:
+        http = self.http or httpx2.Client(timeout=TIMEOUT_SECONDS)
+        body = self._body(system, prompt, stream=False)
         endpoint = f"{self.url.rstrip('/')}/api/chat"
         try:
             try:
@@ -191,6 +253,24 @@ class OllamaProvider:
         if not text.strip():
             raise ProviderUnavailable("Ollama returned no text")
         return text.strip()
+
+
+def _reachable(http: httpx2.Client, url: str) -> bool:
+    try:
+        http.get(url.rstrip("/") + "/api/version")
+    except httpx2.HTTPError:
+        return False
+    return True
+
+
+def stream_answer(provider: Provider, system: str, prompt: str) -> Iterator[str]:
+    """The answer in pieces: streamed where the provider can (Ollama), else in one piece
+    (Claude answers quickly with effort low)."""
+    stream = getattr(provider, "stream", None)
+    if stream is not None:
+        yield from stream(system, prompt)
+    else:
+        yield provider.complete(system, prompt)
 
 
 def configured_provider() -> Provider:

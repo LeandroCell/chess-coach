@@ -77,7 +77,7 @@ describe('puzzle flow', () => {
 
   it('names themes in German and hides length tags', () => {
     expect(themeLabels(['mateIn2', 'opening', 'short', 'somethingNew'])).toEqual([
-      'Matt in 2',
+      'Mate in 2',
       'Eröffnung',
       'somethingNew',
     ])

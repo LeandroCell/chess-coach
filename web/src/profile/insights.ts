@@ -313,7 +313,7 @@ export function focusList(profile: PlayerProfile): Focus[] {
     out.push({
       id: 'motif',
       title: `${motif.name} sehen lernen`,
-      reason: `${motif.missed}× hast du ${motif.name === 'Matt' ? 'ein Matt' : `das Motiv „${motif.name}“`} übersehen – ${Math.round(motif.share * 100)} % aller verpassten Taktiken.`,
+      reason: `${motif.missed}× hast du ${motif.name === 'Checkmate' ? 'ein Checkmate' : `das Motiv „${motif.name}“`} übersehen – ${Math.round(motif.share * 100)} % aller verpassten Taktiken.`,
       tip: motifTip(motif.motif),
       action: { label: `${motif.name} üben`, start: { source: 'lichess', theme: motif.motif } },
     })
@@ -348,8 +348,8 @@ export function focusList(profile: PlayerProfile): Focus[] {
   else if (blunders > 0)
     out.push({
       id: 'blunders',
-      title: 'Patzer vermeiden',
-      reason: `${blunders} Patzer in ${profile.gamesAnalyzed} analysierten Partien – jeder kippt eine Partie fast allein.`,
+      title: 'Blunder vermeiden',
+      reason: `${blunders} Blunder in ${profile.gamesAnalyzed} analysierten Partien – jeder kippt eine Partie fast allein.`,
       tip: 'Vor dem Loslassen der Figur: Hängt danach etwas? Gibt es ein Schach oder Schlagen für den Gegner?',
       action: { label: 'Eigene Fehler üben', start: { source: 'own-game' } },
     })

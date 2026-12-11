@@ -10,13 +10,25 @@ export interface EngineLine {
 }
 
 /**
- * Engine line of a few plies, built from the backend's best move per position
- * (`POST /api/evaluate` has no principal variation). Each step is cached.
+ * Engine line of a few plies from one `POST /api/evaluate`: its main line (`pv`,
+ * up to 6 plies). chess.js only replays it to keep the legal part. Only if the
+ * backend sends no main line, the line is built from the best move per position.
  */
 export async function engineLine(fen: string, plies = 3): Promise<EngineLine> {
   const first = await evaluatePosition(fen)
-  const san: string[] = []
   const chess = new Chess(fen)
+  const san: string[] = []
+  if (first.pv.length > 0) {
+    for (const move of first.pv.slice(0, plies)) {
+      try {
+        chess.move(move.san)
+      } catch {
+        break
+      }
+      san.push(move.san)
+    }
+    return { eval: first.eval, san }
+  }
   let best = first.bestMove
   while (best && san.length < plies) {
     try {

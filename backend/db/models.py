@@ -134,6 +134,10 @@ class Game(Base):
     analysis: Mapped["GameAnalysis | None"] = relationship(
         back_populates="game", cascade="all, delete-orphan"
     )
+    # Stockfish continuation of the named line (openings/theory.py), shared by line.
+    opening_theory: Mapped["OpeningTheory | None"] = relationship(
+        primaryjoin="foreign(Game.opening_line) == OpeningTheory.line", viewonly=True
+    )
 
 
 class GameMove(Base):
@@ -156,6 +160,22 @@ class GameMove(Base):
     time_spent_seconds: Mapped[float | None]
 
     game: Mapped[Game] = relationship(back_populates="moves")
+
+
+class OpeningTheory(Base):
+    """Stockfish continuation of a named opening line up to the theory length (issue #73).
+
+    One row per book line (UCI moves from the start position, as in games.opening_line), so
+    all games with the same named opening share it.
+    """
+
+    __tablename__ = "opening_theory"
+
+    line: Mapped[str] = mapped_column(Text, primary_key=True)
+    moves: Mapped[str] = mapped_column(Text)  # UCI continuation after the line, may be empty
+    engine: Mapped[str] = mapped_column(String(64))
+    settings: Mapped[str] = mapped_column(String(64))
+    computed_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class PositionEvaluation(Base):
@@ -278,6 +298,30 @@ class PuzzleAttempt(Base):
     rating_after: Mapped[float]
     deviation_after: Mapped[float]
     finished_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class PuzzleHistoryEntry(Base):
+    """One finished puzzle: solved (possibly after misses or hints) or given up.
+
+    Unlike puzzle_attempts (first finished try only, for the rating) every finish is kept.
+    hints_used, misses and seconds come from the client and are unknown (NULL) for entries
+    copied from puzzle_attempts by migration 0009.
+    """
+
+    __tablename__ = "puzzle_history"
+    __table_args__ = (Index("ix_puzzle_history_puzzle_id", "puzzle_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    puzzle_id: Mapped[str] = mapped_column(ForeignKey("puzzles.id", ondelete="CASCADE"))
+    finished_at: Mapped[datetime] = mapped_column(default=utcnow)
+    solved: Mapped[bool]
+    gave_up: Mapped[bool]
+    first_try: Mapped[bool]
+    hints_used: Mapped[int | None]
+    misses: Mapped[int | None]
+    seconds: Mapped[int | None]
+    # Puzzle rating after this puzzle, if it changed the rating.
+    rating_after: Mapped[float | None]
 
 
 class PuzzleReview(Base):

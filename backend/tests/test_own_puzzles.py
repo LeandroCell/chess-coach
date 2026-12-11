@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import chess
 import pytest
 
+from analysis.tags import tags_version
 from db.models import Game, GameAnalysis, Player, Puzzle, PuzzleReview
 from importer.store import store_games
 from player_profile.daily import build_daily, local_day
@@ -46,7 +47,8 @@ def analysis_result(game: Game, mistake_ply: int, best: str, best_cp: int, secon
                 ],
             }
         moves.append(move_entry(board, move.ply, move.uci, **extra))
-    return {"initialFen": game.initial_fen, "moves": moves, "phases": {}}
+    # Marked as tagged with the current rules, so it is used as it is.
+    return {"initialFen": game.initial_fen, "moves": moves, "tagsVersion": tags_version()}
 
 
 @pytest.fixture
