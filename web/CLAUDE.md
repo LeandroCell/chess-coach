@@ -108,9 +108,14 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - `src/analysis/EvalCurve.tsx` unter dem Wiedergabe-Brett: Gewinnchance von Weiß pro Halbzug (hell = Weiß, dunkel = Schwarz), Klick springt zur Stellung. Wendepunkte (?! ? ??) als farbige Punkte. Daten in `evalCurve.ts` mit Tests, nur aus der Partie-Analyse.
 - Bester Zug der gezeigten Stellung als grüner Pfeil im Brett (steht in der Analyse beim nächsten Zug), Einstellung `showBestMove`.
 
+## Puzzles
+
+- Reiter „Puzzles“ (`src/puzzles/PuzzlePage.tsx`): `GET /api/puzzles/next` (Training „Gemischt“, „Eigene Fehler“ = `source=own-game`, sonst `theme`), Gegnerzug nach 0,7 s automatisch, jeder eigene Zug geht an `POST /api/puzzles/{id}/attempt` (alle eigenen Züge bisher). Das Backend entscheidet weiter/gelöst/verfehlt; bei verfehlt roter (gespielt) und grüner (richtig) Pfeil, Lösung auf Knopfdruck. Rating aus `GET /api/puzzles/rating`.
+- Ablauf ohne UI in `puzzle.ts` (mit Tests), Themennamen deutsch (`themeLabels`).
+- Achtung: chessground bindet Maus-Ereignisse nur, wenn das Brett beim Erzeugen interaktiv ist. Darum bekommt das Brett während des Gegnerzugs eine leere `dests`-Map statt `undefined`.
+
 ## Offene Backend-Anbindungen (Endpunkte fertig, Fixtures in `contracts/fixtures/`)
 
-- **Puzzle-Modus:** `GET /api/puzzles/next` (mit `source=own-game` Aufgaben aus eigenen Patzern, Wiederholung nach festen Abständen; `theme` als Filter), `POST /api/puzzles/{id}/attempts` prüft Zug für Zug, Rating aus `puzzle-rating.json`. Erster Lösungszug = Gegnerzug (siehe oben).
 - **Dashboard mit Tagesplan:** `GET /api/daily` und `GET /api/profile`. Der Reiter „Errungenschaften“ soll seine Zahlen dann vom Profil holen.
 - **Erklärungen per Sprachmodell** in der Wiedergabe, eigene Texte als Ersatz.
 - **Retry-Modus:** an einer Fehlerstelle aus der Analyse den besseren Zug selbst finden.

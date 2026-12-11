@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BoardTab } from './coach/BoardTab.tsx'
 import { GameList } from './games/GameList.tsx'
 import { GameReplay } from './games/GameReplay.tsx'
+import { PuzzlePage } from './puzzles/PuzzlePage.tsx'
 import { useAutoImport } from './games/useAutoImport.ts'
 import { AchievementsPage } from './stats/AchievementsPage.tsx'
 import { myUsername } from './settings/settings.ts'
@@ -12,6 +13,7 @@ import { useSettings } from './settings/useSettings.ts'
 const VIEWS = [
   { id: 'games', label: 'Meine Partien' },
   { id: 'board', label: 'Freies Brett' },
+  { id: 'puzzles', label: 'Puzzles' },
   { id: 'achievements', label: 'Errungenschaften' },
   { id: 'settings', label: '⚙ Einstellungen' },
 ] as const
@@ -69,6 +71,8 @@ export default function App() {
         <SettingsPage imports={imports} />
       ) : view === 'achievements' ? (
         <AchievementsPage key={imports.revision} />
+      ) : view === 'puzzles' ? (
+        <PuzzlePage />
       ) : view === 'board' ? (
         <BoardTab />
       ) : openGame ? (
