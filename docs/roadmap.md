@@ -94,7 +94,7 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Daily-Aufgaben, eigene Patzer als Puzzles mit Spaced Repetition – `GET /api/daily`, Puzzles `own-game` mit Leitner-Wiederholung
 - [x] A: Erklärungsschicht (Modell vorher festlegen, siehe `docs/decisions.md`) – `POST /api/games/{id}/moves/{ply}/explanation`, Claude oder Ollama
 - [x] B: Dashboard mit Profil und Daily-Aufgaben – Reiter „Heute“ (`b/dashboard`): Tagesplan mit Start-Knöpfen ins passende Puzzle-Training, Kurzprofil
-- [ ] B: Retry-Modus an Fehlerstellen
+- [x] B: Retry-Modus an Fehlerstellen – „Fehler nachspielen“ in der Wiedergabe (`b/retry-mode`)
 
 Zusätzlich erledigt (nicht geplant):
 - [x] B: Zugbewertung wie Chess.com (Brillant bis Patzer), Erklärungen mit Engine-Linien, Vorlesen mit natürlicher Stimme (Piper, lokal) – PR #65, #68

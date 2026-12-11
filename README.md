@@ -39,7 +39,7 @@ Importiert deine Chess.com-Partien, findet deine Fehler und trainiert genau die.
 | 🏆 | **Errungenschaften** – Rang, Rekorde, Medaillen, Rating pro Modus, Schwächen-Analyse | ✅ läuft |
 | 📖 | **Eröffnungen** – Statistik pro Eröffnung, Theorie mit erklärten Zügen, Eröffnungstrainer | ✅ läuft |
 | 🗣️ | **Erklärungen & Stimme** – warum ein Zug schlecht war, aus Stockfish-Linien (optional per Sprachmodell), vorgelesen mit lokaler Stimme | ✅ läuft |
-| 🔁 | **Retry-Modus** – an der Fehlerstelle den besseren Zug selbst finden | 🗺️ geplant |
+| 🔁 | **Retry-Modus** – an deinen Fehlerstellen den besseren Zug selbst finden, Stockfish prüft | ✅ läuft |
 | ⚙️ | **Eigene Engine** in Rust als Gegner | 🗺️ geplant |
 
 Den genauen Fahrplan zeigt [`docs/roadmap.md`](docs/roadmap.md).
