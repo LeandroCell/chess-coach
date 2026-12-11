@@ -14,7 +14,13 @@ from explain.providers import (
     ProviderUnavailable,
     configured_provider,
 )
-from explain.service import CheckFailed, NotExplainable, explain_move
+from explain.service import (
+    CheckFailed,
+    NotExplainable,
+    explain_move,
+    explain_move_stream,
+    split_sentences,
+)
 from importer.store import store_games
 from tests.test_api import load_fixture
 from tests.test_store import raw_game
@@ -365,3 +371,66 @@ def test_answer_with_the_wrong_piece_is_retried(session, game):
     provider = FakeProvider(["Der Damenzug Nd4 war schwach.", "Nd4 war schwach."])
     assert explain_move(session, game, 6, provider).text == "Nd4 war schwach."
     assert "falsche Figur" in provider.prompts[1]
+
+
+@dataclass
+class StreamingProvider(FakeProvider):
+    pieces: list[str] = field(default_factory=list)
+
+    def stream(self, system: str, prompt: str):
+        self.prompts.append(prompt)
+        yield from self.pieces
+
+
+def test_split_sentences_keeps_move_numbers_together():
+    assert split_sentences("Nach 3... Nd4 droht viel. Besser war Nf6! Dann") == (
+        ["Nach 3... Nd4 droht viel.", "Besser war Nf6!"],
+        "Dann",
+    )
+    assert split_sentences("1. e4 e5, dann z. B. Nf3. Gut") == (
+        ["1. e4 e5, dann z. B. Nf3."],
+        "Gut",
+    )
+
+
+def test_streamed_sentences_are_checked_and_stored(session, game):
+    provider = StreamingProvider(
+        [], pieces=["Nd4 lässt ", "viel zu. Besser war ", "Nf6. Das ", "entwickelt."]
+    )
+    events = list(explain_move_stream(session, game, 6, provider))
+
+    assert events[:-1] == [
+        ("sentence", "Nd4 lässt viel zu."),
+        ("sentence", "Besser war Nf6."),
+        ("sentence", "Das entwickelt."),
+    ]
+    kind, result = events[-1]
+    assert kind == "done" and not result.cached
+    assert result.text == "Nd4 lässt viel zu. Besser war Nf6. Das entwickelt."
+    session.commit()
+
+    cached = list(explain_move_stream(session, game, 6, provider))
+    assert [kind for kind, _ in cached] == ["sentence", "sentence", "sentence", "done"]
+    assert cached[-1][1].cached
+
+
+def test_a_failing_sentence_is_never_sent(session, game):
+    provider = StreamingProvider(
+        ["Besser war Nf6."], pieces=["Nd4 war ungenau. ", "Besser war Qh5. ", "Gut."]
+    )
+    events = list(explain_move_stream(session, game, 6, provider))
+
+    assert events == [
+        ("sentence", "Nd4 war ungenau."),
+        ("reset", None),
+        ("sentence", "Besser war Nf6."),
+        ("done", events[-1][1]),
+    ]
+    assert "Qh5" in provider.prompts[1]
+    assert all("Qh5" not in str(payload) for _, payload in events)
+
+
+def test_stream_ends_with_an_error_when_the_retry_fails_too(session, game):
+    provider = StreamingProvider(["Besser war Qh5."], pieces=["Besser war Qh5."])
+    events = list(explain_move_stream(session, game, 6, provider))
+    assert [kind for kind, _ in events] == ["reset", "error"]
