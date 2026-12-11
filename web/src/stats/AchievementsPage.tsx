@@ -13,7 +13,15 @@ import {
   type Category,
   type MyGame,
 } from './achievements.ts'
-import { openingStats, winRate, type Record3 } from './openingStats.ts'
+import {
+  nextSort,
+  openingStats,
+  sortOpenings,
+  winRate,
+  type OpeningSort,
+  type OpeningSortKey,
+  type Record3,
+} from './openingStats.ts'
 import { overview, records, type Overview } from './records.ts'
 import { useAllGames } from './useAllGames.ts'
 import { useProfile } from './useProfile.ts'
@@ -303,10 +311,7 @@ function AchievementCard({ achievement: a }: { achievement: Achievement }) {
         <span className="badge-hex">{hidden ? '?' : a.icon}</span>
       </span>
       <div className="achievement-body">
-        <div className="achievement-title">
-          <strong>{hidden ? 'Geheim' : a.title}</strong>
-          {a.level > 0 && <span className="achievement-level">{LEVEL_NAMES[a.level - 1]}</span>}
-        </div>
+        <strong className="achievement-title">{hidden ? 'Geheim' : a.title}</strong>
         <p className="achievement-goal">
           {hidden
             ? 'Wird verraten, sobald du sie freischaltest.'
@@ -321,6 +326,7 @@ function AchievementCard({ achievement: a }: { achievement: Achievement }) {
                 <span key={i} className={`tier tier-${i + 1}${i < a.level ? ' tier-done' : ''}`} />
               ))}
             </span>
+            {a.level > 0 && <span className="achievement-level">{LEVEL_NAMES[a.level - 1]}</span>}
             <span className="achievement-value">{done ? a.value : `${a.value} / ${a.next}`}</span>
           </div>
         )}
@@ -337,10 +343,31 @@ function OpeningTable({ games, me }: { games: readonly GameSummary[]; me: string
     setOpen(open === family ? null : family)
     setVariation(null)
   }
-  const rows = useMemo(
-    () => openingStats(games, me, color === 'all' ? undefined : color),
-    [games, me, color],
-  )
+  /** null = most played first (the default order). */
+  const [sort, setSort] = useState<OpeningSort | null>(null)
+  const rows = useMemo(() => {
+    const stats = openingStats(games, me, color === 'all' ? undefined : color)
+    return sort ? sortOpenings(stats, sort) : stats
+  }, [games, me, color, sort])
+  const header = (key: OpeningSortKey, label: string, num = false) => {
+    const active = sort?.key === key
+    return (
+      <th
+        className={num ? 'num' : undefined}
+        aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      >
+        <button
+          className={active ? 'sort-head sort-active' : 'sort-head'}
+          onClick={() => setSort(nextSort(sort, key))}
+        >
+          {label}
+          <span className="sort-arrow" aria-hidden>
+            {active ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}
+          </span>
+        </button>
+      </th>
+    )
+  }
 
   return (
     <section>
@@ -366,11 +393,11 @@ function OpeningTable({ games, me }: { games: readonly GameSummary[]; me: string
         <table className="opening-table">
           <thead>
             <tr>
-              <th>Eröffnung</th>
-              <th className="num">Partien</th>
-              <th>Siege, Remis, Niederlagen</th>
-              <th className="num">Gewinnrate</th>
-              <th className="num">Zuletzt</th>
+              {header('name', 'Eröffnung')}
+              {header('games', 'Partien', true)}
+              {header('results', 'Siege, Remis, Niederlagen')}
+              {header('rate', 'Gewinnrate', true)}
+              {header('last', 'Zuletzt', true)}
             </tr>
           </thead>
           <tbody>

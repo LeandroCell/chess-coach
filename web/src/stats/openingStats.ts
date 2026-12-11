@@ -88,3 +88,39 @@ export function openingStats(
     }))
     .sort((a, b) => byGames(a, b) || a.family.localeCompare(b.family))
 }
+
+export type OpeningSortKey = 'name' | 'games' | 'results' | 'rate' | 'last'
+export type SortDir = 'asc' | 'desc'
+export interface OpeningSort {
+  key: OpeningSortKey
+  dir: SortDir
+}
+
+const SORT_VALUE: Record<OpeningSortKey, (row: OpeningStats) => number | string> = {
+  name: (r) => r.family,
+  games: (r) => r.games,
+  // Points (win 1, draw ½), so 2 wins rank above 1 win and 1 draw.
+  results: (r) => r.wins + r.draws / 2,
+  rate: (r) => winRate(r) ?? -1,
+  last: (r) => r.lastPlayed,
+}
+
+/** Rows sorted by a column; ties go to the more played opening, then by name. */
+export function sortOpenings(rows: readonly OpeningStats[], sort: OpeningSort): OpeningStats[] {
+  const value = SORT_VALUE[sort.key]
+  const sign = sort.dir === 'asc' ? 1 : -1
+  return [...rows].sort((a, b) => {
+    const x = value(a)
+    const y = value(b)
+    const main =
+      typeof x === 'string' && typeof y === 'string'
+        ? x.localeCompare(y, 'de')
+        : (x as number) - (y as number)
+    return main * sign || b.games - a.games || a.family.localeCompare(b.family, 'de')
+  })
+}
+
+/** First click on a column sorts ascending, the next click on it descending, and so on. */
+export function nextSort(current: OpeningSort | null, key: OpeningSortKey): OpeningSort {
+  return current?.key === key && current.dir === 'asc' ? { key, dir: 'desc' } : { key, dir: 'asc' }
+}
