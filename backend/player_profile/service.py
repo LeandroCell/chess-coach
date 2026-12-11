@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from analysis.tags import ERRORS, add_tags
+from analysis.tags import ERRORS, current_report
 from db.models import Game, ImportRun, Player
 from openings.games import game_opening
 from player_profile.records import summarize
@@ -120,9 +120,7 @@ def build_profile(session: Session, username: str | None, time_class: str | None
 
         if game.analysis is None or game.analysis.status != "done":
             continue
-        report = game.analysis.result
-        if "phases" not in report:
-            report = add_tags(report, game.time_control)
+        report = current_report(game.analysis, game.time_control)
         accuracy = report["accuracy"][color]
         history.append(
             {

@@ -11,7 +11,6 @@ are compared as EPD (no move counters), so transpositions find the same name.
 import csv
 import os
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 
 import chess
@@ -88,14 +87,17 @@ def openings_dir() -> Path:
     return Path(value) if value else DEFAULT_DIR
 
 
-@cache
-def _load(directory: Path) -> OpeningBook | None:
-    files = sorted(directory.glob("*.tsv")) if directory.is_dir() else []
-    if not files:
-        return None
-    return OpeningBook([opening for path in files for opening in read_tsv(path)])
+_loaded: dict[Path, OpeningBook] = {}
 
 
 def load_book() -> OpeningBook | None:
-    """The opening book, loaded once; None if the TSV files are not downloaded."""
-    return _load(openings_dir())
+    """The opening book, loaded once per folder; None while the TSV files are not
+    downloaded. A missing list is looked up again on the next call, so a download is used
+    without restarting the backend (issue #106)."""
+    directory = openings_dir()
+    if directory not in _loaded:
+        files = sorted(directory.glob("*.tsv")) if directory.is_dir() else []
+        if not files:
+            return None
+        _loaded[directory] = OpeningBook([o for path in files for o in read_tsv(path)])
+    return _loaded[directory]

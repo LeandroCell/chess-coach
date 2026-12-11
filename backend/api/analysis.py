@@ -12,7 +12,7 @@ from analysis.engine import EngineUnavailable, quick_settings
 from analysis.jobs import request_analysis, run_analysis
 from analysis.report import engine_lines
 from analysis.scoring import win_percent
-from analysis.tags import add_tags, needs_tags
+from analysis.tags import current_report
 from api.deps import SessionDep
 from api.schemas import (
     AnalysisStatus,
@@ -86,11 +86,10 @@ def get_analysis(game_id: GameId, session: SessionDep) -> GameAnalysis:
     game = get_game_or_404(session, game_id)
     if game.analysis is None or game.analysis.status != "done":
         raise HTTPException(409, "Analysis not finished; see /status")
-    result = game.analysis.result
-    if needs_tags(result):
-        # Stored before the latest derived fields: add them once, no engine needed.
-        result = add_tags(result, game.time_control)
-        game.analysis.result = result
+    stored = game.analysis.result
+    # Tagged with older rules or without the opening list: tag again once, no engine.
+    result = current_report(game.analysis, game.time_control)
+    if result is not stored:
         session.commit()
     return GameAnalysis(game_id=game.id, **result)
 

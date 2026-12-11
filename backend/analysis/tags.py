@@ -13,6 +13,11 @@ from openings.book import load_book
 
 ERRORS = ("inaccuracy", "mistake", "blunder")
 
+# Raise when the derived fields change, so stored reports are tagged again on read. The
+# opening list is part of the version: reports tagged before it was downloaded get their
+# book moves once it is there (issue #106).
+TAGS_VERSION = 3
+
 
 # Engine lines are long; only their start is the tactic. A forced mate counts in full.
 MAX_PLIES = 7
@@ -82,6 +87,7 @@ def add_tags(report: dict, time_control: str) -> dict:
 
     book = load_book()
     in_book = book.in_book if book is not None else None
+    version = _version(book)
     for move, quality in zip(moves, classify_moves(report, in_book), strict=True):
         move["quality"] = quality
 
@@ -92,9 +98,28 @@ def add_tags(report: dict, time_control: str) -> dict:
         "phases": {"middlegameStart": division.middle, "endgameStart": division.end},
         "timeTrouble": time_trouble,
         "qualityCounts": counts(moves),
+        "tagsVersion": version,
     }
 
 
+def _version(book) -> str:
+    return f"{TAGS_VERSION};book={len(book.positions) if book is not None else 0}"
+
+
+def tags_version() -> str:
+    """Version of the derived fields with the opening list as it is now."""
+    return _version(load_book())
+
+
 def needs_tags(report: dict) -> bool:
-    """Stored before the latest derived fields (v2 tags, move quality): add them on read."""
-    return "phases" not in report or "qualityCounts" not in report
+    """Tagged with older rules or another opening list (or none): tag again on read. The
+    stored key tagsVersion is not part of the contract and not sent."""
+    return report.get("tagsVersion") != tags_version()
+
+
+def current_report(analysis, time_control: str) -> dict:
+    """The stored report of a finished analysis, tagged again first if needed (no engine).
+    The new report is kept on the analysis; the caller commits."""
+    if needs_tags(analysis.result):
+        analysis.result = add_tags(analysis.result, time_control)
+    return analysis.result

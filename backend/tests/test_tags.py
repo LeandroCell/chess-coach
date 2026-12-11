@@ -70,3 +70,29 @@ def test_castling_is_no_missed_motif():
     fen = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"
     blunder = move(1, "a1a2", "blunder", pv=["e1g1"])
     assert add_tags(report(fen, [blunder]), "60")["moves"][0]["missedMotifs"] == []
+
+
+def test_book_moves_come_once_the_opening_list_is_downloaded(monkeypatch, tmp_path):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from analysis.tags import current_report, needs_tags
+
+    start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    opening = report(start, [move(1, "d2d4"), move(2, "d7d5", color="black")])
+    folder = tmp_path / "openings"
+    folder.mkdir()
+    monkeypatch.setenv("CHESS_COACH_OPENINGS_DIR", str(folder))
+
+    analysis = SimpleNamespace(result=add_tags(opening, "300"))  # no list yet
+    assert analysis.result["moves"][0]["quality"] != "book"
+    assert not needs_tags(analysis.result)
+
+    mini = Path(__file__).with_name("openings") / "mini.tsv"
+    (folder / "a.tsv").write_text(mini.read_text(encoding="utf-8"), encoding="utf-8")
+    assert needs_tags(analysis.result)  # the list is seen without a restart
+
+    tagged = current_report(analysis, "300")
+    assert tagged is analysis.result
+    assert [m["quality"] for m in tagged["moves"]] == ["book", "book"]
+    assert not needs_tags(tagged)
