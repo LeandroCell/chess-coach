@@ -38,6 +38,7 @@ def test_opening_dict_adds_san_and_splits_the_name():
     )
     assert opening["family"] == "Queen's Pawn Game"
     assert [move["san"] for move in opening["line"]] == ["d4", "d5", "Bf4"]
+    assert all(move["book"] for move in opening["line"])
     assert opening_dict(None, None, chess.STARTING_FEN, None) == {
         "eco": None,
         "name": None,

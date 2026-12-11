@@ -1111,6 +1111,26 @@
           "rating"
         ]
       },
+      "OpeningMove": {
+        "properties": {
+          "uci": {
+            "type": "string"
+          },
+          "san": {
+            "type": "string"
+          },
+          "book": {
+            "type": "boolean",
+            "description": "true: part of the named line of the Lichess opening list; false: continuation from Stockfish's main line (computer theory, not master practice)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uci",
+          "san",
+          "book"
+        ]
+      },
       "Opening": {
         "properties": {
           "eco": {
@@ -1157,10 +1177,10 @@
           },
           "line": {
             "items": {
-              "$ref": "#/components/schemas/MoveRef"
+              "$ref": "#/components/schemas/OpeningMove"
             },
             "type": "array",
-            "description": "Moves of the named line from the start position (book moves); empty without a match"
+            "description": "Theory line from the start position, at most 20 plies: first the moves of the named line (book true), then Stockfish's main line (book false) once it has been computed for this opening. Empty without a match"
           }
         },
         "type": "object",

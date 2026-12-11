@@ -52,7 +52,7 @@ def opening_dict(eco: str | None, name: str | None, initial_fen: str, line: str 
         board = chess.Board(initial_fen)
         for uci in line.split():
             move = chess.Move.from_uci(uci)
-            moves.append({"uci": uci, "san": board.san(move)})
+            moves.append({"uci": uci, "san": board.san(move), "book": True})
             board.push(move)
     return {
         "eco": eco,

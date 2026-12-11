@@ -85,23 +85,28 @@
         "line": [
           {
             "uci": "e2e4",
-            "san": "e4"
+            "san": "e4",
+            "book": true
           },
           {
             "uci": "e7e5",
-            "san": "e5"
+            "san": "e5",
+            "book": true
           },
           {
             "uci": "g1f3",
-            "san": "Nf3"
+            "san": "Nf3",
+            "book": true
           },
           {
             "uci": "b8c6",
-            "san": "Nc6"
+            "san": "Nc6",
+            "book": true
           },
           {
             "uci": "f1c4",
-            "san": "Bc4"
+            "san": "Bc4",
+            "book": true
           }
         ]
       },
@@ -121,11 +126,13 @@
         "line": [
           {
             "uci": "e2e4",
-            "san": "e4"
+            "san": "e4",
+            "book": true
           },
           {
             "uci": "d7d5",
-            "san": "d5"
+            "san": "d5",
+            "book": true
           }
         ]
       },
@@ -145,11 +152,13 @@
         "line": [
           {
             "uci": "e2e4",
-            "san": "e4"
+            "san": "e4",
+            "book": true
           },
           {
             "uci": "e7e6",
-            "san": "e6"
+            "san": "e6",
+            "book": true
           }
         ]
       },
