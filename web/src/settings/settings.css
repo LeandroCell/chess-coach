@@ -308,3 +308,30 @@
   align-items: center;
   padding: 0 0.25rem 1rem;
 }
+
+/* --- Page background choice --- */
+.backdrop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.backdrop-tile {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--row);
+  text-align: left;
+}
+
+.backdrop-tile.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.backdrop-tile .backdrop-preview {
+  height: 4.5rem;
+  border-radius: calc(var(--radius-sm) - 2px);
+}

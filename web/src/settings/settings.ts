@@ -58,6 +58,19 @@ export const ACCENTS = [
 
 export type AccentId = (typeof ACCENTS)[number]['id']
 
+/** Page backgrounds, drawn in backdrops.css. */
+export const BACKDROPS = [
+  { id: 'ember', name: 'Glut', hint: 'Langsam ziehende Glut in der Akzentfarbe' },
+  { id: 'board', name: 'Großes Brett', hint: 'Ein riesiges Brett rollt auf dich zu' },
+  { id: 'stars', name: 'Sternennacht', hint: 'Funkelnder Nachthimmel' },
+  { id: 'pieces', name: 'Figuren', hint: 'Große Figuren schweben vorbei' },
+  { id: 'neon', name: 'Neon', hint: 'Leuchtendes Gitter unter tiefer Sonne' },
+  { id: 'club', name: 'Clubraum', hint: 'Dunkles Holz unter warmer Lampe' },
+  { id: 'plain', name: 'Schlicht', hint: 'Nur Schwarz, ohne alles' },
+] as const
+
+export type BackdropId = (typeof BACKDROPS)[number]['id']
+
 export const AUTO_IMPORT_MINUTES = [1, 3, 5, 10, 15] as const
 
 export interface Settings {
@@ -83,6 +96,8 @@ export interface Settings {
   showMoveTimes: boolean
   appTheme: 'system' | 'light' | 'dark'
   accent: AccentId
+  /** Page background design. */
+  backdrop: BackdropId
   /** Empty = VITE_CHESSCOM_USERNAME from .env.local. */
   chesscomUsername: string
   autoImport: boolean
@@ -110,6 +125,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showMoveTimes: true,
   appTheme: 'system',
   accent: 'copper',
+  backdrop: 'ember',
   chesscomUsername: '',
   autoImport: true,
   autoImportMinutes: 3,
@@ -145,6 +161,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   showMoveTimes: isBool,
   appTheme: oneOf(['system', 'light', 'dark']),
   accent: oneOf(ids(ACCENTS)),
+  backdrop: oneOf(ids(BACKDROPS)),
   chesscomUsername: (value) => typeof value === 'string' && value.length <= 50,
   autoImport: isBool,
   autoImportMinutes: oneOf(AUTO_IMPORT_MINUTES),

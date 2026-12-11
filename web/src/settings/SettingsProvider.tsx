@@ -8,6 +8,7 @@ import {
   type Settings,
 } from './settings.ts'
 import { SettingsContext } from './useSettings.ts'
+import './backdrops.css'
 
 function load(): Settings {
   try {
@@ -36,6 +37,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--accent', accentColor(settings.accent))
     root.style.colorScheme = settings.appTheme === 'system' ? 'light dark' : settings.appTheme
     root.dataset.pieces = settings.pieceSet
+    root.dataset.backdrop = settings.backdrop
   }, [settings])
 
   const update = useCallback(

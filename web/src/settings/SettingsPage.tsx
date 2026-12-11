@@ -7,6 +7,7 @@ import { legalDests, playMove, replay, toSide, type PlayedMove } from '../board/
 import type { AutoImportState } from '../games/useAutoImport.ts'
 import {
   ACCENTS,
+  BACKDROPS,
   AUTO_IMPORT_MINUTES,
   BOARD_THEMES,
   NOTATIONS,
@@ -150,6 +151,23 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
             checked={settings.showMoveTimes}
             onChange={(showMoveTimes) => update({ showMoveTimes })}
           />
+        </Card>
+
+        <Card icon="✦" title="Hintergrund" hint={`${BACKDROPS.length} Designs`}>
+          <div className="backdrop-grid">
+            {BACKDROPS.map((backdrop) => (
+              <button
+                key={backdrop.id}
+                className={`backdrop-tile${settings.backdrop === backdrop.id ? ' selected' : ''}`}
+                onClick={() => update({ backdrop: backdrop.id })}
+                aria-pressed={settings.backdrop === backdrop.id}
+                title={backdrop.hint}
+              >
+                <span className="backdrop-preview" data-preview={backdrop.id} aria-hidden />
+                <span className="theme-name">{backdrop.name}</span>
+              </button>
+            ))}
+          </div>
         </Card>
 
         <Card icon="◐" title="Darstellung">

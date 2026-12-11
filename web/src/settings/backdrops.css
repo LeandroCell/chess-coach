@@ -1,0 +1,283 @@
+/*
+ * Page backgrounds (Einstellungen → Hintergrund). Pure CSS, no images, no CDN.
+ * Each design paints up to two layers behind the page: body::before / ::after
+ * (fixed) or, in the settings tiles, .backdrop-preview::before / ::after.
+ * Motion only via transform and opacity, so it stays on the GPU and never
+ * slows the board down; it stops for prefers-reduced-motion.
+ */
+
+:root {
+  --bd-ink: light-dark(#1a1a1a, #ffffff);
+}
+
+/* Panels let a little of the background through, without a costly blur. */
+:root:not([data-backdrop='plain']) {
+  --panel-bg: light-dark(rgb(255 255 255 / 88%), rgb(20 20 20 / 84%));
+}
+
+/* --- Layer boxes --- */
+:root:not([data-backdrop='plain']) body::before,
+:root:not([data-backdrop='plain']) body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.backdrop-preview {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--bg);
+  isolation: isolate;
+}
+
+.backdrop-preview::before,
+.backdrop-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* --- Glut: slow embers in the accent colour --- */
+:root[data-backdrop='ember'] body::before,
+.backdrop-preview[data-preview='ember']::before {
+  inset: -25%;
+  background:
+    radial-gradient(
+      closest-side at 22% 28%,
+      color-mix(in srgb, var(--accent) 75%, transparent),
+      transparent
+    ),
+    radial-gradient(closest-side at 80% 20%, rgb(230 90 55 / 55%), transparent),
+    radial-gradient(
+      closest-side at 62% 80%,
+      color-mix(in srgb, var(--accent) 55%, rgb(230 170 50 / 60%)),
+      transparent
+    ),
+    radial-gradient(closest-side at 15% 85%, rgb(190 50 40 / 40%), transparent);
+  filter: blur(40px);
+  opacity: light-dark(0.55, 0.8);
+  animation: bd-drift 22s ease-in-out infinite alternate;
+}
+
+/* Sparks rising from the embers. */
+:root[data-backdrop='ember'] body::after,
+.backdrop-preview[data-preview='ember']::after {
+  inset: -300px 0 0;
+  background:
+    radial-gradient(2px 2px at 40px 60px, rgb(255 190 110), transparent),
+    radial-gradient(1.5px 1.5px at 170px 210px, rgb(255 150 80), transparent),
+    radial-gradient(2.5px 2.5px at 260px 120px, rgb(255 210 140), transparent),
+    radial-gradient(1.5px 1.5px at 90px 260px, var(--accent), transparent);
+  background-size: 300px 300px;
+  opacity: 0.7;
+  animation: bd-rise 14s linear infinite;
+}
+
+@keyframes bd-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-40px, -300px, 0);
+  }
+}
+
+@keyframes bd-drift {
+  from {
+    transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1);
+  }
+  to {
+    transform: translate3d(4%, 3%, 0) rotate(18deg) scale(1.12);
+  }
+}
+
+/* --- Großes Brett: a huge board in perspective, rolling towards you --- */
+:root[data-backdrop='board'] body::before,
+.backdrop-preview[data-preview='board']::before {
+  inset: 35% -60% -40%;
+  background: repeating-conic-gradient(
+      color-mix(in srgb, var(--board-dark) 55%, transparent) 0 25%,
+      color-mix(in srgb, var(--board-light) 10%, transparent) 0 50%
+    )
+    0 0 / 140px 140px;
+  transform-origin: 50% 0;
+  mask-image: linear-gradient(to bottom, transparent, #000 45%);
+  animation: bd-roll 9s linear infinite;
+}
+
+:root[data-backdrop='board'] body::after,
+.backdrop-preview[data-preview='board']::after {
+  background:
+    radial-gradient(
+      ellipse 70% 30% at 50% 36%,
+      color-mix(in srgb, var(--accent) 30%, transparent),
+      transparent
+    ),
+    linear-gradient(to bottom, var(--bg) 25%, transparent 55%);
+}
+
+@keyframes bd-roll {
+  from {
+    transform: perspective(500px) rotateX(62deg) translateY(0);
+  }
+  to {
+    transform: perspective(500px) rotateX(62deg) translateY(280px);
+  }
+}
+
+/* --- Sternennacht: deep sky with twinkling stars --- */
+:root[data-backdrop='stars'] body::before,
+.backdrop-preview[data-preview='stars']::before {
+  background:
+    radial-gradient(ellipse 50% 35% at 25% 30%, rgb(140 80 220 / 28%), transparent),
+    radial-gradient(ellipse 45% 30% at 80% 65%, rgb(40 170 190 / 22%), transparent),
+    radial-gradient(1px 1px at 230px 100px, var(--bd-ink), transparent),
+    radial-gradient(1.5px 1.5px at 150px 20px, var(--bd-ink), transparent),
+    radial-gradient(1px 1px at 40px 120px, var(--bd-ink), transparent),
+    radial-gradient(1.5px 1.5px at 20px 30px, var(--bd-ink), transparent),
+    radial-gradient(1px 1px at 120px 80px, var(--bd-ink), transparent),
+    radial-gradient(1px 1px at 200px 150px, var(--bd-ink), transparent),
+    radial-gradient(2px 2px at 60px 190px, var(--bd-ink), transparent),
+    radial-gradient(1px 1px at 260px 40px, var(--bd-ink), transparent),
+    radial-gradient(
+      ellipse at 70% 0%,
+      light-dark(rgb(120 150 220 / 25%), rgb(40 60 120 / 55%)),
+      transparent 70%
+    ),
+    linear-gradient(to bottom, light-dark(#e9eef8, #070b18), var(--bg));
+  background-size:
+    100% 100%,
+    100% 100%,
+    290px 230px,
+    290px 230px,
+    290px 230px,
+    290px 230px,
+    290px 230px,
+    290px 230px,
+    290px 230px,
+    290px 230px,
+    100% 100%,
+    100% 100%;
+  opacity: 0.9;
+}
+
+:root[data-backdrop='stars'] body::after,
+.backdrop-preview[data-preview='stars']::after {
+  background:
+    radial-gradient(1.5px 1.5px at 30px 250px, var(--bd-ink), transparent),
+    radial-gradient(2px 2px at 250px 20px, var(--bd-ink), transparent),
+    radial-gradient(2px 2px at 90px 60px, var(--bd-ink), transparent),
+    radial-gradient(1.5px 1.5px at 170px 210px, var(--bd-ink), transparent),
+    radial-gradient(2.5px 2.5px at 330px 120px, var(--accent), transparent);
+  background-size: 410px 290px;
+  animation: bd-twinkle 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes bd-twinkle {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* --- Figuren: large chess pieces drifting through the background --- */
+:root[data-backdrop='pieces'] body::before,
+.backdrop-preview[data-preview='pieces']::before {
+  inset: -400px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' font-family='Segoe UI Symbol,DejaVu Sans,Noto Sans Symbols 2,serif' fill='%23888'%3E%3Ctext x='20' y='120' font-size='110'%3E%E2%99%9E%3C/text%3E%3Ctext x='230' y='90' font-size='70'%3E%E2%99%9B%3C/text%3E%3Ctext x='160' y='260' font-size='130'%3E%E2%99%9C%3C/text%3E%3Ctext x='10' y='360' font-size='80'%3E%E2%99%9D%3C/text%3E%3Ctext x='300' y='370' font-size='90'%3E%E2%99%9A%3C/text%3E%3C/svg%3E");
+  background-size: 400px 400px;
+  opacity: light-dark(0.12, 0.2);
+  animation: bd-float 70s linear infinite;
+}
+
+:root[data-backdrop='pieces'] body::after,
+.backdrop-preview[data-preview='pieces']::after {
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    transparent 65%
+  );
+}
+
+@keyframes bd-float {
+  from {
+    transform: rotate(-12deg) translate3d(0, 0, 0);
+  }
+  to {
+    transform: rotate(-12deg) translate3d(400px, -400px, 0);
+  }
+}
+
+/* --- Neon: glowing grid floor under a low sun --- */
+:root[data-backdrop='neon'] body::before,
+.backdrop-preview[data-preview='neon']::before {
+  inset: 45% -60% -40%;
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 70%, #ff3df2) 2px, transparent 2px) 0
+      0 / 70px 70px,
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 70%, #ff3df2) 2px, transparent 2px)
+      0 0 / 70px 70px;
+  transform-origin: 50% 0;
+  mask-image: linear-gradient(to bottom, transparent, #000 50%);
+  opacity: 0.55;
+  animation: bd-grid 4s linear infinite;
+}
+
+:root[data-backdrop='neon'] body::after,
+.backdrop-preview[data-preview='neon']::after {
+  background:
+    radial-gradient(
+      circle at 50% 46%,
+      rgb(255 120 80 / 55%) 0 7%,
+      rgb(255 61 242 / 22%) 12%,
+      transparent 30%
+    ),
+    linear-gradient(to bottom, light-dark(#f3e9ff, #12051f), var(--bg) 46%, transparent 46%);
+}
+
+@keyframes bd-grid {
+  from {
+    transform: perspective(400px) rotateX(65deg) translateY(0);
+  }
+  to {
+    transform: perspective(400px) rotateX(65deg) translateY(140px);
+  }
+}
+
+/* --- Clubraum: dark wood with grain and a warm lamp --- */
+:root[data-backdrop='club'] body::before,
+.backdrop-preview[data-preview='club']::before {
+  background:
+    repeating-linear-gradient(
+      94deg,
+      rgb(0 0 0 / 0%) 0 7px,
+      rgb(0 0 0 / 12%) 7px 9px,
+      rgb(255 255 255 / 2%) 9px 15px,
+      rgb(0 0 0 / 8%) 15px 16px
+    ),
+    repeating-linear-gradient(91deg, rgb(0 0 0 / 0%) 0 41px, rgb(0 0 0 / 22%) 41px 43px),
+    linear-gradient(to bottom, light-dark(#d9b88f, #2b1a10), light-dark(#c49a6c, #160c06));
+}
+
+:root[data-backdrop='club'] body::after,
+.backdrop-preview[data-preview='club']::after {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 0%, rgb(255 196 120 / 28%), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 40%, rgb(0 0 0 / 45%));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after,
+  .backdrop-preview::before,
+  .backdrop-preview::after {
+    animation: none !important;
+  }
+}
