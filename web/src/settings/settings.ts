@@ -31,17 +31,16 @@ export const BOARD_THEMES = [
 
 export type BoardThemeId = (typeof BOARD_THEMES)[number]['id']
 
-/** Piece sets. "modern" and the others below "contrast" are our own (scripts/gen-pieces.mjs). */
+/** Piece sets. The last five are our own shapes (scripts/gen-pieces.mjs). */
 export const PIECE_SETS = [
-  { id: 'modern', name: 'Modern', hint: 'Weich schattiert, kräftige Kontur' },
   { id: 'cburnett', name: 'Klassisch', hint: 'Die bekannten Lichess-Figuren' },
   { id: 'shadow', name: 'Plastisch', hint: 'Klassisch mit Schattenwurf' },
   { id: 'contrast', name: 'Kontrast', hint: 'Kräftige Ränder' },
-  { id: 'marble', name: 'Marmor', hint: 'Weißer Marmor, Obsidian mit Gold' },
-  { id: 'wood', name: 'Holz', hint: 'Ahorn und Nussbaum' },
-  { id: 'metal', name: 'Silber & Gold', hint: 'Metallisch glänzend' },
-  { id: 'neon', name: 'Neon', hint: 'Leuchtende Konturen' },
-  { id: 'flat', name: 'Flach', hint: 'Ruhig, ohne Schatten' },
+  { id: 'knubbel', name: 'Knubbel', hint: 'Rund, mit Kulleraugen' },
+  { id: 'kristall', name: 'Kristall', hint: 'Geschliffene Edelsteine' },
+  { id: 'bauhaus', name: 'Bauhaus', hint: 'Kreis, Dreieck, Quadrat' },
+  { id: 'pixel', name: 'Pixel', hint: 'Wie im 8-Bit-Spiel' },
+  { id: 'chips', name: 'Spielsteine', hint: 'Runde Steine mit Symbol' },
 ] as const
 
 export type PieceSetId = (typeof PIECE_SETS)[number]['id']
@@ -121,7 +120,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   boardTheme: 'wood',
-  pieceSet: 'modern',
+  pieceSet: 'cburnett',
   coordinates: true,
   coordScale: 1,
   showDests: true,
