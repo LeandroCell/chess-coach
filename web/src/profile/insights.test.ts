@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { PlayerProfile } from '../api/schema.gen.ts'
 import fixture from '../../../contracts/fixtures/profile.json'
 import {
+  accuracyBand,
   accuracyGrade,
+  linearTrend,
   accuracySplits,
   accuracyTrend,
   extremes,
@@ -18,6 +20,13 @@ import {
 const profile = fixture as PlayerProfile
 
 describe('profile insights', () => {
+  it('fits a trend line and bands accuracies', () => {
+    expect(linearTrend([50, 52, 54, 56])).toEqual({ slope: 2, intercept: 50, per10: 20 })
+    expect(linearTrend([60, 60])).toBeNull()
+    expect(linearTrend([70, 50, 70, 50, 70])?.slope).toBeCloseTo(0)
+    expect([80, 60, 30].map(accuracyBand)).toEqual(['good', 'ok', 'weak'])
+  })
+
   it('grades accuracy and smooths the curve', () => {
     expect(accuracyGrade(61)).toBe('Ausbaufähig')
     expect(accuracyGrade(80)).toBe('Stark')
