@@ -43,6 +43,12 @@ def test_profile_before_any_analysis(client):
     assert (opening["games"], opening["wins"], opening["losses"]) == (1, 0, 1)
     assert opening["averageAccuracy"] is None
     assert profile["timeTrouble"]["gamesLostOnTime"] == 0
+    # The fixture game: player_a_example (White, 1210) lost to a mate in 7 moves.
+    assert profile["results"]["total"] == {"wins": 0, "draws": 0, "losses": 1}
+    assert [point["rating"] for point in profile["ratingHistory"]] == [1210]
+    assert profile["records"]["strongestOpponentBeaten"] is None
+    assert profile["records"]["longestGame"]["moves"] == 7
+    assert profile["openingFamilies"] == []  # the fixture game has no opening name
 
 
 def test_profile_counts_own_moves_of_analyzed_games(client):

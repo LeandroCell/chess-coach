@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from analysis.tags import ERRORS, add_tags
 from db.models import Game, ImportRun, Player
+from player_profile.records import summarize
 
 PHASES = ("opening", "middlegame", "endgame")
 
@@ -94,10 +95,12 @@ def build_profile(session: Session, username: str | None, time_class: str | None
     openings: dict[tuple, dict] = {}
     opening_accuracy: dict[tuple, list[float]] = defaultdict(list)
     lost_on_time = 0
+    played = []
 
     for game in games:
         color = _own_color(game, username)
         outcome = _outcome(game, color)
+        played.append((game, color, outcome))
         if outcome == "loss" and game.termination == "timeout":
             lost_on_time += 1
         key = (game.eco, game.opening_name, color)
@@ -164,4 +167,5 @@ def build_profile(session: Session, username: str | None, time_class: str | None
             )
         ],
         "timeTrouble": {**trouble, "gamesLostOnTime": lost_on_time},
+        **summarize(played),
     }

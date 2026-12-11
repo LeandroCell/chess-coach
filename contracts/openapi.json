@@ -2123,6 +2123,289 @@
           "gamesLostOnTime"
         ]
       },
+      "RatingPoint": {
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "playedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeClass": {
+            "type": "string",
+            "enum": [
+              "bullet",
+              "blitz",
+              "rapid",
+              "daily"
+            ]
+          },
+          "rating": {
+            "type": "integer",
+            "description": "Own Chess.com rating in this game"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gameId",
+          "playedAt",
+          "timeClass",
+          "rating"
+        ]
+      },
+      "ResultCounts": {
+        "properties": {
+          "wins": {
+            "type": "integer"
+          },
+          "draws": {
+            "type": "integer"
+          },
+          "losses": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wins",
+          "draws",
+          "losses"
+        ]
+      },
+      "TimeClassResults": {
+        "properties": {
+          "wins": {
+            "type": "integer"
+          },
+          "draws": {
+            "type": "integer"
+          },
+          "losses": {
+            "type": "integer"
+          },
+          "timeClass": {
+            "type": "string",
+            "enum": [
+              "bullet",
+              "blitz",
+              "rapid",
+              "daily"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "wins",
+          "draws",
+          "losses",
+          "timeClass"
+        ]
+      },
+      "ProfileResults": {
+        "properties": {
+          "total": {
+            "$ref": "#/components/schemas/ResultCounts"
+          },
+          "white": {
+            "$ref": "#/components/schemas/ResultCounts"
+          },
+          "black": {
+            "$ref": "#/components/schemas/ResultCounts"
+          },
+          "byTimeClass": {
+            "items": {
+              "$ref": "#/components/schemas/TimeClassResults"
+            },
+            "type": "array",
+            "description": "Only time classes with games"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "white",
+          "black",
+          "byTimeClass"
+        ]
+      },
+      "ProfileStreaks": {
+        "properties": {
+          "longestWinStreak": {
+            "type": "integer"
+          },
+          "currentWinStreak": {
+            "type": "integer",
+            "description": "Wins in a row up to the latest game"
+          },
+          "winsAfterLoss": {
+            "type": "integer",
+            "description": "Wins right after a loss"
+          }
+        },
+        "type": "object",
+        "required": [
+          "longestWinStreak",
+          "currentWinStreak",
+          "winsAfterLoss"
+        ]
+      },
+      "RatingRecord": {
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "playedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeClass": {
+            "type": "string",
+            "enum": [
+              "bullet",
+              "blitz",
+              "rapid",
+              "daily"
+            ]
+          },
+          "rating": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gameId",
+          "playedAt",
+          "timeClass",
+          "rating"
+        ]
+      },
+      "OpponentRecord": {
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "playedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opponent": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "description": "The opponent's Chess.com rating in that game"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gameId",
+          "playedAt",
+          "opponent",
+          "rating"
+        ]
+      },
+      "MovesRecord": {
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "playedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "moves": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gameId",
+          "playedAt",
+          "moves"
+        ]
+      },
+      "ProfileRecords": {
+        "properties": {
+          "highestRating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatingRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "strongestOpponentBeaten": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpponentRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fastestMate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MovesRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Own win by checkmate with the fewest own moves"
+          },
+          "longestGame": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MovesRecord"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most moves (full moves)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "highestRating",
+          "strongestOpponentBeaten",
+          "fastestMate",
+          "longestGame"
+        ]
+      },
+      "OpeningFamilyStats": {
+        "properties": {
+          "wins": {
+            "type": "integer"
+          },
+          "draws": {
+            "type": "integer"
+          },
+          "losses": {
+            "type": "integer"
+          },
+          "family": {
+            "type": "string",
+            "description": "Opening name up to the colon or the first word like Opening, Defense, Game (e.g. 'Sicilian Defense')"
+          },
+          "games": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wins",
+          "draws",
+          "losses",
+          "family",
+          "games"
+        ]
+      },
       "PlayerProfile": {
         "type": "object",
         "description": "Aggregated over the player's imported games; move statistics only from analyzed games, from the player's own moves",
@@ -2204,6 +2487,30 @@
           },
           "timeTrouble": {
             "$ref": "#/components/schemas/ProfileTimeTrouble"
+          },
+          "ratingHistory": {
+            "items": {
+              "$ref": "#/components/schemas/RatingPoint"
+            },
+            "type": "array",
+            "description": "Own rating per game, oldest first"
+          },
+          "results": {
+            "$ref": "#/components/schemas/ProfileResults"
+          },
+          "streaks": {
+            "$ref": "#/components/schemas/ProfileStreaks",
+            "description": "Over all games in the filter, oldest first"
+          },
+          "records": {
+            "$ref": "#/components/schemas/ProfileRecords"
+          },
+          "openingFamilies": {
+            "items": {
+              "$ref": "#/components/schemas/OpeningFamilyStats"
+            },
+            "type": "array",
+            "description": "Most played first"
           }
         },
         "required": [
@@ -2216,7 +2523,12 @@
           "phases",
           "motifs",
           "openings",
-          "timeTrouble"
+          "timeTrouble",
+          "ratingHistory",
+          "results",
+          "streaks",
+          "records",
+          "openingFamilies"
         ]
       },
       "BotMoveRequest": {

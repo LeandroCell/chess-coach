@@ -131,5 +131,114 @@
     "movesOtherwise": 114,
     "errorsOtherwise": 13,
     "gamesLostOnTime": 3
-  }
+  },
+  "ratingHistory": [
+    {
+      "gameId": "chesscom-fixture-0001",
+      "playedAt": "2026-11-28T19:43:05Z",
+      "timeClass": "blitz",
+      "rating": 1210
+    },
+    {
+      "gameId": "chesscom-fixture-0002",
+      "playedAt": "2026-11-29T18:02:41Z",
+      "timeClass": "rapid",
+      "rating": 1342
+    },
+    {
+      "gameId": "chesscom-fixture-0003",
+      "playedAt": "2026-11-30T20:15:09Z",
+      "timeClass": "rapid",
+      "rating": 1351
+    },
+    {
+      "gameId": "chesscom-fixture-0004",
+      "playedAt": "2026-11-30T21:40:33Z",
+      "timeClass": "rapid",
+      "rating": 1344
+    }
+  ],
+  "results": {
+    "total": {
+      "wins": 15,
+      "draws": 2,
+      "losses": 15
+    },
+    "white": {
+      "wins": 8,
+      "draws": 1,
+      "losses": 7
+    },
+    "black": {
+      "wins": 7,
+      "draws": 1,
+      "losses": 8
+    },
+    "byTimeClass": [
+      {
+        "timeClass": "blitz",
+        "wins": 11,
+        "draws": 2,
+        "losses": 11
+      },
+      {
+        "timeClass": "rapid",
+        "wins": 4,
+        "draws": 0,
+        "losses": 4
+      }
+    ]
+  },
+  "streaks": {
+    "longestWinStreak": 4,
+    "currentWinStreak": 0,
+    "winsAfterLoss": 7
+  },
+  "records": {
+    "highestRating": {
+      "gameId": "chesscom-fixture-0003",
+      "playedAt": "2026-11-30T20:15:09Z",
+      "timeClass": "rapid",
+      "rating": 1351
+    },
+    "strongestOpponentBeaten": {
+      "gameId": "chesscom-fixture-0003",
+      "playedAt": "2026-11-30T20:15:09Z",
+      "opponent": "opponent_example",
+      "rating": 1418
+    },
+    "fastestMate": {
+      "gameId": "chesscom-fixture-0001",
+      "playedAt": "2026-11-28T19:43:05Z",
+      "moves": 7
+    },
+    "longestGame": {
+      "gameId": "chesscom-fixture-0004",
+      "playedAt": "2026-11-30T21:40:33Z",
+      "moves": 68
+    }
+  },
+  "openingFamilies": [
+    {
+      "wins": 4,
+      "draws": 1,
+      "losses": 4,
+      "family": "Italian Game",
+      "games": 9
+    },
+    {
+      "wins": 2,
+      "draws": 0,
+      "losses": 4,
+      "family": "Scandinavian Defense",
+      "games": 6
+    },
+    {
+      "wins": 3,
+      "draws": 0,
+      "losses": 1,
+      "family": "French Defense",
+      "games": 4
+    }
+  ]
 }
