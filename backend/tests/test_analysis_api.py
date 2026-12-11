@@ -16,7 +16,7 @@ GAME = "/api/games/chesscom-live-0000000000"
 START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 
-def make_client(tmp_path, engine_factory):
+def make_client(tmp_path, engine_factory, **factories):
     routes = {
         f"{BASE}/archives": httpx2.Response(200, json={"archives": [f"{BASE}/2026/11"]}),
         f"{BASE}/2026/11": httpx2.Response(200, json={"games": [fixture_raw_game()]}),
@@ -33,7 +33,10 @@ def make_client(tmp_path, engine_factory):
         )
 
     app = create_app(
-        f"sqlite:///{(tmp_path / 'api.db').as_posix()}", client_factory, engine_factory
+        f"sqlite:///{(tmp_path / 'api.db').as_posix()}",
+        client_factory,
+        engine_factory,
+        **factories,
     )
     return TestClient(app)
 
@@ -262,3 +265,34 @@ def test_explanation_matches_the_fixture_shape(client):
     assert first["text"] == "Der Zug war in Ordnung." and first["provider"] == "ollama"
     assert (first["cached"], second["cached"]) == (False, True)
     assert client.post(f"{GAME}/moves/99/explanation").status_code == 404
+
+
+def test_bot_uses_maia_in_its_range(tmp_path):
+    from analysis.maia import Maia, available_levels
+    from tests.test_maia import FAKE_LC0
+
+    nets = tmp_path / "nets"
+    nets.mkdir()
+    (nets / "maia-1100.pb.gz").write_bytes(b"net")
+    maia = {"broken": False}
+
+    def maia_factory() -> Maia:
+        if maia["broken"]:
+            raise RuntimeError("Lc0 crashed")
+        return Maia(FAKE_LC0, available_levels(nets))
+
+    with make_client(tmp_path, lambda: Engine(FAKE_ENGINE), maia_factory=maia_factory) as client:
+        weak = client.post("/api/bot/move", json={"fen": START_FEN, "elo": 400}).json()
+        assert weak["engine"] == "maia"
+        strong = client.post("/api/bot/move", json={"fen": START_FEN, "elo": 1800}).json()
+        assert strong["engine"] == "stockfish"  # above the only net (Lichess 1100)
+
+        maia["broken"] = True
+        client.app.state.maia.close()
+        fallback = client.post("/api/bot/move", json={"fen": START_FEN, "elo": 400}).json()
+        assert fallback["engine"] == "stockfish"
+
+
+def test_bot_without_lc0_uses_stockfish(client):
+    response = client.post("/api/bot/move", json={"fen": START_FEN, "elo": 400})
+    assert response.json()["engine"] == "stockfish"  # LC0_PATH is empty in tests
