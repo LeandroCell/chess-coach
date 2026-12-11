@@ -118,6 +118,11 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - `src/analysis/EvalCurve.tsx` unter dem Wiedergabe-Brett: Gewinnchance von Weiß pro Halbzug (hell = Weiß, dunkel = Schwarz), Klick springt zur Stellung. Wendepunkte (?! ? ??) als farbige Punkte. Daten in `evalCurve.ts` mit Tests, nur aus der Partie-Analyse.
 - Bester Zug der gezeigten Stellung als grüner Pfeil im Brett (steht in der Analyse beim nächsten Zug), Einstellung `showBestMove`.
 
+## Retry-Modus
+
+- In der Wiedergabe „🔁 Fehler nachspielen (n)“ (linke Spalte, sobald die Analyse fertig ist): alle eigenen Ungenauigkeiten, Fehler, Verpasst und Patzer (`retrySpots` in `src/analysis/retry.ts`, Qualität aus `moveQuality.ts`), Start an der gezeigten Stelle. Brett aus eigener Sicht, Bewertungsbalken aus, damit er nichts verrät.
+- Jeder Versuch wird nur aus Stockfish-Zahlen beurteilt (`judgeTry`): Zug aus den MultiPV-Linien der Analyse, sonst `evaluatePosition` der Stellung danach. Höchstens 5 Prozentpunkte Gewinnchance unter dem besten Zug = gelöst („Gut“ wie Chess.com); sonst „besser als in der Partie“, „wie in der Partie“ oder „hilft nicht“, roter Pfeil, Stellung wird zurückgesetzt. Unbegrenzte Versuche, Tipp (Figur, dann Pfeil), „Lösung“. Zustand in `useRetry.ts`, Anzeige `RetryPanel.tsx`.
+
 ## Puzzles
 
 - Reiter „Puzzles“ (`src/puzzles/PuzzlePage.tsx`): `GET /api/puzzles/next` (Training „Gemischt“, „Eigene Fehler“ = `source=own-game`, sonst `theme`), Gegnerzug nach 0,7 s automatisch, jeder eigene Zug geht an `POST /api/puzzles/{id}/attempt` (alle eigenen Züge bisher). Das Backend entscheidet weiter/gelöst/verfehlt. Bei verfehlt roter Pfeil, der Zug wird zurückgenommen und der Spieler hat unbegrenzt weitere Versuche (nur der erste abgeschlossene Versuch zählt im Backend fürs Rating). Hinweis-Knopf: 1× markiert die Figur, 2× zeigt den Zug als Pfeil (Lösung aus dem Backend, sonst bester Zug aus `evaluatePosition`). Konfetti nur ohne Hilfe. Schwierigkeit als grobe Chess.com-Schätzung (`chesscomEstimate`, Stützwerte als Faustregel, nicht offiziell) neben dem Lichess-Wert. Rating aus `GET /api/puzzles/rating`.
@@ -134,5 +139,4 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 
 - Der Reiter „Errungenschaften“ soll mehr Zahlen vom Profil holen statt selbst zu zählen.
 - **Erklärungen per Sprachmodell** in der Wiedergabe, eigene Texte als Ersatz.
-- **Retry-Modus:** an einer Fehlerstelle aus der Analyse den besseren Zug selbst finden.
 - Puzzles lokal: `scripts/download-puzzles.sh`, dann in `backend/` `uv run python -m puzzles.lichess --limit 50000`.
