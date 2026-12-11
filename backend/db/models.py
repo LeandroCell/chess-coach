@@ -280,6 +280,30 @@ class PuzzleAttempt(Base):
     finished_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class PuzzleHistoryEntry(Base):
+    """One finished puzzle: solved (possibly after misses or hints) or given up.
+
+    Unlike puzzle_attempts (first finished try only, for the rating) every finish is kept.
+    hints_used, misses and seconds come from the client and are unknown (NULL) for entries
+    copied from puzzle_attempts by migration 0009.
+    """
+
+    __tablename__ = "puzzle_history"
+    __table_args__ = (Index("ix_puzzle_history_puzzle_id", "puzzle_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    puzzle_id: Mapped[str] = mapped_column(ForeignKey("puzzles.id", ondelete="CASCADE"))
+    finished_at: Mapped[datetime] = mapped_column(default=utcnow)
+    solved: Mapped[bool]
+    gave_up: Mapped[bool]
+    first_try: Mapped[bool]
+    hints_used: Mapped[int | None]
+    misses: Mapped[int | None]
+    seconds: Mapped[int | None]
+    # Puzzle rating after this puzzle, if it changed the rating.
+    rating_after: Mapped[float | None]
+
+
 class PuzzleReview(Base):
     """Spaced-repetition state of an own-game puzzle (Leitner boxes, see puzzles/review.py).
 

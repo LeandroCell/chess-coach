@@ -612,7 +612,122 @@
             }
           }
         },
-        "description": "Own-game puzzles never change the rating (ratingUpdate stays null); every finished try schedules their next repetition."
+        "description": "Own-game puzzles never change the rating (ratingUpdate stays null); every finished try schedules their next repetition. A hint before the first finished try (hintsUsed > 0) makes it a loss for the rating even if solved. Solved puzzles go into the history (GET /api/puzzles/history); after a failed move the player may try again or give up."
+      }
+    },
+    "/api/puzzles/{puzzleId}/give-up": {
+      "post": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Stop without solving; counts as lost if the puzzle was not rated yet",
+        "operationId": "giveUpPuzzle",
+        "parameters": [
+          {
+            "name": "puzzleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PuzzleGiveUpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK (status failed, with the solution)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PuzzleAttemptResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "description": "For the history and the rating: a Lichess puzzle not rated yet counts as lost. Send it when the player stops after a wrong move or a hint (also when moving on to the next puzzle)."
+      }
+    },
+    "/api/puzzles/history": {
+      "get": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Finished puzzles, newest first",
+        "operationId": "getPuzzleHistory",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 1,
+              "default": 500
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PuzzleHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "description": "All finished puzzles (solved or given up), newest first, paged with `before`. Ratings are raw (Lichess scale for puzzleRating); the frontend converts for display."
       }
     },
     "/api/puzzles/rating": {
@@ -1811,19 +1926,54 @@
         ]
       },
       "PuzzleAttemptRequest": {
-        "type": "object",
         "properties": {
+          "hintsUsed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Hints shown so far. Any hint before the first finished try makes it a loss for the rating, even if the puzzle is then solved."
+          },
+          "misses": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Wrong moves taken back so far in this try"
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Seconds since the puzzle was shown"
+          },
           "moves": {
-            "type": "array",
             "items": {
               "type": "string"
             },
+            "type": "array",
             "description": "All player moves so far (UCI), not including opponent moves"
           }
         },
+        "type": "object",
         "required": [
           "moves"
         ]
+      },
+      "PuzzleGiveUpRequest": {
+        "properties": {
+          "hintsUsed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Hints shown so far. Any hint before the first finished try makes it a loss for the rating, even if the puzzle is then solved."
+          },
+          "misses": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Wrong moves taken back so far in this try"
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Seconds since the puzzle was shown"
+          }
+        },
+        "type": "object"
       },
       "RatingUpdate": {
         "type": "object",
@@ -1898,6 +2048,136 @@
           "solution",
           "ratingUpdate"
         ]
+      },
+      "PuzzleHistory": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PuzzleHistoryEntry"
+            },
+            "type": "array",
+            "description": "Newest first"
+          },
+          "nextBefore": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `before` to get the next (older) page; null on the last page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "nextBefore"
+        ]
+      },
+      "PuzzleHistoryEntry": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Entry id; pass it as `before` for older entries"
+          },
+          "puzzleId": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "lichess",
+              "own-game"
+            ]
+          },
+          "puzzleRating": {
+            "type": "integer",
+            "description": "Difficulty as in the puzzle database (Lichess scale)"
+          },
+          "themes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "solved": {
+            "type": "boolean"
+          },
+          "gaveUp": {
+            "type": "boolean"
+          },
+          "firstTry": {
+            "type": "boolean",
+            "description": "First finished try of this puzzle (the rated one)"
+          },
+          "hintsUsed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for entries from before this was recorded"
+          },
+          "misses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for entries from before this was recorded"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for entries from before this was recorded"
+          },
+          "ratingAfter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Own puzzle rating after this puzzle; null if it did not change the rating"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "puzzleId",
+          "finishedAt",
+          "source",
+          "puzzleRating",
+          "themes",
+          "solved",
+          "gaveUp",
+          "firstTry",
+          "hintsUsed",
+          "misses",
+          "seconds",
+          "ratingAfter"
+        ],
+        "description": "A finished puzzle: solved (maybe after misses or hints) or given up."
       },
       "PuzzleRating": {
         "type": "object",

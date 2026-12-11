@@ -3,6 +3,8 @@
 Rules (docs/decisions.md): one rating per local installation on the Lichess puzzle scale,
 starting from the Chess.com rating of the most recently imported account, converted; only
 the first finished try of a puzzle counts.
+A hint before that try finishes, or giving up, counts as a loss (issue #80, decided
+2026-12-11). Every finished puzzle (solved or given up) goes into puzzle_history.
 Own-game puzzles (puzzles/own.py) never change the rating; they are repeated by spaced
 repetition instead (puzzles/review.py).
 """
@@ -21,6 +23,7 @@ from db.models import (
     Player,
     Puzzle,
     PuzzleAttempt,
+    PuzzleHistoryEntry,
     PuzzleRatingState,
     PuzzleReview,
     PuzzleTheme,
@@ -197,12 +200,49 @@ def check_moves(puzzle: Puzzle, moves: list[str]) -> tuple[str, str | None]:
     raise AssertionError("unreachable")
 
 
-def attempt(session: Session, puzzle: Puzzle, moves: list[str]) -> AttemptResult:
-    """Check the moves; the first finished try updates the rating (caller commits)."""
+@dataclass(frozen=True)
+class Effort:
+    """What the client reports about the current try (all optional, see issue #80)."""
+
+    hints_used: int | None = None
+    misses: int | None = None
+    seconds: int | None = None
+
+
+def attempt(
+    session: Session, puzzle: Puzzle, moves: list[str], effort: Effort | None = None
+) -> AttemptResult:
+    """Check the moves; the first finished try updates the rating (caller commits).
+
+    A try with a hint counts as lost for the rating even if the moves solve it. A solved
+    puzzle is written to the history; a failed one is not, because the player may try again
+    (or give up, see give_up).
+    """
+    effort = effort or Effort()
     status, reply = check_moves(puzzle, moves)
     if status == "continue":
         return AttemptResult(status, reply, None)
+    won = status == "solved" and not effort.hints_used
+    result = finish(session, puzzle, status, won)
+    if status == "solved":
+        add_history(session, puzzle, solved=True, gave_up=False, effort=effort)
+    return result
 
+
+def give_up(session: Session, puzzle: Puzzle, effort: Effort | None = None) -> AttemptResult:
+    """The player stops without solving: a loss if the puzzle was not rated yet."""
+    effort = effort or Effort()
+    if puzzle.source == own.SOURCE and effort.misses:
+        # The failed move already counted for the repetition.
+        result = AttemptResult("failed", None, puzzle.moves.split()[1:])
+    else:
+        result = finish(session, puzzle, "failed", won=False)
+    add_history(session, puzzle, solved=False, gave_up=True, effort=effort)
+    return result
+
+
+def finish(session: Session, puzzle: Puzzle, status: str, won: bool) -> AttemptResult:
+    """Repetition step for own puzzles; rating update at the first finished try of others."""
     solution = puzzle.moves.split()[1:]
     if puzzle.source == own.SOURCE:
         # Every finished try counts for the repetition; the rating stays as it is.
@@ -210,15 +250,13 @@ def attempt(session: Session, puzzle: Puzzle, moves: list[str]) -> AttemptResult
         if state is None:
             state = PuzzleReview(puzzle_id=puzzle.id, box=0, reviews=0, lapses=0)
             session.add(state)
-        review.schedule(state, status == "solved")
+        review.schedule(state, won)
         return AttemptResult(status, None, solution)
     if session.get(PuzzleAttempt, puzzle.id) is not None:  # tried before: no rating change
         return AttemptResult(status, None, solution)
 
     before = current_rating(session)
-    after = update(
-        before, puzzle.rating, puzzle.rating_deviation or 75, 1 if status == "solved" else 0
-    )
+    after = update(before, puzzle.rating, puzzle.rating_deviation or 75, 1 if won else 0)
     state = session.get(PuzzleRatingState, 1)
     if state is None:
         state = PuzzleRatingState(id=1)
@@ -231,10 +269,46 @@ def attempt(session: Session, puzzle: Puzzle, moves: list[str]) -> AttemptResult
     session.add(
         PuzzleAttempt(
             puzzle_id=puzzle.id,
-            solved=status == "solved",
+            solved=won,
             rating_before=before.rating,
             rating_after=after.rating,
             deviation_after=after.deviation,
         )
     )
+    session.flush()
     return AttemptResult(status, None, solution, before.rating, after.rating, after.deviation)
+
+
+def add_history(
+    session: Session, puzzle: Puzzle, solved: bool, gave_up: bool, effort: Effort
+) -> PuzzleHistoryEntry:
+    """Record a finished puzzle. The first entry of a puzzle carries the rating change of
+    its first finished try, which may have happened at an earlier failed move."""
+    first = not session.scalar(select(exists().where(PuzzleHistoryEntry.puzzle_id == puzzle.id)))
+    rated = session.get(PuzzleAttempt, puzzle.id) if first else None
+    entry = PuzzleHistoryEntry(
+        puzzle_id=puzzle.id,
+        solved=solved,
+        gave_up=gave_up,
+        first_try=first,
+        hints_used=effort.hints_used,
+        misses=effort.misses,
+        seconds=effort.seconds,
+        rating_after=rated.rating_after if rated else None,
+    )
+    session.add(entry)
+    session.flush()
+    return entry
+
+
+def history(
+    session: Session, limit: int, before: int | None = None
+) -> list[tuple[PuzzleHistoryEntry, Puzzle]]:
+    """Finished puzzles, newest first; `before` is an entry id (for the next page)."""
+    query = select(PuzzleHistoryEntry, Puzzle).join(
+        Puzzle, Puzzle.id == PuzzleHistoryEntry.puzzle_id
+    )
+    if before is not None:
+        query = query.where(PuzzleHistoryEntry.id < before)
+    query = query.order_by(PuzzleHistoryEntry.id.desc()).limit(limit)
+    return [(entry, puzzle) for entry, puzzle in session.execute(query)]
