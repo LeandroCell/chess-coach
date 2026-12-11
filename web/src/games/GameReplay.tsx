@@ -126,7 +126,21 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
   )
 
   return (
-    <section className="play">
+    <section className="play play-replay">
+      <aside className="play-panel replay-analysis" aria-label="Analyse">
+        <header className="panel-header">Analyse</header>
+        {analysis.kind === 'ready' ? (
+          <AnalysisSummary
+            game={game}
+            analysis={analysis.analysis}
+            ply={ply}
+            myColor={side?.myColor}
+          />
+        ) : (
+          <AnalysisProgress load={analysis} />
+        )}
+      </aside>
+
       <div className={`play-board-column${showEval ? ' with-eval' : ''}`}>
         {bar(orientation === 'white' ? 'black' : 'white')}
         <div className="board-row">
@@ -162,7 +176,7 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
         )}
       </div>
 
-      <aside className="play-panel">
+      <aside className="play-panel replay-moves">
         <header className="panel-header replay-header">
           <button className="replay-back" onClick={onBack} aria-label="Zurück zur Liste">
             ←
@@ -186,17 +200,6 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
           {terminationLabel(game.termination)} · {timeControlLabel(game.timeControl)} ·{' '}
           {new Date(game.playedAt).toLocaleDateString('de-DE')}
         </p>
-
-        {analysis.kind === 'ready' ? (
-          <AnalysisSummary
-            game={game}
-            analysis={analysis.analysis}
-            ply={ply}
-            myColor={side?.myColor}
-          />
-        ) : (
-          <AnalysisProgress load={analysis} />
-        )}
 
         <div className="panel-moves">
           <MoveList
