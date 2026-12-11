@@ -1,3 +1,9 @@
+import { useEffect, useMemo } from 'react'
+import type { GameAnalysis } from '../api/schema.gen.ts'
+import { explainAnalysedMove } from '../explain/fromAnalysis.ts'
+import { modelLabel, useLlmExplanation } from '../explain/llmExplanation.ts'
+import { SpeakButton } from '../explain/SpeakButton.tsx'
+import { speak } from '../explain/speech.ts'
 import { QUALITY_INFO } from './moveQuality.ts'
 import type { RetrySpot } from './retry.ts'
 import type { Retry } from './useRetry.ts'
@@ -12,18 +18,35 @@ const moveLabel = (spot: RetrySpot) =>
 export function RetryPanel({
   retry,
   spots,
+  gameId,
+  analysis,
   onExit,
 }: {
   retry: Retry
   spots: readonly RetrySpot[]
+  gameId: string
+  analysis: GameAnalysis | null
   onExit: () => void
 }) {
   const { settings } = useSettings()
   const fmt = (san: string) => formatSan(san, settings.notation)
   const { spot, index, phase, feedback, hint } = retry
+  const done = phase === 'solved' || phase === 'revealed'
+  // Once found or shown: why the game move was worse, by the language model if there is one.
+  const ply = spot?.ply ?? 0
+  const llm = useLlmExplanation(gameId, ply, done)
+  const template = useMemo(
+    () => (analysis && ply ? explainAnalysedMove(analysis, ply, { format: fmt, own: true }) : null),
+    // fmt only changes with the notation setting
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [analysis, ply, settings.notation],
+  )
+  const why = !done ? null : llm.kind === 'ok' ? llm.text : llm.kind === 'loading' ? null : template
+  useEffect(() => {
+    if (why && settings.speech) speak(why)
+  }, [why, settings.speech])
   if (!spot) return null
   const info = QUALITY_INFO[spot.quality]
-  const done = phase === 'solved' || phase === 'revealed'
   const last = index === spots.length - 1
   return (
     <div className="retry">
@@ -58,6 +81,24 @@ export function RetryPanel({
       <p className={`retry-feedback verdict-${feedback?.verdict ?? 'none'}`} role="status">
         {phase === 'checking' ? 'Stockfish prüft …' : (feedback?.text ?? 'Zieh auf dem Brett.')}
       </p>
+
+      {done && (why || llm.kind === 'loading') && (
+        <div className="retry-why">
+          {why ? (
+            <p className="analysis-explain">
+              <span>{why}</span>
+              <SpeakButton text={why} />
+            </p>
+          ) : null}
+          <p className="analysis-source" aria-live="polite">
+            {llm.kind === 'ok'
+              ? modelLabel(llm)
+              : llm.kind === 'loading'
+                ? 'KI-Erklärung wird geschrieben …'
+                : null}
+          </p>
+        </div>
+      )}
 
       <div className="retry-actions">
         {!done && (

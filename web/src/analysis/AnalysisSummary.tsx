@@ -3,6 +3,7 @@ import type { Color, GameAnalysis, GameDetail } from '../api/schema.gen.ts'
 import { pick } from '../coach/coach.ts'
 import { COMMENTARY } from '../explain/commentary.ts'
 import { explainAnalysedMove, lessonForAnalysedMove } from '../explain/fromAnalysis.ts'
+import { modelLabel, useLlmExplanation } from '../explain/llmExplanation.ts'
 import { SpeakButton } from '../explain/SpeakButton.tsx'
 import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
 import { VoiceStatus } from '../explain/VoiceStatus.tsx'
@@ -15,6 +16,8 @@ import './analysis.css'
 
 /** How long a mistake must stay on screen before it is read aloud. */
 const SPEAK_DELAY_MS = 700
+/** Longest wait for the language model before the own text is read instead. */
+const LLM_WAIT_MS = 4000
 
 interface AnalysisSummaryProps {
   game: GameDetail
@@ -34,17 +37,22 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
   const kind = qualityAt(analysis, ply)
   const move = analysis.moves[ply - 1]
   const notation = settings.notation
-  const explanation = useMemo(() => {
+  // Own text from the engine lines; the language model's text replaces it once it is there.
+  const { template, prefix } = useMemo(() => {
     const own = myColor !== undefined && analysis.moves[ply - 1]?.color === myColor
     const text = explainAnalysedMove(analysis, ply, {
       format: (san) => formatSan(san, notation),
       own,
     })
     const mistake = mistakeAt(analysis, ply)
-    if (!text || !own || !mistake) return text
     // A commentator's line on your own mistakes; fixed per move so it does not change on re-render.
-    return `${pick(COMMENTARY[mistake], () => (ply * 0.618) % 1)} ${text}`
+    const line = text && own && mistake ? pick(COMMENTARY[mistake], () => (ply * 0.618) % 1) : null
+    return { template: text, prefix: line }
   }, [analysis, ply, notation, myColor])
+  const llm = useLlmExplanation(game.id, ply, !!template)
+  const body = llm.kind === 'ok' ? llm.text : template
+  const explanation = body ? (prefix ? `${prefix} ${body}` : body) : null
+  const waiting = llm.kind === 'loading'
   const lesson = useMemo(() => lessonForAnalysedMove(analysis, ply), [analysis, ply])
   // Everything the panel shows about this move, in reading order.
   const verdict =
@@ -62,14 +70,15 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
 
   // Read the explanation aloud once you stay on a mistake for a moment. Synthesis is
   // heavy, so skipping quickly through the game must not start it on every move.
+  // While the language model is still writing, wait for it (at most LLM_WAIT_MS).
   useEffect(() => {
     if (!settings.speech) return
     prepareVoice()
     stopSpeaking()
     if (!spoken || !autoSpeak) return
-    const timer = setTimeout(() => speak(spoken), SPEAK_DELAY_MS)
+    const timer = setTimeout(() => speak(spoken), waiting ? LLM_WAIT_MS : SPEAK_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [settings.speech, spoken, autoSpeak])
+  }, [settings.speech, spoken, autoSpeak, waiting])
   useEffect(() => stopSpeaking, [])
 
   const counts = useMemo(
@@ -114,6 +123,11 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
         <p className="analysis-explain">
           <span>{explanation}</span>
           <SpeakButton text={spoken ?? explanation} />
+        </p>
+      )}
+      {explanation && (llm.kind === 'ok' || waiting) && (
+        <p className="analysis-source" aria-live="polite">
+          {llm.kind === 'ok' ? modelLabel(llm) : 'KI-Erklärung wird geschrieben …'}
         </p>
       )}
       {explanation && lesson && (
