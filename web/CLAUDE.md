@@ -124,7 +124,7 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 
 ## Heute (Dashboard)
 
-- Reiter „Heute“ (`src/dashboard/DashboardPage.tsx`) ist die Startseite, ganz links. Tagesplan aus `GET /api/daily` (`useDaily`): Ring mit einem Bogen pro Aufgabe (`DayRing`, Farben `TASK_COLOR`), je Aufgabe Balken und „Starten“. Darunter `ProfileInsights` im Modus `summary` (Genauigkeit und Fokus). Logik in `daily.ts` mit Tests.
+- Reiter „Heute“ (`src/dashboard/DashboardPage.tsx`) ist die Startseite, ganz links. Tagesplan aus `GET /api/daily` (`useDaily`): ein eigener Ring pro Aufgabe, ineinander wie Aktivitätsringe, jeder beginnt oben (`DayRing`, Farben `TASK_COLOR`), je Aufgabe Balken und „Starten“. Darunter `ProfileInsights` im Modus `summary` (Genauigkeit und Fokus). Logik in `daily.ts` mit Tests.
 - „Starten“/„Üben“ öffnet die Puzzles mit passendem Training (`PuzzlePage` Prop `start`, `trainingOptions`/`trainingFor` in `puzzle.ts`; Motive ohne eigenen Knopf bekommen einen).
 
 ## Offene Backend-Anbindungen (Endpunkte fertig, Fixtures in `contracts/fixtures/`)

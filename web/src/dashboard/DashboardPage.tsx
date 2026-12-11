@@ -85,22 +85,21 @@ function DailyCard({ plan, onTrain }: { plan: DailyPlan; onTrain: InsightActions
 }
 
 /** One arc per task (length = its share of the day), filled as far as it is done. */
+/**
+ * One ring per task, nested like activity rings: each starts at 12 o'clock
+ * and fills only with its own task, so nothing moves when another task
+ * gets done. The outer ring is the first task in the list.
+ */
 function DayRing({ plan }: { plan: DailyPlan }) {
   const progress = dayProgress(plan)
-  const r = 64
-  const C = 2 * Math.PI * r
-  // One continuous progress ring from 12 o'clock: the done part of each task
-  // follows the one before it, coloured by task, with a small gap between.
-  const gap = 4
-  const total = Math.max(1, progress.target)
-  const done = plan.tasks
-    .map((task) => ({ task, len: (Math.min(task.done, task.target) / total) * C }))
-    .filter((d) => d.len > 0)
-  const arcs = done.map((d, i) => ({
-    task: d.task,
-    start: done.slice(0, i).reduce((sum, x) => sum + x.len, 0),
-    len: Math.max(1, d.len - (done.length > 1 ? gap : 0)),
-  }))
+  const width = 11
+  const step = width + 3
+  const rings = plan.tasks.map((task, i) => {
+    const r = 72 - i * step
+    const C = 2 * Math.PI * r
+    const share = Math.min(task.done, task.target) / Math.max(1, task.target)
+    return { task, r, C, filled: share * C }
+  })
   return (
     <div className="day-ring">
       <svg
@@ -109,18 +108,19 @@ function DayRing({ plan }: { plan: DailyPlan }) {
         aria-label={`${progress.done} von ${progress.target} Puzzles erledigt`}
       >
         <g transform="rotate(-90 80 80)">
-          <circle cx="80" cy="80" r={r} className="ring-track" />
-          {arcs.map(({ task, start, len }) => (
-            <circle
-              key={task.kind + start}
-              cx="80"
-              cy="80"
-              r={r}
-              className="ring-fill"
-              style={{ stroke: TASK_COLOR[task.kind] }}
-              strokeDasharray={`${len} ${C}`}
-              strokeDashoffset={-start}
-            />
+          {rings.map(({ task, r, C, filled }) => (
+            <g key={task.kind} style={{ '--task': TASK_COLOR[task.kind] } as React.CSSProperties}>
+              <circle cx="80" cy="80" r={r} className="ring-track" />
+              {filled > 0 && (
+                <circle
+                  cx="80"
+                  cy="80"
+                  r={r}
+                  className="ring-fill"
+                  strokeDasharray={`${filled} ${C}`}
+                />
+              )}
+            </g>
           ))}
         </g>
       </svg>
