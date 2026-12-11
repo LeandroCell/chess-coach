@@ -62,7 +62,7 @@ describe('profile insights', () => {
 
   it('groups openings by family and colour', () => {
     const op = (name: string, wins: number, losses: number, acc: number) => ({
-      opening: { eco: null, name },
+      opening: { eco: null, name, family: null, variation: null, line: [] },
       color: 'white' as const,
       games: wins + losses,
       wins,

@@ -19,7 +19,7 @@ const game = (
   black: { username: 'opp', rating: 500 },
   result: won ? '1-0' : '0-1',
   termination: 'resignation',
-  opening: { eco: null, name: null },
+  opening: { eco: null, name: null, family: null, variation: null, line: [] },
   plyCount: 40,
   analysisStatus: 'none',
 })

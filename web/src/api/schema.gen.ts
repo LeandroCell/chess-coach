@@ -324,9 +324,16 @@ export interface components {
             username: string;
             rating: number | null;
         };
+        /** @description From the Lichess opening list when the game matches a named line (the deepest one, transpositions included); otherwise the rough name from Chess.com and an empty line. */
         Opening: {
             eco: string | null;
             name: string | null;
+            /** @description Name before the colon, e.g. 'Sicilian Defense' */
+            family: string | null;
+            /** @description Name after the colon, null if there is none */
+            variation: string | null;
+            /** @description Moves of the named line from the start position (book moves); empty without a match */
+            line: components["schemas"]["MoveRef"][];
         };
         ImportRequest: {
             /** @description Chess.com username */

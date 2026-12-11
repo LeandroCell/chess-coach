@@ -11,7 +11,7 @@ also adjusts for rating; we do not). Brilliant, great and miss are our own rules
   was not already completely winning and still stands fine afterwards;
 - great: the best move when the second-best line is much worse (the only good move);
 - miss: a clear error right after the opponent gave something away.
-book: the position after the move is in the opening book (analysis/openings.py) and the
+book: the position after the move is on a named line of the opening book (openings/) and the
 move costs less than `GOOD`.
 
 This is an extra field (`quality`); `classification` keeps the Lichess thresholds that

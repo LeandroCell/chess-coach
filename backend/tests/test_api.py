@@ -35,7 +35,6 @@ def fixture_raw_game() -> dict:
 # Where our data differs from the hand-written fixture on purpose.
 OUR_VALUES = {
     "id": "chesscom-live-0000000000",
-    "opening": {"eco": "C50", "name": None},  # fixture PGN has no ECOUrl
     "analysisStatus": "none",  # no analysis requested in these tests
 }
 
@@ -49,8 +48,14 @@ def chesscom():
     return routes
 
 
+MINI_BOOK = Path(__file__).with_name("openings")
+
+
 @pytest.fixture
-def client(tmp_path, chesscom):
+def client(tmp_path, chesscom, monkeypatch):
+    # A small opening book that names the fixture game like the full Lichess list does.
+    monkeypatch.setenv("CHESS_COACH_OPENINGS_DIR", str(MINI_BOOK))
+
     def handler(request: httpx2.Request) -> httpx2.Response:
         return chesscom.get(str(request.url), httpx2.Response(404))
 

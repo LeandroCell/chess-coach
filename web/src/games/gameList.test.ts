@@ -19,7 +19,7 @@ const game = (white: string, black: string, result: GameSummary['result']): Game
   black: { username: black, rating: 450 },
   result,
   termination: 'checkmate',
-  opening: { eco: null, name: null },
+  opening: { eco: null, name: null, family: null, variation: null, line: [] },
   plyCount: 30,
   analysisStatus: 'none',
 })

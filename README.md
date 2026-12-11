@@ -104,6 +104,7 @@ pnpm dev
 ```bash
 scripts/download-maia.sh             # alle Maia-Netze, unter Windows auch Lc0; danach LC0_PATH in backend/.env
 scripts/download-puzzles.sh          # Lichess-Puzzle-Datenbank
+scripts/download-openings.sh         # Lichess-Eröffnungsliste (Namen und Buchzüge, ~400 KB)
 cd backend && uv run python -m puzzles.lichess   # Puzzles einlesen (--limit N zum Testen)
 ```
 

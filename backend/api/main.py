@@ -3,7 +3,9 @@
 Run locally from backend/: uv run uvicorn api.main:app --reload
 """
 
+import logging
 import os
+import threading
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -22,6 +24,7 @@ from api import analysis, bot, daily, explain, games, imports, profile, puzzles
 from db.session import database_url, make_engine, make_session_factory
 from explain.providers import Provider, configured_provider
 from importer.chesscom import ChessComClient
+from openings.games import name_pending
 
 API_VERSION = "0.1.0"
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -30,6 +33,9 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 class Health(BaseModel):
     status: Annotated[Literal["ok"], WithJsonSchema({"type": "string", "enum": ["ok"]})]
     version: str
+
+
+logger = logging.getLogger(__name__)
 
 
 def load_env_file(path: Path = BACKEND_DIR / ".env") -> None:
@@ -76,6 +82,17 @@ def add_cors(app: FastAPI) -> None:
     )
 
 
+def name_openings(session_factory) -> None:
+    try:
+        with session_factory() as session:
+            named = name_pending(session)
+            session.commit()
+        if named:
+            logger.info("named the openings of %d games", named)
+    except Exception:
+        logger.exception("naming openings failed")
+
+
 def create_app(
     db_url: str | None = None,
     client_factory: Callable[[], ChessComClient] = ChessComClient,
@@ -93,6 +110,11 @@ def create_app(
         migrate(db_url)
         engine = make_engine(db_url)
         app.state.session_factory = make_session_factory(engine)
+        # Name openings of games imported before the opening book (in the background, the
+        # book takes about two seconds to load).
+        threading.Thread(
+            target=name_openings, args=(app.state.session_factory,), daemon=True
+        ).start()
         app.state.client_factory = client_factory
         app.state.engine_factory = engine_factory
         app.state.explain_provider_factory = explain_provider_factory

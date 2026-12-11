@@ -74,7 +74,7 @@
       "phase": "opening",
       "inTimeTrouble": false,
       "missedMotifs": [],
-      "quality": "best"
+      "quality": "book"
     },
     {
       "ply": 2,
@@ -132,7 +132,7 @@
       "phase": "opening",
       "inTimeTrouble": false,
       "missedMotifs": [],
-      "quality": "best"
+      "quality": "book"
     },
     {
       "ply": 3,
@@ -190,7 +190,7 @@
       "phase": "opening",
       "inTimeTrouble": false,
       "missedMotifs": [],
-      "quality": "best"
+      "quality": "book"
     },
     {
       "ply": 4,
@@ -248,7 +248,7 @@
       "phase": "opening",
       "inTimeTrouble": false,
       "missedMotifs": [],
-      "quality": "best"
+      "quality": "book"
     },
     {
       "ply": 5,
@@ -306,7 +306,7 @@
       "phase": "opening",
       "inTimeTrouble": false,
       "missedMotifs": [],
-      "quality": "best"
+      "quality": "book"
     },
     {
       "ply": 6,
@@ -836,10 +836,10 @@
     "white": {
       "brilliant": 0,
       "great": 0,
-      "best": 5,
+      "best": 2,
       "excellent": 0,
       "good": 0,
-      "book": 0,
+      "book": 3,
       "inaccuracy": 0,
       "mistake": 1,
       "miss": 0,
@@ -848,10 +848,10 @@
     "black": {
       "brilliant": 0,
       "great": 0,
-      "best": 6,
+      "best": 4,
       "excellent": 0,
       "good": 0,
-      "book": 0,
+      "book": 2,
       "inaccuracy": 1,
       "mistake": 0,
       "miss": 0,

@@ -9,6 +9,7 @@ from analysis.clock import clock_moves, summarize, threshold
 from analysis.motifs import motifs_uci
 from analysis.phases import divide, positions
 from analysis.quality import classify_moves, counts
+from openings.book import load_book
 
 ERRORS = ("inaccuracy", "mistake", "blunder")
 
@@ -79,7 +80,9 @@ def add_tags(report: dict, time_control: str) -> dict:
             "black": _side(clocks, classifications, False, white_starts),
         }
 
-    for move, quality in zip(moves, classify_moves(report), strict=True):
+    book = load_book()
+    in_book = book.in_book if book is not None else None
+    for move, quality in zip(moves, classify_moves(report, in_book), strict=True):
         move["quality"] = quality
 
     return {

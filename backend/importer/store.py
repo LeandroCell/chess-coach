@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 
 from db.models import Game, GameMove
 from importer.pgn import PgnError, parse_pgn
+from openings.book import load_book
+from openings.games import name_opening
 
 log = logging.getLogger(__name__)
 
@@ -57,7 +59,7 @@ def termination(raw: dict[str, Any]) -> str:
 def opening_name(eco_url: str | None) -> str | None:
     """Rough name from the ECOUrl slug: '.../openings/Petrovs-Defense' -> 'Petrovs Defense'.
 
-    Proper names (e.g. from the Lichess opening list) can replace this later.
+    With the opening book downloaded, openings/games.py replaces it by the proper name.
     """
     if not eco_url or "/openings/" not in eco_url:
         return None
@@ -113,12 +115,15 @@ def store_games(
     """
     candidates = {game_id(raw): raw for raw in raw_games if is_supported(raw)}
     existing = set(session.scalars(select(Game.id).where(Game.id.in_(candidates))))
+    book = load_book() if len(existing) < len(candidates) else None
     stored = 0
     for gid, raw in candidates.items():
         if gid in existing:
             continue
         try:
             game = game_from_chesscom(raw, import_run_id)
+            if book is not None:
+                name_opening(game, book)
         except (PgnError, KeyError, ValueError) as error:
             # One broken game must not stop the whole import.
             log.warning("skipping game %s: %s", gid, error)

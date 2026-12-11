@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from analysis.tags import ERRORS, add_tags
 from db.models import Game, ImportRun, Player
+from openings.games import opening_dict
 from player_profile.records import summarize
 
 PHASES = ("opening", "middlegame", "endgame")
@@ -104,7 +105,18 @@ def build_profile(session: Session, username: str | None, time_class: str | None
         if outcome == "loss" and game.termination == "timeout":
             lost_on_time += 1
         key = (game.eco, game.opening_name, color)
-        stats = openings.setdefault(key, {"games": 0, "win": 0, "draw": 0, "loss": 0})
+        stats = openings.setdefault(
+            key,
+            {
+                "games": 0,
+                "win": 0,
+                "draw": 0,
+                "loss": 0,
+                "opening": opening_dict(
+                    game.eco, game.opening_name, game.initial_fen, game.opening_line
+                ),
+            },
+        )
         stats["games"] += 1
         stats[outcome] += 1
 
@@ -149,7 +161,7 @@ def build_profile(session: Session, username: str | None, time_class: str | None
         ],
         "openings": [
             {
-                "opening": {"eco": eco, "name": name},
+                "opening": stats["opening"],
                 "color": color,
                 "games": stats["games"],
                 "wins": stats["win"],

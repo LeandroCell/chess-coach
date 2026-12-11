@@ -1,0 +1,8 @@
+eco	name	pgn
+C20	King's Pawn Game	1. e4 e5
+C40	King's Knight Opening	1. e4 e5 2. Nf3
+C44	King's Knight Opening: Normal Variation	1. e4 e5 2. Nf3 Nc6
+C50	Italian Game	1. e4 e5 2. Nf3 Nc6 3. Bc4
+C50	Italian Game: Blackburne-Kostić Gambit	1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4
+D00	Queen's Pawn Game: Accelerated London System	1. d4 d5 2. Bf4
+A45	Indian Defense	1. d4 Nf6

@@ -19,7 +19,35 @@
       "termination": "checkmate",
       "opening": {
         "eco": "C50",
-        "name": "Italian Game: Blackburne-Kostić Gambit"
+        "name": "Italian Game: Blackburne-Kostić Gambit",
+        "family": "Italian Game",
+        "variation": "Blackburne-Kostić Gambit",
+        "line": [
+          {
+            "uci": "e2e4",
+            "san": "e4"
+          },
+          {
+            "uci": "e7e5",
+            "san": "e5"
+          },
+          {
+            "uci": "g1f3",
+            "san": "Nf3"
+          },
+          {
+            "uci": "b8c6",
+            "san": "Nc6"
+          },
+          {
+            "uci": "f1c4",
+            "san": "Bc4"
+          },
+          {
+            "uci": "c6d4",
+            "san": "Nd4"
+          }
+        ]
       },
       "plyCount": 14,
       "analysisStatus": "done"
