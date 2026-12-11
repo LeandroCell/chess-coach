@@ -58,6 +58,13 @@ class MoveRef(ApiModel):
     san: str
 
 
+class OpeningMove(MoveRef):
+    book: bool = Field(
+        description="true: part of the named line of the Lichess opening list; false: "
+        "continuation from Stockfish's main line (computer theory, not master practice)"
+    )
+
+
 class Opening(ApiModel):
     """From the Lichess opening list when the game matches a named line (the deepest one, transpositions included); otherwise the rough name from Chess.com and an empty line."""  # noqa: E501
 
@@ -65,9 +72,10 @@ class Opening(ApiModel):
     name: str | None
     family: str | None = Field(description="Name before the colon, e.g. 'Sicilian Defense'")
     variation: str | None = Field(description="Name after the colon, null if there is none")
-    line: list[MoveRef] = Field(
-        description="Moves of the named line from the start position (book moves); empty "
-        "without a match"
+    line: list[OpeningMove] = Field(
+        description="Theory line from the start position, at most 20 plies: first the moves "
+        "of the named line (book true), then Stockfish's main line (book false) once it has "
+        "been computed for this opening. Empty without a match"
     )
 
 

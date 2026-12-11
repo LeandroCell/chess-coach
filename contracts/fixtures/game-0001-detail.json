@@ -23,27 +23,103 @@
     "line": [
       {
         "uci": "e2e4",
-        "san": "e4"
+        "san": "e4",
+        "book": true
       },
       {
         "uci": "e7e5",
-        "san": "e5"
+        "san": "e5",
+        "book": true
       },
       {
         "uci": "g1f3",
-        "san": "Nf3"
+        "san": "Nf3",
+        "book": true
       },
       {
         "uci": "b8c6",
-        "san": "Nc6"
+        "san": "Nc6",
+        "book": true
       },
       {
         "uci": "f1c4",
-        "san": "Bc4"
+        "san": "Bc4",
+        "book": true
       },
       {
         "uci": "c6d4",
-        "san": "Nd4"
+        "san": "Nd4",
+        "book": true
+      },
+      {
+        "uci": "f3d4",
+        "san": "Nxd4",
+        "book": false
+      },
+      {
+        "uci": "e5d4",
+        "san": "exd4",
+        "book": false
+      },
+      {
+        "uci": "e1g1",
+        "san": "O-O",
+        "book": false
+      },
+      {
+        "uci": "c7c6",
+        "san": "c6",
+        "book": false
+      },
+      {
+        "uci": "f1e1",
+        "san": "Re1",
+        "book": false
+      },
+      {
+        "uci": "d7d6",
+        "san": "d6",
+        "book": false
+      },
+      {
+        "uci": "c2c3",
+        "san": "c3",
+        "book": false
+      },
+      {
+        "uci": "f8e7",
+        "san": "Be7",
+        "book": false
+      },
+      {
+        "uci": "d2d3",
+        "san": "d3",
+        "book": false
+      },
+      {
+        "uci": "d4c3",
+        "san": "dxc3",
+        "book": false
+      },
+      {
+        "uci": "d1b3",
+        "san": "Qb3",
+        "book": false
+      },
+      {
+        "uci": "d6d5",
+        "san": "d5",
+        "book": false
+      },
+      {
+        "uci": "e4d5",
+        "san": "exd5",
+        "book": false
+      },
+      {
+        "uci": "b7b5",
+        "san": "b5",
+        "book": false
       }
     ]
   },

@@ -1,11 +1,17 @@
+import sys
 from datetime import datetime
 from pathlib import Path
 
 import chess
+import pytest
 
-from db.models import Game, GameMove
+from analysis.engine import Engine, analysis_settings
+from analysis.jobs import default_engine
+from db.models import Base, Game, GameMove, OpeningTheory
+from db.session import make_engine, make_session_factory
 from openings.book import OpeningBook, read_tsv
-from openings.games import name_opening, name_pending, opening_dict
+from openings.games import game_opening, name_opening, name_pending, opening_dict
+from openings.theory import THEORY_PLIES, continuation, fill_theory
 
 BOOK = OpeningBook(read_tsv(Path(__file__).with_name("openings") / "mini.tsv"))
 
@@ -38,6 +44,7 @@ def test_opening_dict_adds_san_and_splits_the_name():
     )
     assert opening["family"] == "Queen's Pawn Game"
     assert [move["san"] for move in opening["line"]] == ["d4", "d5", "Bf4"]
+    assert all(move["book"] for move in opening["line"])
     assert opening_dict(None, None, chess.STARTING_FEN, None) == {
         "eco": None,
         "name": None,
@@ -105,3 +112,59 @@ def test_without_a_book_nothing_happens(session):
     game = session.get(Game, "g1")
     name_opening(game, BOOK)  # 1. d4 alone ends no named line of the mini book
     assert (game.opening_name, game.opening_line) == ("Queens Pawn Opening", None)
+
+
+FAKE_ENGINE = [sys.executable, str(Path(__file__).with_name("fake_uci.py"))]
+
+
+@pytest.fixture
+def session_factory(tmp_path):
+    engine = make_engine(f"sqlite:///{(tmp_path / 'theory.db').as_posix()}")
+    Base.metadata.create_all(engine)
+    yield make_session_factory(engine)
+    engine.dispose()
+
+
+def test_named_lines_are_continued_once_with_the_engine(session_factory, monkeypatch):
+    monkeypatch.setenv("CHESS_COACH_OPENING_THEORY", "1")
+    with session_factory() as session:
+        session.add(make_game("g1", "d2d4 d7d5 c1f4 g8f6".split()))
+        session.add(make_game("g2", "d2d4 d7d5 c1f4 b8c6".split()))
+        name_pending(session, BOOK)
+        session.commit()
+
+    assert fill_theory(session_factory, lambda: Engine(FAKE_ENGINE)) == 1  # one shared line
+    assert fill_theory(session_factory, lambda: Engine(FAKE_ENGINE)) == 0
+
+    with session_factory() as session:
+        opening = game_opening(session.get(Game, "g1"))
+        line = opening["line"]
+        assert len(line) == THEORY_PLIES
+        assert [move["book"] for move in line[:3]] == [True, True, True]
+        assert not any(move["book"] for move in line[3:])
+        board = chess.Board()
+        for move in line:  # one legal line from the start position
+            assert board.san(chess.Move.from_uci(move["uci"])) == move["san"]
+            board.push_uci(move["uci"])
+        assert session.get(OpeningTheory, "d2d4 d7d5 c1f4").engine
+
+
+def test_no_theory_without_an_engine_or_when_switched_off(session_factory, monkeypatch):
+    with session_factory() as session:
+        session.add(make_game("g1", "d2d4 d7d5 c1f4".split()))
+        name_pending(session, BOOK)
+        session.commit()
+
+    assert fill_theory(session_factory, lambda: Engine(FAKE_ENGINE)) == 0  # conftest: off
+
+    monkeypatch.setenv("CHESS_COACH_OPENING_THEORY", "1")
+    monkeypatch.setenv("STOCKFISH_PATH", "")
+    assert fill_theory(session_factory, default_engine) == 0
+    with session_factory() as session:
+        assert game_opening(session.get(Game, "g1"))["line"][-1]["book"] is True
+
+
+def test_continuation_stops_when_the_game_is_over(session):
+    fools_mate = "f2f3 e7e5 g2g4 d8h4".split()
+    with Engine(FAKE_ENGINE) as engine:
+        assert continuation(session, engine, fools_mate, analysis_settings()) == []

@@ -9,6 +9,7 @@ from api.schemas import Error, ImportJob, ImportRequest
 from db.models import ImportRun
 from importer.chesscom import ChessComError
 from importer.jobs import create_import, run_import
+from openings.theory import run_fill_theory
 
 router = APIRouter(prefix="/api/imports", tags=["imports"])
 
@@ -51,6 +52,8 @@ def start_import(
         raise HTTPException(502, f"Chess.com request failed ({error.status_code})") from error
     # Runs after the response is sent; the client polls GET /api/imports/{id}.
     background.add_task(run_import, state.session_factory, state.client_factory, run.id, months)
+    # Then continue the newly named opening lines with Stockfish (issue #73).
+    background.add_task(run_fill_theory, state.session_factory, state.engine_factory)
     # Then analyse the newest unanalysed games of this player (issue #38), one at a time.
     background.add_task(analyze_after_import, state.session_factory, state.engine_factory, run.id)
     return to_import_job(run)
