@@ -11,6 +11,7 @@ Branches: `b/<thema>`.
 React + TypeScript + Vite, `chessground` (Brett), `chess.js` (Regeln), `vitest`, `eslint`, `prettier`. Paketmanager: `pnpm` (Lockfile nur in `web/`).
 
 - Brett-Paket ist `@lichess-org/chessground` (das alte npm-Paket `chessground` ist als veraltet markiert). Lizenz **GPL-3.0** wie Stockfish/Maia: privat unkritisch, vor einer Veröffentlichung prüfen.
+- Bauernumwandlung in allen Modi über `PromotionPicker.tsx` (Auswahl direkt auf dem Brett über dem Umwandlungsfeld, Tasten D/S/T/L, Escape oder Klick daneben bricht ab; Lage in `promotion.ts`). Nicht im Seitenpanel nachbauen.
 - `src/board/game.ts`: dünne Schicht über `chess.js` (legale Züge, Status, Umwandlung) mit Tests. `ChessBoard.tsx` ist der React-Wrapper um chessground, `PlayBoard.tsx` das freie Spiel auf eigenem Brett.
 
 ## Befehle
@@ -108,9 +109,14 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - `src/analysis/EvalCurve.tsx` unter dem Wiedergabe-Brett: Gewinnchance von Weiß pro Halbzug (hell = Weiß, dunkel = Schwarz), Klick springt zur Stellung. Wendepunkte (?! ? ??) als farbige Punkte. Daten in `evalCurve.ts` mit Tests, nur aus der Partie-Analyse.
 - Bester Zug der gezeigten Stellung als grüner Pfeil im Brett (steht in der Analyse beim nächsten Zug), Einstellung `showBestMove`.
 
+## Puzzles
+
+- Reiter „Puzzles“ (`src/puzzles/PuzzlePage.tsx`): `GET /api/puzzles/next` (Training „Gemischt“, „Eigene Fehler“ = `source=own-game`, sonst `theme`), Gegnerzug nach 0,7 s automatisch, jeder eigene Zug geht an `POST /api/puzzles/{id}/attempt` (alle eigenen Züge bisher). Das Backend entscheidet weiter/gelöst/verfehlt. Bei verfehlt roter Pfeil, der Zug wird zurückgenommen und der Spieler hat unbegrenzt weitere Versuche (nur der erste abgeschlossene Versuch zählt im Backend fürs Rating). Hinweis-Knopf: 1× markiert die Figur, 2× zeigt den Zug als Pfeil (Lösung aus dem Backend, sonst bester Zug aus `evaluatePosition`). Konfetti nur ohne Hilfe. Schwierigkeit als grobe Chess.com-Schätzung (`chesscomEstimate`, Stützwerte als Faustregel, nicht offiziell) neben dem Lichess-Wert. Rating aus `GET /api/puzzles/rating`.
+- Ablauf ohne UI in `puzzle.ts` (mit Tests), Themennamen deutsch (`themeLabels`).
+- Achtung: chessground bindet Maus-Ereignisse nur, wenn das Brett beim Erzeugen interaktiv ist. Darum bekommt das Brett während des Gegnerzugs eine leere `dests`-Map statt `undefined`.
+
 ## Offene Backend-Anbindungen (Endpunkte fertig, Fixtures in `contracts/fixtures/`)
 
-- **Puzzle-Modus:** `GET /api/puzzles/next` (mit `source=own-game` Aufgaben aus eigenen Patzern, Wiederholung nach festen Abständen; `theme` als Filter), `POST /api/puzzles/{id}/attempts` prüft Zug für Zug, Rating aus `puzzle-rating.json`. Erster Lösungszug = Gegnerzug (siehe oben).
 - **Dashboard mit Tagesplan:** `GET /api/daily` und `GET /api/profile`. Der Reiter „Errungenschaften“ soll seine Zahlen dann vom Profil holen.
 - **Erklärungen per Sprachmodell** in der Wiedergabe, eigene Texte als Ersatz.
 - **Retry-Modus:** an einer Fehlerstelle aus der Analyse den besseren Zug selbst finden.

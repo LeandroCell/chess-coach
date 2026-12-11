@@ -17,6 +17,7 @@
 }
 
 .play-board {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
   container-type: inline-size;
@@ -146,17 +147,6 @@
 
 .status-draw {
   color: var(--muted);
-}
-
-.promotion {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: center;
-  margin: 0 1rem 0.5rem;
-  padding: 0.5rem;
-  border: 2px solid var(--accent);
-  border-radius: 6px;
 }
 
 .panel-moves {
