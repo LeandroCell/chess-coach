@@ -90,7 +90,21 @@ function Board({
       premovable: { enabled: false },
     })
     apiRef.current = api
+    // chessground caches where the board is on the page. When the layout moves
+    // the board without resizing the window (e.g. the coach chat column appears
+    // on the left), clicks and drags would land on the wrong squares. Measure
+    // again on every press (capture phase runs before chessground's handlers)
+    // and redraw when the board's own size changes.
+    const element = elementRef.current
+    const remeasure = () => api.state.dom.bounds.clear()
+    const presses = ['mousedown', 'touchstart'] as const
+    for (const type of presses)
+      element.addEventListener(type, remeasure, { capture: true, passive: true })
+    const resize = new ResizeObserver(() => api.redrawAll())
+    resize.observe(element)
     return () => {
+      for (const type of presses) element.removeEventListener(type, remeasure, { capture: true })
+      resize.disconnect()
       api.destroy()
       apiRef.current = null
     }

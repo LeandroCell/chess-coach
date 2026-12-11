@@ -138,6 +138,11 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     [speechOn],
   )
   useEffect(() => stopSpeaking, [])
+  // Load the voice as soon as the coach is on screen, so the greeting after
+  // "Partie starten" does not wait for the model.
+  useEffect(() => {
+    if (speechOn) prepareVoice()
+  }, [speechOn])
 
   const fail = useCallback((e: unknown) => {
     setThinking(false)
@@ -228,7 +233,9 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     setResigned(false)
     setReview({ kind: 'none' })
     setViewing(null)
-    setMessages([{ id: ++countRef.current, text: coachSays.greet(elo, color) }])
+    const greeting = coachSays.greet(elo, color)
+    setMessages([{ id: ++countRef.current, text: greeting }])
+    if (settings.speech) speak(greeting)
     if (color === 'black') void botMove([])
   }
 
