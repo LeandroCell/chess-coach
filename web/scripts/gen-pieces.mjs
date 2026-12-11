@@ -362,7 +362,65 @@ function chips(role, color) {
   )
 }
 
-const SETS = { pixel, bauhaus, knubbel, kristall, chips }
+// --- Weich: rounded pieces, bold outline, two-tone shading (light left, shade right) ---
+const WEICH = {
+  white: { light: '#ffffff', main: '#f3f1ec', shade: '#d3cec4', line: '#363431' },
+  black: { light: '#7d7a77', main: '#5e5b58', shade: '#43403d', line: '#1b1a19' },
+}
+const WEICH_BASE = '<rect x="24" y="75" width="52" height="13" rx="6"/>'
+const WEICH_COLLAR = (y) => `<rect x="35" y="${y}" width="30" height="7" rx="3.5"/>`
+const WEICH_SHAPES = {
+  pawn: [
+    '<path d="M39 50 C39 62 30 67 28 75 L72 75 C70 67 61 62 61 50 Z"/>',
+    WEICH_COLLAR(45),
+    '<circle cx="50" cy="31" r="13"/>',
+  ],
+  rook: [
+    '<path d="M35 75 L38 41 L62 41 L65 75 Z"/>',
+    '<path d="M30 42 L30 20 Q30 18 32 18 L38 18 Q40 18 40 20 L40 26 L45 26 L45 20 Q45 18 47 18 L53 18 Q55 18 55 20 L55 26 L60 26 L60 20 Q60 18 62 18 L68 18 Q70 18 70 20 L70 42 Z"/>',
+  ],
+  bishop: [
+    '<path d="M40 75 C42 67 44 63 44 57 L56 57 C56 63 58 67 60 75 Z"/>',
+    WEICH_COLLAR(51),
+    '<path d="M50 17 C39 25 34 35 37 45 C39 50 61 50 63 45 C66 35 61 25 50 17 Z"/>',
+    '<circle cx="50" cy="13" r="5"/>',
+  ],
+  knight: [
+    '<path d="M31 75 C29 64 34 57 41 51 C36 53 31 57 26 55 C20 51 21 44 26 38 C31 31 38 24 42 18 L44 9 L51 16 C64 17 75 29 75 48 C75 60 71 68 69 75 Z"/>',
+  ],
+  queen: [
+    '<path d="M37 75 C39 64 42 56 42 49 L58 49 C58 56 61 64 63 75 Z"/>',
+    WEICH_COLLAR(43),
+    '<path d="M35 44 L27 23 L38 32 L41 15 L47 30 L50 11 L53 30 L59 15 L62 32 L73 23 L65 44 Z"/>',
+    ...[
+      [27, 22],
+      [41, 14],
+      [50, 10],
+      [59, 14],
+      [73, 22],
+    ].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4"/>`),
+  ],
+  king: [
+    '<path d="M37 75 C39 64 42 56 42 49 L58 49 C58 56 61 64 63 75 Z"/>',
+    WEICH_COLLAR(43),
+    '<path d="M36 44 C30 36 32 25 41 25 C46 25 48 29 50 32 C52 29 54 25 59 25 C68 25 70 36 64 44 Z"/>',
+    '<path d="M47 4 h6 v6 h6 v6 h-6 v12 h-6 v-12 h-6 v-6 h6 Z"/>',
+  ],
+}
+function weich(role, color) {
+  const c = WEICH[color]
+  const defs = `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="78" y2="0"><stop offset="0" stop-color="${c.light}"/><stop offset="0.5" stop-color="${c.main}"/><stop offset="0.6" stop-color="${c.main}"/><stop offset="0.61" stop-color="${c.shade}"/><stop offset="1" stop-color="${c.shade}"/></linearGradient>`
+  const details = {
+    knight: `<circle cx="45" cy="29" r="3" fill="${c.line}"/><circle cx="27.5" cy="46" r="1.8" fill="${c.line}"/><path d="M52 17 C63 21 70 32 70 48" fill="none" stroke="${color === 'white' ? c.shade : c.light}" stroke-width="3" stroke-linecap="round"/>`,
+    bishop: `<path d="M56 26 L47 38" stroke="${c.line}" stroke-width="3.5" stroke-linecap="round"/>`,
+  }
+  return svg(
+    `<g transform="translate(-6 -8.5) scale(1.12 1.1)"><g fill="url(#g)" stroke="${c.line}" stroke-width="3.2" stroke-linejoin="round">${WEICH_BASE}${WEICH_SHAPES[role].join('')}</g>${details[role] ?? ''}</g>`,
+    defs,
+  )
+}
+
+const SETS = { weich, pixel, bauhaus, knubbel, kristall, chips }
 
 const rules = []
 for (const [set, draw] of Object.entries(SETS)) {

@@ -31,11 +31,10 @@ export const BOARD_THEMES = [
 
 export type BoardThemeId = (typeof BOARD_THEMES)[number]['id']
 
-/** Piece sets. The last five are our own shapes (scripts/gen-pieces.mjs). */
+/** Piece sets. All but "Klassisch" are our own shapes (scripts/gen-pieces.mjs). */
 export const PIECE_SETS = [
+  { id: 'weich', name: 'Weich', hint: 'Rund, kräftige Kontur, sanft schattiert' },
   { id: 'cburnett', name: 'Klassisch', hint: 'Die bekannten Lichess-Figuren' },
-  { id: 'shadow', name: 'Plastisch', hint: 'Klassisch mit Schattenwurf' },
-  { id: 'contrast', name: 'Kontrast', hint: 'Kräftige Ränder' },
   { id: 'knubbel', name: 'Knubbel', hint: 'Rund, mit Kulleraugen' },
   { id: 'kristall', name: 'Kristall', hint: 'Geschliffene Edelsteine' },
   { id: 'bauhaus', name: 'Bauhaus', hint: 'Kreis, Dreieck, Quadrat' },
@@ -120,7 +119,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   boardTheme: 'wood',
-  pieceSet: 'cburnett',
+  pieceSet: 'weich',
   coordinates: true,
   coordScale: 1,
   showDests: true,
