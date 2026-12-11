@@ -360,8 +360,9 @@ def _playable_position(fen: str) -> str:
     return fen
 
 
+# Optional without a "default" in the schema: openapi-typescript would make it required.
 BotEngineChoice = Annotated[
-    Literal["auto", "stockfish", "maia"],
+    Literal["auto", "stockfish", "maia"] | None,
     WithJsonSchema(
         {
             "type": "string",
@@ -376,7 +377,7 @@ BotEngineChoice = Annotated[
 
 class BotMoveRequest(PositionRequest):
     elo: int = Field(ge=100, le=3000, description="Playing strength, roughly like Chess.com Elo")
-    engine: BotEngineChoice = "auto"
+    engine: BotEngineChoice = None
 
     @field_validator("fen")
     @classmethod

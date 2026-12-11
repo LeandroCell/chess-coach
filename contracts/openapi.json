@@ -2687,8 +2687,7 @@
               "stockfish",
               "maia"
             ],
-            "description": "auto (default): Maia within its range if set up, else Stockfish. maia: always Maia (above its range like its strongest net); 503 without Maia. stockfish: never Maia.",
-            "default": "auto"
+            "description": "auto (default): Maia within its range if set up, else Stockfish. maia: always Maia (above its range like its strongest net); 503 without Maia. stockfish: never Maia."
           }
         },
         "required": [

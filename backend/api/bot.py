@@ -59,7 +59,7 @@ def bot_move(body: BotMoveRequest, request: Request) -> BotMove:
         except Exception as error:  # Lc0 crashed or timed out
             raise HTTPException(503, f"Maia failed: {error}") from error
         return BotMove(move=MoveRef(uci=move.uci(), san=board.san(move)), engine="maia")
-    if body.engine == "auto":
+    if body.engine in (None, "auto"):
         move = maia_move(request, board, body.elo)
         if move is not None:
             return BotMove(move=MoveRef(uci=move.uci(), san=board.san(move)), engine="maia")
