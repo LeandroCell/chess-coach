@@ -11,16 +11,15 @@ import { useEvaluation } from '../analysis/useEvaluation.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import { ChessBoard } from './ChessBoard.tsx'
 import { PromotionPicker } from './PromotionPicker.tsx'
+import { engineProblem, freeMove, loose, type FreeStep } from './freeMove.ts'
 import {
   gameStatus,
   legalDests,
   materialInfo,
   needsPromotion,
-  playMove,
   replay,
   toSide,
   type GameStatus,
-  type PlayedMove,
   type PromotionPiece,
   type Side,
 } from './game.ts'
@@ -58,7 +57,11 @@ function statusText(status: GameStatus): string {
  * Earlier positions can be viewed; a move played there continues the game from that point.
  */
 export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
-  const [moves, setMoves] = useState<PlayedMove[]>([])
+  const [moves, setMoves] = useState<(FreeStep & { promotion?: PromotionPiece })[]>([])
+  /** "Frei ziehen": rules off, any piece anywhere (freeMove.ts). */
+  const [rulesOff, setRulesOff] = useState(false)
+  /** Bumped to put the board back when a free move is refused. */
+  const [resync, setResync] = useState(0)
   const [ply, setPly] = useState(0)
   const [orientation, setOrientation] = useState<Side>('white')
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(
@@ -68,10 +71,15 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
   const { settings } = useSettings()
 
   const shown = useMemo(() => moves.slice(0, ply), [moves, ply])
-  const chess = useMemo(() => replay(shown), [shown])
+  // After a rule-breaking move chess.js can no longer replay the moves; load the position instead.
+  const anyFree = shown.some((step) => step.free)
+  const chess = useMemo(
+    () => (anyFree ? loose(shown[shown.length - 1].fen) : replay(shown)),
+    [shown, anyFree],
+  )
   const status = gameStatus(chess)
   const material = materialInfo(chess)
-  const opening = useMemo(() => detectOpening(shown), [shown])
+  const opening = useMemo(() => (anyFree ? null : detectOpening(shown)), [shown, anyFree])
   const turn = toSide(chess.turn())
   const last = shown.at(-1)
   const lastMove = useMemo<[Square, Square] | undefined>(
@@ -83,15 +91,28 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
     [chess, status.kind, pendingPromotion],
   )
 
-  function commit(from: Square, to: Square, promotion?: PromotionPiece) {
-    const next = playMove(shown, from, to, promotion)
-    if (!next) return
+  function push(step: (typeof moves)[number]) {
+    const next = [...shown, step]
     setMoves(next)
     setPly(next.length)
   }
 
+  function commit(from: Square, to: Square, promotion?: PromotionPiece) {
+    const position = anyFree ? loose(chess.fen()) : replay(shown)
+    try {
+      const move = position.move({ from, to, promotion })
+      push({ from, to, promotion, san: move.san, fen: position.fen(), free: false })
+    } catch {
+      // illegal: the board does not offer it
+    }
+  }
+
   function handleMove(from: Square, to: Square) {
-    if (needsPromotion(chess, from, to)) setPendingPromotion({ from, to })
+    if (rulesOff) {
+      const step = freeMove(chess.fen(), from, to)
+      if (step) push(step)
+      else setResync((n) => n + 1)
+    } else if (needsPromotion(chess, from, to)) setPendingPromotion({ from, to })
     else commit(from, to)
   }
 
@@ -129,8 +150,10 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
     />
   )
 
-  // Stockfish via the backend; a checkmate is already known from the rules.
-  const live = useEvaluation(settings.showEvalBar ? chess.fen() : null)
+  // Stockfish via the backend; a checkmate is already known from the rules. Positions no
+  // engine can read (after free moves) are explained instead of sent.
+  const problem = anyFree ? engineProblem(chess.fen()) : null
+  const live = useEvaluation(settings.showEvalBar && !problem ? chess.fen() : null)
   const evalPoint: EvalPoint | null =
     status.kind === 'checkmate'
       ? { eval: { mate: 0 }, winPercent: status.winner === 'white' ? 100 : 0 }
@@ -175,7 +198,8 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
     [bestMove, bestFor],
   )
   let bestText = ''
-  if (bestFor && !bestFen)
+  if (bestFor && !bestFen && problem) bestText = problem
+  else if (bestFor && !bestFen)
     bestText =
       status.kind === 'playing'
         ? `${sideName(other(bestFor))} steht im Schach – erst muss ${sideName(other(bestFor))} ziehen.`
@@ -198,17 +222,18 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
               point={evalPoint}
               turn={turn}
               orientation={orientation}
-              emptyHint={live.error ?? 'Bewertung lädt …'}
+              emptyHint={problem ?? live.error ?? 'Bewertung lädt …'}
             />
           )}
           <div className="play-board">
             <ChessBoard
               // Remount while a promotion is open so the pawn snaps back until a piece is chosen.
-              key={pendingPromotion ? 'promoting' : 'normal'}
+              key={`${pendingPromotion ? 'promoting' : 'normal'}-${resync}`}
               fen={chess.fen()}
               orientation={orientation}
               turnColor={turn}
               dests={dests}
+              free={rulesOff}
               lastMove={lastMove}
               inCheck={chess.inCheck()}
               onMove={handleMove}
@@ -250,6 +275,22 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
         )}
         <p className={`status status-${status.kind}`}>{statusText(status)}</p>
 
+        <div className="rules-switch" role="group" aria-label="Regeln">
+          <button aria-pressed={!rulesOff} onClick={() => setRulesOff(false)}>
+            Mit Regeln
+          </button>
+          <button aria-pressed={rulesOff} onClick={() => setRulesOff(true)}>
+            Frei ziehen
+          </button>
+        </div>
+        {rulesOff && (
+          <p className="rules-hint">
+            Jede Figur darf überall hin, danach ist die andere Farbe am Zug. Könige kann man nicht
+            schlagen.
+          </p>
+        )}
+        {problem && <p className="engine-problem">⚠ {problem}</p>}
+
         <div className="best-move-picker">
           <span className="best-move-label">Bester Zug für</span>
           {(['white', 'black'] as const).map((side) => (
@@ -267,7 +308,11 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
 
         <div className="panel-moves">
           {moves.length === 0 ? (
-            <p className="hint">Zieh eine Figur – nur legale Züge sind erlaubt.</p>
+            <p className="hint">
+              {rulesOff
+                ? 'Zieh eine Figur – irgendwohin.'
+                : 'Zieh eine Figur – nur legale Züge sind erlaubt.'}
+            </p>
           ) : (
             <MoveList moves={moves} ply={ply} onSelect={select} />
           )}

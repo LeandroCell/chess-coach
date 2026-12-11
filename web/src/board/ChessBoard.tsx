@@ -23,6 +23,8 @@ export interface ChessBoardProps {
   onMove?: (from: Square, to: Square) => void
   /** Arrows and circles drawn by the app, e.g. a hint. */
   shapes?: DrawShape[]
+  /** Any piece of either colour may go to any square (free board without rules). */
+  free?: boolean
 }
 
 /**
@@ -44,6 +46,7 @@ function Board({
   inCheck,
   onMove,
   shapes,
+  free = false,
 }: ChessBoardProps) {
   const { settings } = useSettings()
   const elementRef = useRef<HTMLDivElement>(null)
@@ -60,8 +63,10 @@ function Board({
     turnColor,
     lastMove,
     check: inCheck ? turnColor : false,
-    viewOnly: dests === undefined,
-    movable: { color: dests ? turnColor : undefined, dests, showDests: settings.showDests },
+    viewOnly: dests === undefined && !free,
+    movable: free
+      ? { free: true, color: 'both', dests: undefined, showDests: false }
+      : { free: false, color: dests ? turnColor : undefined, dests, showDests: settings.showDests },
     animation: { enabled: settings.animationMs > 0, duration: settings.animationMs },
     highlight: { lastMove: settings.highlightLastMove, check: true },
     drawable: { autoShapes: shapes ?? [] },
@@ -79,7 +84,6 @@ function Board({
       coordinates: settings.coordinates,
       movable: {
         ...configRef.current.movable,
-        free: false,
         events: { after: (from, to) => onMoveRef.current?.(from as Square, to as Square) },
       },
       draggable: { showGhost: true },
@@ -104,6 +108,7 @@ function Board({
     dests,
     lastMove,
     inCheck,
+    free,
     settings.showDests,
     settings.animationMs,
     settings.highlightLastMove,
