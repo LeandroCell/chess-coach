@@ -108,6 +108,8 @@ export interface Settings {
   coachColor: 'white' | 'black' | 'random'
   /** Coach reads its comments and explanations aloud (browser speech, offline). */
   speech: boolean
+  /** Loudness of the voice: 1 = normalised to full scale, above that compressed louder. */
+  speechVolume: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -132,6 +134,7 @@ export const DEFAULT_SETTINGS: Settings = {
   coachElo: 400,
   coachColor: 'white',
   speech: true,
+  speechVolume: 1.5,
 }
 
 export const STORAGE_KEY = 'chess-coach.settings.v1'
@@ -168,6 +171,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   coachElo: inRange(100, 3000),
   coachColor: oneOf(['white', 'black', 'random']),
   speech: isBool,
+  speechVolume: inRange(0, 3),
 }
 
 /** Stored JSON -> settings; unknown or invalid fields are ignored. */

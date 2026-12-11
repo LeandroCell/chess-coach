@@ -4,7 +4,7 @@
  * Values come only from the backend's game analysis.
  */
 import type { GameAnalysis } from '../api/schema.gen.ts'
-import { mistakeAt, type Mistake } from './classification.ts'
+import { qualityAt, type Quality } from './moveQuality.ts'
 
 export interface CurvePoint {
   ply: number
@@ -13,7 +13,7 @@ export interface CurvePoint {
 }
 
 export interface TurningPoint extends CurvePoint {
-  kind: Mistake
+  kind: Quality
 }
 
 /** Start position and every move. */
@@ -24,11 +24,20 @@ export function curvePoints(analysis: GameAnalysis): CurvePoint[] {
   ]
 }
 
-/** Moves the analysis classified as inaccuracy, mistake or blunder. */
+/** Moves worth a dot: brilliant and great ones, and every inaccuracy, mistake, miss or blunder. */
+const MARKED: ReadonlySet<Quality> = new Set([
+  'brilliant',
+  'great',
+  'inaccuracy',
+  'mistake',
+  'miss',
+  'blunder',
+])
+
 export function turningPoints(analysis: GameAnalysis): TurningPoint[] {
   return curvePoints(analysis).flatMap((p) => {
-    const kind = mistakeAt(analysis, p.ply)
-    return kind ? [{ ...p, kind }] : []
+    const kind = qualityAt(analysis, p.ply)
+    return kind && MARKED.has(kind) ? [{ ...p, kind }] : []
   })
 }
 

@@ -7,6 +7,7 @@ import { useAutoImport } from './games/useAutoImport.ts'
 import { AchievementsPage } from './stats/AchievementsPage.tsx'
 import { myUsername } from './settings/settings.ts'
 import { SettingsPage } from './settings/SettingsPage.tsx'
+import { setSpeechVolume } from './explain/speech.ts'
 import { useSettings } from './settings/useSettings.ts'
 
 /** Main tabs; settings always stay last (far right). */
@@ -27,6 +28,7 @@ export default function App() {
   /** Game shown in the replay; null = the list. */
   const [openGame, setOpenGame] = useState<string | null>(null)
   const { settings } = useSettings()
+  useEffect(() => setSpeechVolume(settings.speechVolume), [settings.speechVolume])
   const imports = useAutoImport(myUsername(settings), {
     enabled: settings.autoImport,
     intervalMinutes: settings.autoImportMinutes,

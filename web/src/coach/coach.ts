@@ -29,7 +29,7 @@ export const strengthLabel = (elo: number) => LEVELS.find(([max]) => elo <= max)
  */
 /**
  * Win chance the mover gave away, in percentage points (White's winPercent before
- * and after the move). Thresholds as in docs/analysis-notes.md (5 / 10 / 15).
+ * and after the move). Thresholds as Chess.com (5 / 10 / 20, see moveQuality.ts).
  */
 export function classifyMove(
   before: number,
@@ -37,7 +37,7 @@ export function classifyMove(
   mover: 'white' | 'black',
 ): Mistake | null {
   const loss = Math.max(0, mover === 'white' ? before - after : after - before)
-  if (loss >= 15) return 'blunder'
+  if (loss >= 20) return 'blunder'
   if (loss >= 10) return 'mistake'
   if (loss >= 5) return 'inaccuracy'
   return null

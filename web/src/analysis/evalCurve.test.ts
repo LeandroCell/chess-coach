@@ -2,14 +2,22 @@ import { describe, expect, it } from 'vitest'
 import type { GameAnalysis } from '../api/schema.gen.ts'
 import { areaPath, curvePoints, plyAtX, toXY, turningPoints } from './evalCurve.ts'
 
-const move = (ply: number, winPercent: number, classification = 'none') => ({
+const move = (ply: number, winPercent: number, winPercentLoss = 0) => ({
   ply,
+  color: ply % 2 ? 'white' : 'black',
+  san: '??',
+  uci: 'a1a2',
+  fenAfter: '',
+  bestMove: { uci: 'a1a2', san: '??' },
+  lines: [],
   winPercent,
-  classification,
+  winPercentLoss,
 })
 const analysis = {
+  initialFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
   initialWinPercent: 50,
-  moves: [move(1, 60), move(2, 20, 'blunder'), move(3, 25, 'inaccuracy'), move(4, 30)],
+  // Losses 25 and 6: blunder and inaccuracy in Chess.com terms.
+  moves: [move(1, 60), move(2, 20, 25), move(3, 25, 6), move(4, 30)],
 } as unknown as GameAnalysis
 
 describe('evaluation curve', () => {

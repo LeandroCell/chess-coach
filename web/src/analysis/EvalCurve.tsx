@@ -2,7 +2,7 @@ import type { MouseEvent } from 'react'
 import type { GameAnalysis } from '../api/schema.gen.ts'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
-import { MISTAKE_INFO } from './classification.ts'
+import { QUALITY_INFO } from './moveQuality.ts'
 import { areaPath, curvePoints, plyAtX, toXY, turningPoints } from './evalCurve.ts'
 import './evalCurve.css'
 
@@ -55,10 +55,10 @@ export function EvalCurve({ analysis, ply, onSelect }: EvalCurveProps) {
           <button
             key={t.ply}
             type="button"
-            className={`eval-curve-dot move-${t.kind}${t.ply === ply ? ' current' : ''}`}
+            className={`eval-curve-dot q-${t.kind}${t.ply === ply ? ' current' : ''}`}
             style={{ left: `${x}%`, top: `${y}%` }}
-            title={`${move.moveNumber}${move.color === 'white' ? '.' : '…'}${formatSan(move.san, settings.notation)} ${MISTAKE_INFO[t.kind].symbol} ${MISTAKE_INFO[t.kind].label}`}
-            aria-label={`${MISTAKE_INFO[t.kind].label} im ${move.moveNumber}. Zug`}
+            title={`${move.moveNumber}${move.color === 'white' ? '.' : '…'}${formatSan(move.san, settings.notation)} ${QUALITY_INFO[t.kind].symbol} ${QUALITY_INFO[t.kind].label}`}
+            aria-label={`${QUALITY_INFO[t.kind].label} im ${move.moveNumber}. Zug`}
             onClick={(e) => {
               e.stopPropagation()
               onSelect(t.ply)

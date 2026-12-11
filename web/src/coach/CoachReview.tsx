@@ -4,7 +4,7 @@ import { SpeakButton } from '../explain/SpeakButton.tsx'
 import { VoiceStatus } from '../explain/VoiceStatus.tsx'
 import { formatSan } from '../settings/settings.ts'
 import { useSettings } from '../settings/useSettings.ts'
-import { moveLabel, type ReviewItem } from './review.ts'
+import { moveLabel, type ReviewItem, reviewSpeech } from './review.ts'
 
 type Review =
   | { kind: 'loading'; done: number; total: number }
@@ -60,7 +60,7 @@ export function CoachReview({ review, viewing, onView }: CoachReviewProps) {
 
       {review.items.map((item) => {
         const info = MISTAKE_INFO[item.kind]
-        const spoken = `${item.lesson.title}. ${item.text ?? ''} Merksatz: ${item.lesson.rule}`
+        const spoken = reviewSpeech(item)
         return (
           <article
             key={item.ply}

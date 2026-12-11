@@ -36,7 +36,13 @@ import { fetchBotMove } from './botMove.ts'
 import { classifyMove, coachSays, ELO_MAX, ELO_MIN, strengthLabel } from './coach.ts'
 import './coach.css'
 import { CoachReview } from './CoachReview.tsx'
-import { buildReview, reviewSummary, type CoachMistake, type ReviewItem } from './review.ts'
+import {
+  buildReview,
+  reviewSpeech,
+  reviewSummary,
+  type CoachMistake,
+  type ReviewItem,
+} from './review.ts'
 
 type Review =
   | { kind: 'none' }
@@ -179,7 +185,11 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
       if (game !== gameRef.current) return
       const summary = reviewSummary(list, items)
       setReview({ kind: 'ready', summary, items })
-      if (settings.speech) speak(summary, { interrupt: false })
+      if (settings.speech) {
+        // The whole review, in the order it is shown.
+        speak(summary, { interrupt: false })
+        for (const item of items) speak(reviewSpeech(item), { interrupt: false })
+      }
     } catch (e) {
       if (game === gameRef.current) setReview({ kind: 'failed', message: (e as Error).message })
     }

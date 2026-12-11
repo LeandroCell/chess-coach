@@ -3,7 +3,7 @@ import type { Key } from '@lichess-org/chessground/types'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnalysisProgress } from '../analysis/AnalysisProgress.tsx'
 import { AnalysisSummary } from '../analysis/AnalysisSummary.tsx'
-import { mistakeAt } from '../analysis/classification.ts'
+import { qualityAt } from '../analysis/moveQuality.ts'
 import { EvalBar } from '../analysis/EvalBar.tsx'
 import { EvalCurve } from '../analysis/EvalCurve.tsx'
 import { evalAt } from '../analysis/evalBar.ts'
@@ -203,7 +203,7 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
             moves={moves}
             ply={ply}
             onSelect={setPly}
-            mark={analysis.kind === 'ready' ? (p) => mistakeAt(analysis.analysis, p) : undefined}
+            mark={analysis.kind === 'ready' ? (p) => qualityAt(analysis.analysis, p) : undefined}
             note={(p) => {
               if (!settings.showMoveTimes) return undefined
               const spent = moves[p - 1]?.timeSpentSeconds

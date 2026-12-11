@@ -17,6 +17,7 @@ import {
   type Settings,
 } from './settings.ts'
 import './settings.css'
+import { speak } from '../explain/speech.ts'
 import { useSettings } from './useSettings.ts'
 
 /** Preview position: Italian Game, so pieces, captures and the last move are visible. */
@@ -100,6 +101,25 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
             checked={settings.speech}
             onChange={(speech) => update({ speech })}
           />
+          <Slider
+            label="Lautstärke der Stimme"
+            disabled={!settings.speech}
+            min={0}
+            max={3}
+            step={0.1}
+            value={settings.speechVolume}
+            display={`${Math.round(settings.speechVolume * 100)} %`}
+            onChange={(speechVolume) => update({ speechVolume })}
+          />
+          <Row label="">
+            <button
+              className="voice-test"
+              disabled={!settings.speech}
+              onClick={() => speak('Springer nach f3. Schöner Zug, aber die Dame hängt.')}
+            >
+              🔊 Probe hören
+            </button>
+          </Row>
           <Toggle
             label="Koordinaten anzeigen"
             checked={settings.coordinates}
