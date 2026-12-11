@@ -379,7 +379,21 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
   )
 
   return (
-    <section className="play">
+    // During a game: coach talk | board | moves, like the game replay. The setup keeps two columns.
+    <section className={userColor === null ? 'play' : 'play play-replay'}>
+      {userColor !== null && (
+        <aside className="play-panel replay-analysis coach-talk" aria-label="Coach">
+          <header className="panel-header">
+            {over && review.kind !== 'none' ? 'Nachbesprechung' : 'Coach'}
+          </header>
+          {over && review.kind !== 'none' ? (
+            <CoachReview review={review} viewing={viewing} onView={setViewing} />
+          ) : (
+            <Chat messages={messages} thinking={thinking} error={error} />
+          )}
+        </aside>
+      )}
+
       <div className={`play-board-column${showEval ? ' with-eval' : ''}`}>
         {bar(other(orientation))}
         <div className="board-row">
@@ -434,7 +448,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
         {bar(orientation)}
       </div>
 
-      <aside className="play-panel">
+      <aside className={userColor === null ? 'play-panel' : 'play-panel replay-moves'}>
         <header className="panel-header">{modeSwitch}</header>
 
         {userColor === null ? (
@@ -450,12 +464,6 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
                   )}
                 </span>
               </p>
-            )}
-
-            {over && review.kind !== 'none' ? (
-              <CoachReview review={review} viewing={viewing} onView={setViewing} />
-            ) : (
-              <Chat messages={messages} thinking={thinking} error={error} />
             )}
 
             <div className="panel-moves coach-moves">

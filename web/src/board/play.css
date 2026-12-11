@@ -436,3 +436,43 @@ main:has(.play-replay) {
 .best-black {
   box-shadow: inset 3px 0 0 var(--best-black);
 }
+
+/* --- Free board: rules on or off --- */
+.rules-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  margin: 0 1rem 0.6rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--row);
+}
+
+.rules-switch button {
+  border: none;
+  border-radius: 999px;
+  padding: 0.3rem 0;
+  background: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.rules-switch button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.rules-hint,
+.engine-problem {
+  margin: 0 1rem 0.6rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.engine-problem {
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--loss) 14%, transparent);
+  color: var(--text);
+}

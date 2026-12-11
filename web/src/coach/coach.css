@@ -314,3 +314,12 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+/* In the left column the chat and the review fill the whole panel height. */
+.coach-talk .coach-chat,
+.coach-talk .coach-review {
+  flex: 1;
+  max-height: none;
+  min-height: 0;
+  border-bottom: none;
+}
