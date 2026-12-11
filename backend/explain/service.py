@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from db.models import Explanation, Game
-from explain.check import unknown_moves
+from explain.check import unknown_moves, wrong_pieces
 from explain.facts import MoveFacts, facts_text, move_facts
 from explain.providers import Provider, ProviderUnavailable
 
@@ -23,7 +23,8 @@ aus seiner eigenen Partie. Du bekommst Fakten, die die Engine Stockfish berechne
 Regeln:
 - Verwende ausschließlich diese Fakten. Rechne nicht selbst und erfinde keine Varianten.
 - Nenne nur Züge, die in den Fakten stehen, genau in der angegebenen Schreibweise \
-(englische Notation wie Nf3, exd5, O-O).
+(englische Notation wie Nf3, exd5, O-O). Welche Figur zieht und was sie schlägt, steht in \
+Klammern dahinter; übernimm das, statt die Notation selbst zu deuten.
 - Schreibe auf Deutsch, zwei bis vier Sätze, ohne Überschrift, ohne Aufzählung.
 - Erkläre, warum der gespielte Zug gut oder schlecht war und was der bessere Plan gewesen wäre."""
 
@@ -69,7 +70,8 @@ def explain_move(session: Session, game: Game, ply: int, provider: Provider) -> 
     for _ in range(ATTEMPTS):
         text = provider.complete(SYSTEM, prompt)
         wrong = unknown_moves(text, facts.allowed_moves)
-        if not wrong:
+        mixed_up = wrong_pieces(text)
+        if not wrong and not mixed_up:
             session.add(
                 Explanation(
                     game_id=game.id,
@@ -80,11 +82,17 @@ def explain_move(session: Session, game: Game, ply: int, provider: Provider) -> 
                 )
             )
             return Result(text, provider.name, provider.model, cached=False)
-        prompt += (
-            f"\n\nDeine letzte Antwort nannte Züge, die nicht in den Fakten stehen: "
-            f"{', '.join(wrong)}. Nenne nur Züge aus den Fakten."
-        )
-    raise CheckFailed("the explanation named moves that are not in the engine lines")
+        if wrong:
+            prompt += (
+                f"\n\nDeine letzte Antwort nannte Züge, die nicht in den Fakten stehen: "
+                f"{', '.join(wrong)}. Nenne nur Züge aus den Fakten."
+            )
+        if mixed_up:
+            prompt += (
+                f"\n\nDeine letzte Antwort nannte bei {', '.join(mixed_up)} die falsche Figur. "
+                f"Welche Figur zieht, steht in Klammern hinter dem Zug."
+            )
+    raise CheckFailed("the explanation named moves outside the engine lines or wrong pieces")
 
 
 __all__ = ["CheckFailed", "NotExplainable", "ProviderUnavailable", "Result", "explain_move"]
