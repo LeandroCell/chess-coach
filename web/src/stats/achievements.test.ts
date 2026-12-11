@@ -93,6 +93,64 @@ describe('records', () => {
     expect(r.find((x) => x.id === 'accuracy')?.value).toBe('91.3 %')
   })
 
+  const fromBackend = {
+    ...profile,
+    results: {
+      total: { wins: 12, draws: 0, losses: 11 },
+      white: { wins: 6, draws: 0, losses: 4 },
+      black: { wins: 6, draws: 0, losses: 7 },
+      byTimeClass: [],
+    },
+    streaks: { longestWinStreak: 5, currentWinStreak: 0, winsAfterLoss: 7 },
+    ratingHistory: [
+      { gameId: 'g0', playedAt: '2026-11-01T14:00:00Z', timeClass: 'blitz', rating: 600 },
+      { gameId: 'g3', playedAt: '2026-11-04T14:00:00Z', timeClass: 'blitz', rating: 633 },
+    ],
+    records: {
+      highestRating: {
+        gameId: 'g3',
+        playedAt: '2026-11-04T14:00:00Z',
+        timeClass: 'rapid',
+        rating: 700,
+      },
+      strongestOpponentBeaten: {
+        gameId: 'g1',
+        playedAt: '2026-11-02T14:00:00Z',
+        opponent: 'SBrbS',
+        rating: 472,
+      },
+      fastestMate: { gameId: 'g1', playedAt: '2026-11-02T14:00:00Z', moves: 15 },
+      longestGame: { gameId: 'g2', playedAt: '2026-11-03T14:00:00Z', moves: 56 },
+    },
+  } as unknown as PlayerProfile
+
+  it('takes results, streaks and ratings from the profile', () => {
+    const o = overview(games, fromBackend)
+    expect(o).toMatchObject({
+      games: 23,
+      wins: 12,
+      draws: 0,
+      losses: 11,
+      winRate: 52,
+      bestStreak: 5,
+    })
+    expect(o).toMatchObject({ rating: 633, peakRating: 700, ratingHistory: [600, 633] })
+  })
+
+  it('keeps a losing run from the games, the profile only knows winning runs', () => {
+    const lost = myGames([game(0, '1-0'), game(1, '0-1'), game(2, '0-1')], 'me')
+    expect(overview(lost, fromBackend).streak).toBe(-2)
+  })
+
+  it('adds the backend records and names the opponent from the games', () => {
+    const r = records(games, fromBackend)
+    expect(r.find((x) => x.id === 'beaten')).toMatchObject({ value: '472' })
+    expect(r.find((x) => x.id === 'mate')).toMatchObject({ value: '15 Züge' })
+    expect(r.find((x) => x.id === 'mate')?.detail).toContain('gegen opp1')
+    expect(r.find((x) => x.id === 'longest')).toMatchObject({ value: '56 Züge' })
+    expect(r.find((x) => x.id === 'peak')).toMatchObject({ value: '700' })
+  })
+
   it('names motifs in German', () => {
     expect(motifName('fork')).toBe('Gabel')
     expect(motifName('someNewTheme')).toBe('Some New Theme')
