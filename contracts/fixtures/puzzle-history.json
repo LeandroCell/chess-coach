@@ -3,7 +3,7 @@
     {
       "id": 2,
       "puzzleId": "lichess-00008",
-      "finishedAt": "2026-12-11T14:31:07",
+      "finishedAt": "2026-12-11T14:31:07Z",
       "source": "lichess",
       "puzzleRating": 1913,
       "themes": ["crushing", "hangingPiece", "long", "middlegame"],
@@ -18,7 +18,7 @@
     {
       "id": 1,
       "puzzleId": "lichess-00008",
-      "finishedAt": "2026-12-11T14:20:12",
+      "finishedAt": "2026-12-11T14:20:12Z",
       "source": "lichess",
       "puzzleRating": 1913,
       "themes": ["crushing", "hangingPiece", "long", "middlegame"],

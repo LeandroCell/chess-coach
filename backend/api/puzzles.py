@@ -1,5 +1,6 @@
 """Puzzle endpoints: next puzzle, check an attempt, give up, history, current rating."""
 
+from datetime import UTC
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
@@ -159,7 +160,7 @@ def get_puzzle_history(
             PuzzleHistoryEntry(
                 id=entry.id,
                 puzzle_id=puzzle.id,
-                finished_at=entry.finished_at,
+                finished_at=entry.finished_at.replace(tzinfo=UTC),
                 source=puzzle.source,
                 puzzle_rating=puzzle.rating,
                 themes=puzzle.themes.split(),

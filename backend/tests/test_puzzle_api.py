@@ -146,6 +146,7 @@ def test_solved_puzzle_goes_into_the_history_with_the_effort(client):
     (entry,) = history(client)["entries"]
     assert set(entry) == set(load_fixture("puzzle-history.json")["entries"][0])
     rating = client.get("/api/puzzles/rating").json()["rating"]
+    assert entry["finishedAt"].endswith("Z")  # UTC with zone, as the contract's date-time
     assert entry | {"finishedAt": None} == {
         "id": 1,
         "puzzleId": "lichess-00008",
