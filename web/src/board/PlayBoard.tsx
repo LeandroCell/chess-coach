@@ -1,7 +1,12 @@
+import type { DrawShape } from '@lichess-org/chessground/draw'
+import type { Key } from '@lichess-org/chessground/types'
 import type { Square } from 'chess.js'
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { EvalBar } from '../analysis/EvalBar.tsx'
-import type { EvalPoint } from '../analysis/evalBar.ts'
+import { formatEvalSigned, type EvalPoint } from '../analysis/evalBar.ts'
+import { evaluatePosition } from '../analysis/evaluate.ts'
+import type { PositionEvaluation } from '../api/schema.gen.ts'
+import { formatSan } from '../settings/settings.ts'
 import { useEvaluation } from '../analysis/useEvaluation.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import { ChessBoard } from './ChessBoard.tsx'
@@ -23,6 +28,7 @@ import { MoveList, MoveNav } from './MoveList.tsx'
 import { detectOpening } from './openings.ts'
 import '../games/opening.css'
 import { PlayerBar } from './PlayerBar.tsx'
+import { fenWithSideToMove } from './sideToMove.ts'
 import { WinCelebration } from './WinCelebration.tsx'
 import './play.css'
 
@@ -136,6 +142,52 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
   const endCelebration = useCallback(() => setCelebratedFen(fen), [fen])
   const celebrate = settings.winCelebration && status.kind === 'checkmate' && celebratedFen !== fen
 
+  // Engine's best move for the chosen side, in the shown position (also for the side not to move).
+  const [bestFor, setBestFor] = useState<Side | null>(null)
+  const bestFen = bestFor ? fenWithSideToMove(fen, bestFor) : null
+  const [best, setBest] = useState<{ fen: string; result: PositionEvaluation | string } | null>(
+    null,
+  )
+  useEffect(() => {
+    if (!bestFen) return
+    let cancelled = false
+    evaluatePosition(bestFen).then(
+      (result) => !cancelled && setBest({ fen: bestFen, result }),
+      (e: unknown) => !cancelled && setBest({ fen: bestFen, result: (e as Error).message }),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [bestFen])
+  const bestResult = best && best.fen === bestFen ? best.result : null
+  const bestMove = typeof bestResult === 'object' ? bestResult?.bestMove : null
+  const shapes = useMemo<DrawShape[]>(
+    () =>
+      bestMove
+        ? [
+            {
+              orig: bestMove.uci.slice(0, 2) as Key,
+              dest: bestMove.uci.slice(2, 4) as Key,
+              brush: bestFor === 'white' ? 'green' : 'blue',
+            },
+          ]
+        : [],
+    [bestMove, bestFor],
+  )
+  let bestText = ''
+  if (bestFor && !bestFen)
+    bestText =
+      status.kind === 'playing'
+        ? `${sideName(other(bestFor))} steht im Schach – erst muss ${sideName(other(bestFor))} ziehen.`
+        : 'Die Partie ist vorbei.'
+  else if (bestFor && !bestResult) bestText = 'Stockfish rechnet …'
+  else if (typeof bestResult === 'string') bestText = bestResult
+  else if (bestResult && bestMove)
+    bestText = `${formatSan(bestMove.san, settings.notation)} (${formatEvalSigned(
+      bestResult.eval,
+      bestFor ?? 'white',
+    )})`
+
   return (
     <section className="play">
       <div className={`play-board-column${settings.showEvalBar ? ' with-eval' : ''}`}>
@@ -160,6 +212,7 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
               lastMove={lastMove}
               inCheck={chess.inCheck()}
               onMove={handleMove}
+              shapes={shapes}
             />
             {pendingPromotion && (
               <PromotionPicker
@@ -196,6 +249,21 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
           </p>
         )}
         <p className={`status status-${status.kind}`}>{statusText(status)}</p>
+
+        <div className="best-move-picker">
+          <span className="best-move-label">Bester Zug für</span>
+          {(['white', 'black'] as const).map((side) => (
+            <button
+              key={side}
+              className={`best-move-side side-${side}${bestFor === side ? ' selected' : ''}`}
+              aria-pressed={bestFor === side}
+              onClick={() => setBestFor((current) => (current === side ? null : side))}
+            >
+              {sideName(side)}
+            </button>
+          ))}
+        </div>
+        {bestFor && <p className={`best-move-result best-${bestFor}`}>{bestText}</p>}
 
         <div className="panel-moves">
           {moves.length === 0 ? (

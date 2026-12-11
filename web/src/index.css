@@ -29,6 +29,9 @@
   --q-mistake: #e58a2b;
   --q-miss: #e5625a;
   --q-blunder: #cf3a32;
+  /* Best-move arrows on the free board: chessground's green and blue brushes. */
+  --best-white: #15781b;
+  --best-black: #003088;
   --loss: #e3675b;
   /* Evaluation curve: White's and Black's share. */
   --curve-white: light-dark(#dcdcdc, #d6d6d6);

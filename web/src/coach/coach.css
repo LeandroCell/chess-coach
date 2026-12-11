@@ -303,3 +303,14 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
+
+/* Shown while you look at an earlier position; one click returns to the game. */
+.browse-live {
+  margin: 0 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
