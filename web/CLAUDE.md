@@ -118,9 +118,14 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - Ablauf ohne UI in `puzzle.ts` (mit Tests), Themennamen deutsch (`themeLabels`).
 - Achtung: chessground bindet Maus-Ereignisse nur, wenn das Brett beim Erzeugen interaktiv ist. Darum bekommt das Brett während des Gegnerzugs eine leere `dests`-Map statt `undefined`.
 
+## Heute (Dashboard)
+
+- Reiter „Heute“ (`src/dashboard/DashboardPage.tsx`) ist die Startseite, ganz links. Tagesplan aus `GET /api/daily` (`useDaily`): Fortschrittsring, je Aufgabe Balken und „Starten“. Kurzprofil aus `GET /api/profile`: Genauigkeit mit Trend, Fehler pro 10 Züge je Partiephase, oft übersehene Motive mit „Üben“, Zeitnot. Logik in `daily.ts` mit Tests.
+- „Starten“/„Üben“ öffnet die Puzzles mit passendem Training (`PuzzlePage` Prop `start`, `trainingOptions`/`trainingFor` in `puzzle.ts`; Motive ohne eigenen Knopf bekommen einen).
+
 ## Offene Backend-Anbindungen (Endpunkte fertig, Fixtures in `contracts/fixtures/`)
 
-- **Dashboard mit Tagesplan:** `GET /api/daily` und `GET /api/profile`. Der Reiter „Errungenschaften“ soll seine Zahlen dann vom Profil holen.
+- Der Reiter „Errungenschaften“ soll mehr Zahlen vom Profil holen statt selbst zu zählen.
 - **Erklärungen per Sprachmodell** in der Wiedergabe, eigene Texte als Ersatz.
 - **Retry-Modus:** an einer Fehlerstelle aus der Analyse den besseren Zug selbst finden.
 - Puzzles lokal: `scripts/download-puzzles.sh`, dann in `backend/` `uv run python -m puzzles.lichess --limit 50000`.

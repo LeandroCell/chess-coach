@@ -1,0 +1,320 @@
+.dashboard {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+/* --- Daily plan --- */
+.daily-card,
+.profile-card {
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+}
+
+.daily-card {
+  background:
+    radial-gradient(
+      ellipse 50% 140% at 0% 0%,
+      color-mix(in srgb, var(--accent) 20%, transparent),
+      transparent 70%
+    ),
+    var(--panel-bg);
+}
+
+.daily-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.3rem;
+}
+
+.daily-ring {
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--p), var(--row) 0);
+}
+
+.daily-ring > span {
+  display: grid;
+  place-items: center;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--panel-bg);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-ring strong {
+  color: var(--text);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.daily-title h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+
+.daily-date {
+  margin: 0.1rem 0 0.35rem;
+  color: var(--muted);
+}
+
+.daily-status {
+  margin: 0;
+}
+
+.daily-go {
+  padding: 0.65rem 1.2rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.daily-tasks {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+}
+
+.task-check {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+}
+
+.task-done .task-check {
+  border-color: var(--win);
+  background: var(--win);
+}
+
+.task-done .task-main strong {
+  color: var(--muted);
+}
+
+.task-main {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.task-why {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.task-bar {
+  height: 4px;
+  margin-top: 0.25rem;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.task-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.task-done .task-bar > span {
+  background: var(--win);
+}
+
+.task-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-start {
+  min-width: 5.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  font-weight: 600;
+}
+
+.task-start:hover,
+.motif-train button:hover {
+  background: var(--hover);
+}
+
+.daily-note {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* --- Profile summary --- */
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.profile-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+}
+
+.profile-box h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.profile-big {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-trend {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.profile-trend.up {
+  color: var(--win);
+}
+
+.profile-trend.down {
+  color: var(--loss);
+}
+
+.profile-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.profile-box .sparkline {
+  margin-top: auto;
+}
+
+.phase-bars {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.phase-bars li {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.phase-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.phase-track > span {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+}
+
+.phase-worst .phase-track > span {
+  background: var(--loss);
+}
+
+.phase-worst {
+  font-weight: 700;
+}
+
+.phase-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.motif-train {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.motif-train li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.motif-train button {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .daily-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .daily-go {
+    grid-column: 1 / -1;
+  }
+
+  .daily-task {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .task-count {
+    display: none;
+  }
+
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}

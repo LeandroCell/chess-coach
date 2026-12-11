@@ -217,3 +217,34 @@ export const TRAINING: { id: string; label: string; source: Puzzle['source']; th
   { id: 'hangingPiece', label: 'Hängende Figur', source: 'lichess', theme: 'hangingPiece' },
   { id: 'endgame', label: 'Endspiel', source: 'lichess', theme: 'endgame' },
 ]
+
+export type TrainingOption = (typeof TRAINING)[number]
+
+/** Where a puzzle session starts, e.g. from a task of the daily plan. */
+export interface PuzzleStart {
+  source: Puzzle['source']
+  theme?: string | null
+}
+
+/**
+ * The training buttons, plus one for `start` if no button fits it (e.g. a motif
+ * from the daily plan that has no button of its own).
+ */
+export function trainingOptions(start?: PuzzleStart | null): TrainingOption[] {
+  if (!start || trainingFor(start, TRAINING)) return TRAINING
+  const theme = start.theme ?? ''
+  return [
+    ...TRAINING,
+    { id: `theme:${theme}`, label: THEME_NAMES[theme] ?? theme, source: start.source, theme },
+  ]
+}
+
+/** Id of the training option that matches `start`, if any. */
+export function trainingFor(
+  start: PuzzleStart,
+  options: readonly TrainingOption[] = trainingOptions(start),
+): string | undefined {
+  return options.find(
+    (t) => t.source === start.source && (t.theme ?? null) === (start.theme ?? null),
+  )?.id
+}

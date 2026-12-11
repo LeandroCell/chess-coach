@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BoardTab } from './coach/BoardTab.tsx'
+import { DashboardPage } from './dashboard/DashboardPage.tsx'
+import type { PuzzleStart } from './puzzles/puzzle.ts'
 import { GameList } from './games/GameList.tsx'
 import { GameReplay } from './games/GameReplay.tsx'
 import { PuzzlePage } from './puzzles/PuzzlePage.tsx'
@@ -12,6 +14,7 @@ import { useSettings } from './settings/useSettings.ts'
 
 /** Main tabs; settings always stay last (far right). */
 const VIEWS = [
+  { id: 'today', label: 'Heute' },
   { id: 'games', label: 'Meine Partien' },
   { id: 'board', label: 'Freies Brett' },
   { id: 'puzzles', label: 'Puzzles' },
@@ -24,9 +27,11 @@ type View = (typeof VIEWS)[number]['id']
 const NOTICE_MS = 6000
 
 export default function App() {
-  const [view, setView] = useState<View>('games')
+  const [view, setView] = useState<View>('today')
   /** Game shown in the replay; null = the list. */
   const [openGame, setOpenGame] = useState<string | null>(null)
+  /** Training the puzzle page starts with (from the daily plan); null = its default. */
+  const [puzzleStart, setPuzzleStart] = useState<PuzzleStart | null>(null)
   const { settings } = useSettings()
   useEffect(() => setSpeechVolume(settings.speechVolume), [settings.speechVolume])
   // Leaving a page (other tab, back to the list) ends whatever the voice was saying.
@@ -51,6 +56,12 @@ export default function App() {
   function show(id: View) {
     setView(id)
     setOpenGame(null)
+    setPuzzleStart(null)
+  }
+
+  function train(start: PuzzleStart) {
+    show('puzzles')
+    setPuzzleStart(start)
   }
 
   return (
@@ -81,7 +92,13 @@ export default function App() {
       ) : view === 'achievements' ? (
         <AchievementsPage key={imports.revision} />
       ) : view === 'puzzles' ? (
-        <PuzzlePage />
+        // New key per start: the page opens with that training.
+        <PuzzlePage
+          key={puzzleStart ? `${puzzleStart.source}:${puzzleStart.theme ?? ''}` : 'default'}
+          start={puzzleStart}
+        />
+      ) : view === 'today' ? (
+        <DashboardPage onTrain={train} />
       ) : view === 'board' ? (
         <BoardTab />
       ) : openGame ? (
