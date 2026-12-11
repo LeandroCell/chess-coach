@@ -6,7 +6,7 @@ import httpx2
 import pytest
 
 from db.models import Explanation, Game, GameAnalysis
-from explain.check import unknown_moves
+from explain.check import unknown_moves, wrong_pieces
 from explain.facts import facts_text, move_facts
 from explain.providers import (
     ClaudeProvider,
@@ -274,3 +274,34 @@ def test_ollama_autostart_and_keep_alive_from_the_environment(monkeypatch):
     provider = configured_provider()
     assert provider.starter is None
     assert provider.keep_alive == "0"
+
+
+@pytest.mark.parametrize(
+    ("text", "wrong"),
+    [
+        ("Der Springerzug Qf6 war schwach.", ["Qf6"]),
+        ("Qf6 (Springer) verliert Zeit.", ["Qf6"]),
+        ("Besser war Nf3, ein Läuferzug.", ["Nf3"]),
+        ("Der Springer nach Nf3 entwickelt.", []),
+        ("Nd4 lässt den Läufer stehen, Nf6 entwickelt.", []),
+        ("Die kurze Rochade O-O bringt den König in Sicherheit.", []),
+        ("Der Bauer exd5 öffnet die Linie.", []),
+    ],
+)
+def test_wrong_piece_names_are_found(text, wrong):
+    assert wrong_pieces(text) == wrong
+
+
+def test_facts_name_the_piece_and_the_material():
+    facts = move_facts(ANALYSIS, 6)  # 3...Nd4
+    assert facts.played_detail == "Springer von c6 nach d4"
+    assert facts.best_detail == "Springer von g8 nach f6"
+    text = facts_text(facts)
+    assert "Materialbilanz des Ziehenden vor dem Zug: +0 Bauern" in text
+    assert f"({facts.played_detail})" in text
+
+
+def test_answer_with_the_wrong_piece_is_retried(session, game):
+    provider = FakeProvider(["Der Damenzug Nd4 war schwach.", "Nd4 war schwach."])
+    assert explain_move(session, game, 6, provider).text == "Nd4 war schwach."
+    assert "falsche Figur" in provider.prompts[1]
