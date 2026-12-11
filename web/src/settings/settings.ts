@@ -2,6 +2,7 @@
  * User settings: what they are, their defaults, and how they are stored.
  * Kept in localStorage (this browser only); nothing goes to the backend.
  */
+import { DEFAULT_VOICE, VOICES, type VoiceId } from '../explain/voices.ts'
 
 export interface BoardTheme {
   id: string
@@ -115,6 +116,8 @@ export interface Settings {
   coachEngine: 'auto' | 'stockfish' | 'maia'
   /** Coach reads its comments and explanations aloud (browser speech, offline). */
   speech: boolean
+  /** Which German voice reads aloud (voices.ts). */
+  coachVoice: VoiceId
   /** Loudness of the voice: 1 = normalised to full scale, above that compressed louder. */
   speechVolume: number
 }
@@ -142,6 +145,7 @@ export const DEFAULT_SETTINGS: Settings = {
   coachColor: 'white',
   coachEngine: 'auto',
   speech: true,
+  coachVoice: DEFAULT_VOICE,
   speechVolume: 1.5,
 }
 
@@ -180,6 +184,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   coachColor: oneOf(['white', 'black', 'random']),
   coachEngine: oneOf(['auto', 'stockfish', 'maia']),
   speech: isBool,
+  coachVoice: oneOf(ids(VOICES)),
   speechVolume: inRange(0, 3),
 }
 

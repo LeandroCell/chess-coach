@@ -17,7 +17,8 @@ import {
   type Settings,
 } from './settings.ts'
 import './settings.css'
-import { speak } from '../explain/speech.ts'
+import { setSpeechVoice, speak } from '../explain/speech.ts'
+import { VOICES, type VoiceId, voiceById } from '../explain/voices.ts'
 import { useSettings } from './useSettings.ts'
 import { useMe } from '../games/useMe.ts'
 
@@ -108,6 +109,22 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
             checked={settings.speech}
             onChange={(speech) => update({ speech })}
           />
+          <Row label="Stimme">
+            <Segmented
+              disabled={!settings.speech}
+              options={VOICES.map((v) => ({
+                value: v.id,
+                label: `${v.gender === 'f' ? '♀' : '♂'} ${v.name}`,
+                title: v.gender === 'f' ? 'weibliche Stimme' : 'männliche Stimme',
+              }))}
+              value={settings.coachVoice}
+              onChange={(coachVoice) => {
+                update({ coachVoice })
+                setSpeechVoice(coachVoice)
+                speak(voiceSample(coachVoice))
+              }}
+            />
+          </Row>
           <Slider
             label="Lautstärke der Stimme"
             disabled={!settings.speech}
@@ -122,7 +139,7 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
             <button
               className="voice-test"
               disabled={!settings.speech}
-              onClick={() => speak('Springer nach f3. Schöner Zug, aber die Dame hängt.')}
+              onClick={() => speak(voiceSample(settings.coachVoice))}
             >
               🔊 Probe hören
             </button>
@@ -378,6 +395,10 @@ function Card({
     </section>
   )
 }
+
+/** What a voice says when tried out. */
+const voiceSample = (id: VoiceId) =>
+  `Hallo, ich bin ${voiceById(id).name}. Springer nach f3. Schöner Zug, aber die Dame hängt.`
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
