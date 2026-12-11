@@ -19,7 +19,7 @@ function game(opening: string, won: boolean | null, extra: Partial<GameSummary> 
     black: { username: 'opp', rating: 300 },
     result: won === null ? '1/2-1/2' : won === meWhite ? '1-0' : '0-1',
     termination: 'resignation',
-    opening: { eco: null, name: opening },
+    opening: { eco: null, name: opening, family: null, variation: null, line: [] },
     plyCount: 60,
     analysisStatus: 'none',
     ...extra,
