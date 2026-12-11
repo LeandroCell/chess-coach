@@ -32,10 +32,14 @@ Importiert deine Chess.com-Partien, findet deine Fehler und trainiert genau die.
 | 📊 | **Bewertungsbalken** – Stockfish-Bewertung neben jedem Brett | ✅ läuft |
 | 🎉 | **Sieg-Animation** – Konfetti, wenn du gewinnst | ✅ läuft |
 | 🎨 | **Einstellungen** – 15 Brett-Designs, Figurenstil, Notation (Nf3/Sf3/♘f3), Hell/Dunkel, Akzentfarbe | ✅ läuft |
-| 🔍 | **Partieanalyse** – Ungenauigkeiten, Fehler, Patzer, Genauigkeit, Wendepunkte | 🚧 Backend fertig, Ansicht in Arbeit |
-| 🧩 | **Taktik-Puzzles** – Lichess-Datenbank mit Rating (Glicko-2) | 🚧 Backend fertig, Ansicht geplant |
-| 🤖 | **Bot-Spiel** – Stockfish mit Stärkeregler, menschlicher spielende Maia-Bots ab 100 Elo | ✅ Backend |
-| 🧠 | **Spielerprofil & Daily-Aufgaben** – eigene Patzer als Training | 🗺️ geplant |
+| 🔍 | **Partieanalyse** – Zugbewertung wie Chess.com (Brillant bis Patzer), Genauigkeit, Bewertungskurve, bester Zug als Pfeil | ✅ läuft |
+| 🧩 | **Taktik-Puzzles** – Lichess-Datenbank mit Rating (Glicko-2), Hinweise, Statistik und Puzzle-Errungenschaften | ✅ läuft |
+| 🤖 | **Coach-Spiel** – Stockfish oder menschlich spielende Maia-Bots, Stärke wählbar, Sprüche während der Partie, Nachbesprechung danach | ✅ läuft |
+| 🧠 | **Spielerprofil & Daily-Aufgaben** – Reiter „Heute“ mit Tagesplan, eigene Patzer als Training | ✅ läuft |
+| 🏆 | **Errungenschaften** – Rang, Rekorde, Medaillen, Rating pro Modus, Schwächen-Analyse | ✅ läuft |
+| 📖 | **Eröffnungen** – Statistik pro Eröffnung, Theorie mit erklärten Zügen, Eröffnungstrainer | ✅ läuft |
+| 🗣️ | **Erklärungen & Stimme** – warum ein Zug schlecht war, aus Stockfish-Linien oder per Sprachmodell (Claude oder lokal Ollama), vorgelesen mit lokaler Stimme | ✅ läuft |
+| 🔁 | **Retry-Modus** – an deinen Fehlerstellen den besseren Zug selbst finden, Stockfish prüft | ✅ läuft |
 | ⚙️ | **Eigene Engine** in Rust als Gegner | 🗺️ geplant |
 
 Den genauen Fahrplan zeigt [`docs/roadmap.md`](docs/roadmap.md).

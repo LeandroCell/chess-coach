@@ -79,7 +79,7 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Motiv-Tags, Spielphase, Zeitnot-Auswertung
 - [x] A: Spielerprofil aggregieren und per API liefern
 - [x] B: Bot-Spiel: Stockfish mit Stärkeregler – der Coach zieht über `POST /api/bot/move` (PR #53), Stärke in den Einstellungen
-- [ ] B: Bot-Spiel: Maia-Stufen auswählbar – braucht Lc0/Maia im Backend
+- [x] B: Bot-Spiel: Maia-Stufen auswählbar – Gegnerwahl Automatisch/Maia/Stockfish im Coach (`b/maia-bots`)
 - [x] AB: Vertrag v2 – PR #35 (Profil, Analyse-Tags), Web-Seite PR #39, ergänzt um Bot-Zug und `pv` (PR #45)
 
 Zusätzlich erledigt (nicht geplant):
@@ -94,7 +94,19 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Daily-Aufgaben, eigene Patzer als Puzzles mit Spaced Repetition – `GET /api/daily`, Puzzles `own-game` mit Leitner-Wiederholung
 - [x] A: Erklärungsschicht (Modell vorher festlegen, siehe `docs/decisions.md`) – `POST /api/games/{id}/moves/{ply}/explanation`, Claude oder Ollama
 - [x] B: Dashboard mit Profil und Daily-Aufgaben – Reiter „Heute“ (`b/dashboard`): Tagesplan mit Start-Knöpfen ins passende Puzzle-Training, Kurzprofil
-- [ ] B: Retry-Modus an Fehlerstellen
+- [x] B: Retry-Modus an Fehlerstellen – „Fehler nachspielen“ in der Wiedergabe (`b/retry-mode`)
+
+Zusätzlich erledigt (nicht geplant):
+- [x] B: Zugbewertung wie Chess.com (Brillant bis Patzer), Erklärungen mit Engine-Linien, Vorlesen mit natürlicher Stimme (Piper, lokal) – PR #65, #68
+- [x] B: Eigene Figurensätze, Wiedergabe und Coach-Spiel in drei Spalten, frühere Stellungen gegen den Coach ansehen, „Frei ziehen“ auf dem freien Brett – PR #66, #67, #69–#72
+- [x] B: Eröffnungs-Abspieler mit Erklärung jedes Zugs (PR #74) und Eröffnungstrainer für alle bekannten Linien (PR #76)
+- [x] B: Sortierbare Eröffnungstabelle, Genauigkeit als Balken mit Trendlinie (PR #77)
+- [x] B: Puzzle-Statistik und elf Puzzle-Errungenschaften (PR #78)
+- [x] B: Spieler aus den importierten Partien erkennen (Vercel zeigte sonst keine eigenen Partien), Tagesringe pro Aufgabe (PR #92)
+- [x] B: Brett-Klicks nach Layout-Verschiebung, Begrüßung des Coachs wird vorgelesen (PR #94)
+- [x] B: Erklärungen per Sprachmodell (Claude/Ollama) in Wiedergabe und Retry-Modus, eigene Texte als Ersatz (PR #99)
+- [x] B: Errungenschaften: Ergebnisse, Serien, Ratings und Rekorde aus dem Spielerprofil, neue Rekorde „Stärkster besiegter Gegner“ und „Schnellstes Matt“ (`b/profile-stats`)
+- [x] B: Logo und Name oben links führen zur Startseite (`b/home-link`)
 
 ## Phase 6 – Eigene Engine einbinden
 
