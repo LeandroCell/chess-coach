@@ -134,7 +134,7 @@ export function speak(text: string, { interrupt = true } = {}) {
     // Compute one after the other (one model), play in order as soon as ready.
     const audio = synthChain.then(async () => {
       if (gen !== generation) return null
-      const { synthesize } = await import('./piperVoice.ts')
+      const { synthesize } = await import('./piperClient.ts')
       const blob = await synthesize(sentence, onProgress)
       if (status.kind !== 'ready') setStatus({ kind: 'ready' })
       return blob
@@ -163,7 +163,7 @@ export function stopSpeaking() {
 export function prepareVoice() {
   if (status.kind !== 'idle') return
   setStatus({ kind: 'loading', share: 0 })
-  import('./piperVoice.ts')
+  import('./piperClient.ts')
     .then(({ loadVoice }) => loadVoice(onProgress))
     .then(() => setStatus({ kind: 'ready' }))
     .catch((e: unknown) => setStatus({ kind: 'fallback', reason: (e as Error).message }))

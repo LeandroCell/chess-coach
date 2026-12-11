@@ -16,6 +16,9 @@ import {
 } from './classification.ts'
 import './analysis.css'
 
+/** How long a mistake must stay on screen before it is read aloud. */
+const SPEAK_DELAY_MS = 700
+
 interface AnalysisSummaryProps {
   game: GameDetail
   analysis: GameAnalysis
@@ -48,10 +51,15 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
   const lesson = useMemo(() => lessonForAnalysedMove(analysis, ply), [analysis, ply])
   const spoken = explanation && lesson ? `${explanation} Merksatz: ${lesson.rule}` : explanation
 
-  // Read the explanation aloud when stepping onto a mistake.
+  // Read the explanation aloud once you stay on a mistake for a moment. Synthesis is
+  // heavy, so skipping quickly through the game must not start it on every move.
   useEffect(() => {
-    if (settings.speech) prepareVoice()
-    if (settings.speech && spoken) speak(spoken)
+    if (!settings.speech) return
+    prepareVoice()
+    stopSpeaking()
+    if (!spoken) return
+    const timer = setTimeout(() => speak(spoken), SPEAK_DELAY_MS)
+    return () => clearTimeout(timer)
   }, [settings.speech, spoken])
   useEffect(() => stopSpeaking, [])
 

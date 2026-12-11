@@ -1,6 +1,6 @@
 import { Chess, type Square } from 'chess.js'
 import type { GameMove } from '../api/schema.gen.ts'
-import type { Side } from '../board/game.ts'
+import { materialInfo, toSide, type MaterialInfo, type Side } from '../board/game.ts'
 
 /**
  * Helpers for replaying an imported game. Positions come from the backend
@@ -64,4 +64,26 @@ export function formatSpent(seconds: number): string {
   if (seconds < 10) return `${seconds.toFixed(1)}s`
   if (seconds < 60) return `${Math.round(seconds)}s`
   return formatClock(seconds)
+}
+
+export interface ReplayPosition {
+  material: MaterialInfo
+  turn: Side
+  inCheck: boolean
+}
+
+/** Material, side to move and check for every ply (0 = start), replaying the game once. */
+export function positionsOf(initialFen: string, moves: readonly GameMove[]): ReplayPosition[] {
+  const chess = new Chess(initialFen)
+  const at = (): ReplayPosition => ({
+    material: materialInfo(chess),
+    turn: toSide(chess.turn()),
+    inCheck: chess.inCheck(),
+  })
+  const positions = [at()]
+  for (const move of moves) {
+    chess.move(move.san)
+    positions.push(at())
+  }
+  return positions
 }

@@ -12,7 +12,7 @@ import { useEvaluation } from '../analysis/useEvaluation.ts'
 import { api, errorMessage } from '../api/client.ts'
 import type { GameDetail } from '../api/schema.gen.ts'
 import { ChessBoard } from '../board/ChessBoard.tsx'
-import { materialInfo, toSide, type Side } from '../board/game.ts'
+import type { Side } from '../board/game.ts'
 import { MoveList, MoveNav } from '../board/MoveList.tsx'
 import { PlayerBar } from '../board/PlayerBar.tsx'
 import { WinCelebration } from '../board/WinCelebration.tsx'
@@ -22,12 +22,12 @@ import { useSettings } from '../settings/useSettings.ts'
 import { myUsername } from '../settings/settings.ts'
 import { OpeningLabel } from './OpeningLabel.tsx'
 import {
-  chessAt,
   clocksAt,
   fenAt,
   formatClock,
   formatSpent,
   lastMoveAt,
+  positionsOf,
   startSeconds,
 } from './replay.ts'
 
@@ -76,9 +76,9 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
   const [orientation, setOrientation] = useState<Side>(side?.myColor ?? 'white')
 
   const { moves, initialFen } = game
-  const chess = useMemo(() => chessAt(initialFen, moves, ply), [initialFen, moves, ply])
-  const material = materialInfo(chess)
-  const turn = toSide(chess.turn())
+  // Every position once per game, so stepping through it costs nothing.
+  const positions = useMemo(() => positionsOf(initialFen, moves), [initialFen, moves])
+  const { material, turn, inCheck } = positions[ply]
   const clocks = clocksAt(moves, ply, startSeconds(game.timeControl))
   const lastMove = useMemo(() => lastMoveAt(moves, ply), [moves, ply])
   const atEnd = ply === moves.length
@@ -144,7 +144,7 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
               orientation={orientation}
               turnColor={turn}
               lastMove={lastMove}
-              inCheck={chess.inCheck()}
+              inCheck={inCheck}
               shapes={shapes}
             />
             {celebrate && side && (
