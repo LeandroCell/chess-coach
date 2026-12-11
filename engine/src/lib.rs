@@ -1,8 +1,12 @@
 //! Own chess engine for the chess coach. Talks UCI only (see `main.rs`).
 //!
 //! The library holds everything the binary needs, so tests can call it directly.
-//! Planned modules: board and FEN parser, legal move generation (checked by perft),
-//! search and evaluation.
+//! Modules so far: basic types, bitboards, the board with its FEN parser.
+//! Planned: legal move generation (checked by perft), search and evaluation.
+
+pub mod bitboard;
+pub mod board;
+pub mod types;
 
 /// Engine name as reported to UCI GUIs (`id name ...`).
 pub const NAME: &str = "Chess Coach Engine";
