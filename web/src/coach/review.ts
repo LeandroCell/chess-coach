@@ -62,32 +62,34 @@ export async function buildReview(
   onProgress: (done: number, total: number) => void,
 ): Promise<ReviewItem[]> {
   const picked = pickForReview(mistakes)
-  const items: ReviewItem[] = []
+  let done = 0
   onProgress(0, picked.length)
-  for (const m of picked) {
-    const afterPlayed = new Chess(m.fenBefore)
-    afterPlayed.move(m.played)
-    const afterBest = new Chess(m.fenBefore)
-    afterBest.move(m.best)
-    const [playedLine, bestLine] = await Promise.all([
-      engineLine(afterPlayed.fen(), REVIEW_PLIES),
-      engineLine(afterBest.fen(), REVIEW_PLIES),
-    ])
-    const input: ExplainInput = {
-      fenBefore: m.fenBefore,
-      mover,
-      played: m.played,
-      playedLine: playedLine.san,
-      best: m.best,
-      bestLine: bestLine.san,
-      evalPlayed: m.evalPlayed,
-      evalBest: bestLine.eval,
-      format,
-    }
-    items.push({ ...m, text: explainMistake(input), lesson: lessonFor(input) })
-    onProgress(items.length, picked.length)
-  }
-  return items
+  // All mistakes at once: one engine request per line instead of one per ply.
+  return Promise.all(
+    picked.map(async (m) => {
+      const afterPlayed = new Chess(m.fenBefore)
+      afterPlayed.move(m.played)
+      const afterBest = new Chess(m.fenBefore)
+      afterBest.move(m.best)
+      const [playedLine, bestLine] = await Promise.all([
+        engineLine(afterPlayed.fen(), REVIEW_PLIES),
+        engineLine(afterBest.fen(), REVIEW_PLIES),
+      ])
+      const input: ExplainInput = {
+        fenBefore: m.fenBefore,
+        mover,
+        played: m.played,
+        playedLine: playedLine.san,
+        best: m.best,
+        bestLine: bestLine.san,
+        evalPlayed: m.evalPlayed,
+        evalBest: bestLine.eval,
+        format,
+      }
+      onProgress(++done, picked.length)
+      return { ...m, text: explainMistake(input), lesson: lessonFor(input) }
+    }),
+  )
 }
 
 /** Opening words of the review: counts, the main pattern and its rule. */
