@@ -45,7 +45,19 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
     return `${pick(ROASTS[mistake], () => (ply * 0.618) % 1)} ${text}`
   }, [analysis, ply, notation, myColor])
   const lesson = useMemo(() => lessonForAnalysedMove(analysis, ply), [analysis, ply])
-  const spoken = explanation && lesson ? `${explanation} Merksatz: ${lesson.rule}` : explanation
+  // Everything the panel shows about this move, in reading order.
+  const verdict =
+    kind && move
+      ? `${formatSan(move.san, notation)} ${QUALITY_INFO[kind].verdict}${
+          BAD.has(kind) ? `, besser war ${formatSan(move.bestMove.san, notation)}` : ''
+        }.`
+      : null
+  const spoken =
+    [verdict, explanation, lesson && explanation ? `Merksatz: ${lesson.rule}` : null]
+      .filter(Boolean)
+      .join(' ') || null
+  /** Read aloud by itself only when there is something to learn, not on every book move. */
+  const autoSpeak = !!explanation || kind === 'brilliant' || kind === 'great'
 
   // Read the explanation aloud once you stay on a mistake for a moment. Synthesis is
   // heavy, so skipping quickly through the game must not start it on every move.
@@ -53,10 +65,10 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
     if (!settings.speech) return
     prepareVoice()
     stopSpeaking()
-    if (!spoken) return
+    if (!spoken || !autoSpeak) return
     const timer = setTimeout(() => speak(spoken), SPEAK_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [settings.speech, spoken])
+  }, [settings.speech, spoken, autoSpeak])
   useEffect(() => stopSpeaking, [])
 
   const counts = useMemo(

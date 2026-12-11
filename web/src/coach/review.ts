@@ -91,6 +91,13 @@ export async function buildReview(
 }
 
 /** Opening words of the review: counts, the main pattern and its rule. */
+/** What the review card of one mistake says, as one text for the voice. */
+export function reviewSpeech(item: ReviewItem): string {
+  return [`${item.lesson.title}.`, item.text, `Merksatz: ${item.lesson.rule}`]
+    .filter(Boolean)
+    .join(' ')
+}
+
 export function reviewSummary(all: readonly CoachMistake[], items: readonly ReviewItem[]): string {
   if (all.length === 0)
     return 'Nachbesprechung: kein einziger Fehler. Ich bin ehrlich beeindruckt, und ein bisschen misstrauisch.'

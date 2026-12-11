@@ -118,6 +118,25 @@ let audioContext: AudioContext | null = null
 let currentSource: AudioBufferSourceNode | null = null
 
 /**
+ * Browsers only let an AudioContext run after a click or key press. Create and
+ * resume it on the first interaction; until then (or if it stays suspended) the
+ * plain <audio> element plays instead, so nothing waits forever.
+ */
+function unlockAudio() {
+  if (typeof AudioContext === 'undefined') return
+  audioContext ??= new AudioContext()
+  if (audioContext.state === 'suspended') void audioContext.resume()
+}
+if (typeof window !== 'undefined') {
+  for (const type of ['pointerdown', 'keydown'] as const)
+    window.addEventListener(type, unlockAudio, { capture: true, passive: true })
+}
+
+/** Resolves after `ms` at the latest, so a stuck promise cannot block the queue. */
+const within = <T>(promise: Promise<T>, ms: number) =>
+  Promise.race([promise, new Promise<void>((resolve) => setTimeout(resolve, ms))])
+
+/**
  * Web Audio path: an <audio> element stops at volume 1, and Piper's output is
  * quiet. Normalise to the peak, apply the volume, and let a compressor catch
  * anything above full scale so it gets louder instead of clipping.
@@ -125,7 +144,8 @@ let currentSource: AudioBufferSourceNode | null = null
 async function playLoud(blob: Blob, gen: number): Promise<void> {
   audioContext ??= new AudioContext()
   const ctx = audioContext
-  if (ctx.state === 'suspended') await ctx.resume()
+  if (ctx.state !== 'running') await within(ctx.resume(), 300)
+  if (ctx.state !== 'running') throw new Error('audio context not allowed yet')
   const buffer = await ctx.decodeAudioData(await blob.arrayBuffer())
   if (gen !== generation) return
   let peak = 0
@@ -144,13 +164,13 @@ async function playLoud(blob: Blob, gen: number): Promise<void> {
   limiter.release.value = 0.1
   source.connect(gain).connect(limiter).connect(ctx.destination)
   currentSource = source
-  await new Promise<void>((resolve) => {
-    source.onended = () => {
-      if (currentSource === source) currentSource = null
-      resolve()
-    }
+  const ended = new Promise<void>((resolve) => {
+    source.onended = () => resolve()
     source.start()
   })
+  // onended can go missing (e.g. a suspended context); never wait much past the end.
+  await within(ended, buffer.duration * 1000 + 1500)
+  if (currentSource === source) currentSource = null
 }
 
 async function play(blob: Blob, gen: number): Promise<void> {
@@ -167,7 +187,7 @@ async function play(blob: Blob, gen: number): Promise<void> {
 
 function playElement(blob: Blob, gen: number): Promise<void> {
   if (gen !== generation) return Promise.resolve()
-  return new Promise((resolve) => {
+  const playing = new Promise<void>((resolve) => {
     const url = URL.createObjectURL(blob)
     const audio = new Audio(url)
     audio.volume = Math.min(1, volume)
@@ -182,6 +202,7 @@ function playElement(blob: Blob, gen: number): Promise<void> {
     audio.onpause = done
     audio.play().catch(done)
   })
+  return within(playing, 60_000)
 }
 
 /**
@@ -207,6 +228,8 @@ export function speak(text: string, { interrupt = true } = {}) {
     playChain = playChain.then(async () => {
       try {
         const blob = await audio
+        if (import.meta.env.DEV)
+          console.debug('[speech]', gen === generation ? 'play' : 'skip', sentence)
         if (blob) await play(blob, gen)
       } catch (e) {
         if (status.kind === 'fallback' || gen !== generation) return
