@@ -8,6 +8,7 @@ import type { EvalPoint } from '../analysis/evalBar.ts'
 import { evaluatePosition } from '../analysis/evaluate.ts'
 import { useEvaluation } from '../analysis/useEvaluation.ts'
 import { ChessBoard } from '../board/ChessBoard.tsx'
+import { PromotionPicker } from '../board/PromotionPicker.tsx'
 import {
   gameStatus,
   legalDests,
@@ -377,6 +378,18 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
               onMove={handleMove}
               shapes={shapes}
             />
+            {pendingPromotion && (
+              <PromotionPicker
+                square={pendingPromotion.to}
+                color={turn}
+                orientation={orientation}
+                onPick={(piece) => {
+                  setPendingPromotion(null)
+                  void commit(pendingPromotion.from, pendingPromotion.to, piece)
+                }}
+                onCancel={() => setPendingPromotion(null)}
+              />
+            )}
             {celebrate && (
               <WinCelebration
                 title="Schachmatt!"
@@ -411,23 +424,6 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
               <CoachReview review={review} viewing={viewing} onView={setViewing} />
             ) : (
               <Chat messages={messages} thinking={thinking} error={error} />
-            )}
-
-            {pendingPromotion && (
-              <div className="promotion">
-                <span>Umwandeln in:</span>
-                {(['q', 'r', 'b', 'n'] as const).map((piece) => (
-                  <button
-                    key={piece}
-                    onClick={() => {
-                      setPendingPromotion(null)
-                      void commit(pendingPromotion.from, pendingPromotion.to, piece)
-                    }}
-                  >
-                    {{ q: '♕ Dame', r: '♖ Turm', b: '♗ Läufer', n: '♘ Springer' }[piece]}
-                  </button>
-                ))}
-              </div>
             )}
 
             <div className="panel-moves coach-moves">

@@ -11,6 +11,7 @@ Branches: `b/<thema>`.
 React + TypeScript + Vite, `chessground` (Brett), `chess.js` (Regeln), `vitest`, `eslint`, `prettier`. Paketmanager: `pnpm` (Lockfile nur in `web/`).
 
 - Brett-Paket ist `@lichess-org/chessground` (das alte npm-Paket `chessground` ist als veraltet markiert). Lizenz **GPL-3.0** wie Stockfish/Maia: privat unkritisch, vor einer Veröffentlichung prüfen.
+- Bauernumwandlung in allen Modi über `PromotionPicker.tsx` (Auswahl direkt auf dem Brett über dem Umwandlungsfeld, Tasten D/S/T/L, Escape oder Klick daneben bricht ab; Lage in `promotion.ts`). Nicht im Seitenpanel nachbauen.
 - `src/board/game.ts`: dünne Schicht über `chess.js` (legale Züge, Status, Umwandlung) mit Tests. `ChessBoard.tsx` ist der React-Wrapper um chessground, `PlayBoard.tsx` das freie Spiel auf eigenem Brett.
 
 ## Befehle

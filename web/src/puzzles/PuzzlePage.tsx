@@ -5,6 +5,7 @@ import { evaluatePosition } from '../analysis/evaluate.ts'
 import { api, errorMessage } from '../api/client.ts'
 import type { PuzzleRating } from '../api/schema.gen.ts'
 import { ChessBoard } from '../board/ChessBoard.tsx'
+import { PromotionPicker } from '../board/PromotionPicker.tsx'
 import { legalDests, needsPromotion, toSide } from '../board/game.ts'
 import { WinCelebration } from '../board/WinCelebration.tsx'
 import { useSettings } from '../settings/useSettings.ts'
@@ -266,6 +267,18 @@ export function PuzzlePage() {
             onMove={handleMove}
             shapes={shapes}
           />
+          {pending && (
+            <PromotionPicker
+              square={pending.to}
+              color={puzzle.playerColor}
+              orientation={puzzle.playerColor}
+              onPick={(piece) => {
+                setPending(null)
+                void commit(pending.from, pending.to, piece)
+              }}
+              onCancel={() => setPending(null)}
+            />
+          )}
           {phase === 'solved' && !helped && settings.winCelebration && celebrated !== puzzle.id && (
             <WinCelebration
               title="Gelöst!"
@@ -308,23 +321,6 @@ export function PuzzlePage() {
               </>
             )}
           </div>
-
-          {pending && (
-            <div className="promotion">
-              <span>Umwandeln in:</span>
-              {(['q', 'r', 'b', 'n'] as const).map((piece) => (
-                <button
-                  key={piece}
-                  onClick={() => {
-                    setPending(null)
-                    void commit(pending.from, pending.to, piece)
-                  }}
-                >
-                  {{ q: '♕ Dame', r: '♖ Turm', b: '♗ Läufer', n: '♘ Springer' }[piece]}
-                </button>
-              ))}
-            </div>
-          )}
 
           {error && <p className="stats-error">{error}</p>}
 

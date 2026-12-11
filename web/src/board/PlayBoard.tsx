@@ -5,6 +5,7 @@ import type { EvalPoint } from '../analysis/evalBar.ts'
 import { useEvaluation } from '../analysis/useEvaluation.ts'
 import { useSettings } from '../settings/useSettings.ts'
 import { ChessBoard } from './ChessBoard.tsx'
+import { PromotionPicker } from './PromotionPicker.tsx'
 import {
   gameStatus,
   legalDests,
@@ -24,13 +25,6 @@ import '../games/opening.css'
 import { PlayerBar } from './PlayerBar.tsx'
 import { WinCelebration } from './WinCelebration.tsx'
 import './play.css'
-
-const PROMOTION_CHOICES: { piece: PromotionPiece; label: string }[] = [
-  { piece: 'q', label: '♕ Dame' },
-  { piece: 'r', label: '♖ Turm' },
-  { piece: 'b', label: '♗ Läufer' },
-  { piece: 'n', label: '♘ Springer' },
-]
 
 const sideName = (side: Side) => (side === 'white' ? 'Weiß' : 'Schwarz')
 const other = (side: Side): Side => (side === 'white' ? 'black' : 'white')
@@ -167,6 +161,15 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
               inCheck={chess.inCheck()}
               onMove={handleMove}
             />
+            {pendingPromotion && (
+              <PromotionPicker
+                square={pendingPromotion.to}
+                color={turn}
+                orientation={orientation}
+                onPick={promote}
+                onCancel={() => setPendingPromotion(null)}
+              />
+            )}
             {celebrate && status.kind === 'checkmate' && (
               <WinCelebration
                 title="Schachmatt!"
@@ -193,17 +196,6 @@ export function PlayBoard({ modeSwitch }: { modeSwitch?: ReactNode } = {}) {
           </p>
         )}
         <p className={`status status-${status.kind}`}>{statusText(status)}</p>
-
-        {pendingPromotion && (
-          <div className="promotion">
-            <span>Umwandeln in:</span>
-            {PROMOTION_CHOICES.map(({ piece, label }) => (
-              <button key={piece} onClick={() => promote(piece)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
 
         <div className="panel-moves">
           {moves.length === 0 ? (
