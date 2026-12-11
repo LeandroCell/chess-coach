@@ -172,3 +172,44 @@ export function explainOpeningMove(fen: string, san: string, previous?: Move): s
   }
   return parts.join(' ')
 }
+
+/**
+ * The idea of `san` in `fen` without giving the move away (no target square):
+ * what kind of move the theory wants here. For hints after a wrong try.
+ */
+export function openingMoveIdea(fen: string, san: string, previous?: Move): string {
+  const chess = new Chess(fen)
+  const move = chess.move(san)
+  let idea: string
+  if (move.isKingsideCastle() || move.isQueensideCastle())
+    idea = 'Die Theorie bringt hier den König in Sicherheit und den Turm ins Spiel.'
+  else if (move.captured)
+    idea =
+      previous?.captured && previous.to === move.to
+        ? 'Gesucht ist das Zurückschlagen: Stell das Material wieder her.'
+        : `Hier wird geschlagen – ${ACC[move.captured]} kann genommen werden.`
+  else if (move.piece === 'p') {
+    if (CENTER.includes(move.to)) idea = 'Gesucht ist ein Bauernzug, der das Zentrum besetzt.'
+    else if ('cf'.includes(move.to[0]) && '45'.includes(move.to[1]))
+      idea = 'Gesucht ist ein Flankenbauer, der das Zentrum von der Seite angreift.'
+    else if (['g3', 'b3', 'g6', 'b6'].includes(move.to))
+      idea = 'Gesucht ist ein kleiner Bauernzug, der einem Läufer die lange Diagonale öffnet.'
+    else idea = 'Gesucht ist ein ruhiger Bauernzug, der die Stellung festigt.'
+  } else if (HOME[move.piece]?.[move.color].includes(move.from))
+    idea = `Gesucht ist ein Entwicklungszug: ${ACC[move.piece]} ins Spiel bringen.`
+  else
+    idea = `Gesucht ist ein Zug mit ${move.piece === 'q' ? 'der Dame' : ACC[move.piece].replace('den', 'dem')}.`
+
+  const extra: string[] = []
+  if (chess.inCheck()) extra.push('mit Schach')
+  else if (move.piece !== 'p' && move.piece !== 'k' && pinFrom(chess, move.to, move.color))
+    extra.push('mit einer Fesselung')
+  else if (
+    attacksFrom(chess, move.to, move.color).some((sq) => {
+      const t = chess.get(sq)
+      return t && t.color !== move.color && t.type !== 'k' && VALUE[t.type] > VALUE[move.piece]
+    })
+  )
+    extra.push('mit einem Angriff auf eine wertvollere Figur')
+  return extra.length ? `${idea.slice(0, -1)} – ${extra.join(', ')}.` : idea
+}

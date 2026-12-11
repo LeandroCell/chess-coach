@@ -18,7 +18,9 @@ import { overview, records, type Overview } from './records.ts'
 import { useAllGames } from './useAllGames.ts'
 import { useProfile } from './useProfile.ts'
 import { ProfileInsights, type InsightActions } from '../profile/ProfileInsights.tsx'
+import { catalogFor } from './openingCatalog.ts'
 import { OpeningPlayer } from './OpeningPlayer.tsx'
+import { OpeningTrainer } from './OpeningTrainer.tsx'
 import { Sparkline } from './Sparkline.tsx'
 import { theoryFor } from './openingTheory.ts'
 import { RatingSection } from './RatingSection.tsx'
@@ -147,6 +149,17 @@ function Stats({
       )}
 
       <OpeningTable games={games} me={me} />
+      <section>
+        <header className="stats-heading">
+          <h2>Eröffnungstrainer</h2>
+          <span className="stats-count">
+            Jede bekannte Eröffnung und Variante, 10 Züge tief – falsche Züge werden zurückgesetzt
+          </span>
+        </header>
+        <div className="insight-card">
+          <OpeningTrainer />
+        </div>
+      </section>
     </div>
   )
 }
@@ -461,13 +474,38 @@ function WinRate({ record }: { record: Record3 }) {
 /** Opening theory for the open row: idea, main line, plans, rule of thumb. */
 function TheoryPanel({ family, variation }: { family: string; variation: string | null }) {
   const t = theoryFor(family, variation)
+  const [mode, setMode] = useState<'play' | 'train'>('play')
+  const known = catalogFor(family, variation)
+  const modes = (
+    <div className="segmented theory-modes" role="group" aria-label="Modus">
+      {(
+        [
+          ['play', '▶ Abspielen'],
+          ['train', '🎯 Trainieren'],
+        ] as const
+      ).map(([id, label]) => (
+        <button
+          key={id}
+          className={mode === id ? 'active' : undefined}
+          aria-pressed={mode === id}
+          onClick={() => setMode(id)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
   if (!t) {
     return (
       <div className="theory">
         <p className="theory-idea">
-          Zu dieser Eröffnung gibt es noch keine Theorie-Linie. Sobald das Backend jede Eröffnung
-          selbst erkennt und ihre Linie liefert (Issue #73), lässt sie sich hier abspielen.
+          Zu dieser Eröffnung gibt es noch keine Erklärung. Im Trainer kannst du jede bekannte
+          Eröffnung und Variante üben; dass das Backend jede Partie genau erkennt, steht in Issue
+          #73.
         </p>
+        <div className="theory-full">
+          <OpeningTrainer initial={known} />
+        </div>
       </div>
     )
   }
@@ -500,7 +538,14 @@ function TheoryPanel({ family, variation }: { family: string; variation: string 
           <dd>{t.remember}</dd>
         </div>
       </dl>
-      <OpeningPlayer line={t.line} title={variation && t.variationIdea ? variation : family} />
+      <div className="theory-full">
+        {modes}
+        {mode === 'play' ? (
+          <OpeningPlayer line={t.line} title={variation && t.variationIdea ? variation : family} />
+        ) : (
+          <OpeningTrainer initial={known} />
+        )}
+      </div>
       {!variation && <p className="theory-hint">Tipp: Klick auf eine Variante für ihre Idee.</p>}
     </div>
   )
