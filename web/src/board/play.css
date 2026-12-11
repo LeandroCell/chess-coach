@@ -388,3 +388,51 @@ main:has(.play-replay) {
     max-height: 26rem;
   }
 }
+
+/* --- Free board: engine's best move for either side --- */
+.best-move-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 1rem 0.6rem;
+}
+
+.best-move-label {
+  margin-right: auto;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.best-move-side {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.best-move-side.selected.side-white {
+  border-color: var(--best-white);
+  background: color-mix(in srgb, var(--best-white) 22%, transparent);
+}
+
+.best-move-side.selected.side-black {
+  border-color: var(--best-black);
+  background: color-mix(in srgb, var(--best-black) 22%, transparent);
+}
+
+.best-move-result {
+  margin: 0 1rem 0.6rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+  font-weight: 650;
+}
+
+.best-white {
+  box-shadow: inset 3px 0 0 var(--best-white);
+}
+
+.best-black {
+  box-shadow: inset 3px 0 0 var(--best-black);
+}

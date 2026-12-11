@@ -21,7 +21,7 @@ import {
   type PromotionPiece,
   type Side,
 } from '../board/game.ts'
-import { MoveList } from '../board/MoveList.tsx'
+import { MoveList, MoveNav } from '../board/MoveList.tsx'
 import { detectOpening } from '../board/openings.ts'
 import { PlayerBar } from '../board/PlayerBar.tsx'
 import { WinCelebration } from '../board/WinCelebration.tsx'
@@ -91,6 +91,9 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
   const [review, setReview] = useState<Review>({ kind: 'none' })
   /** Review item shown on the board instead of the final position. */
   const [viewing, setViewing] = useState<ReviewItem | null>(null)
+  /** Earlier position being looked at (ply), or null for the live game. Only looking, nothing is undone. */
+  const [browseState, setBrowseState] = useState<{ ply: number; at: number } | null>(null)
+  const [flipped, setFlipped] = useState(false)
   /** Bumped on every new game, so answers for an old game are dropped. */
   const gameRef = useRef(0)
   const countRef = useRef(0)
@@ -106,6 +109,17 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     () => (last ? [last.from, last.to] : undefined),
     [last],
   )
+  // Tied to the game length: any new move (yours or the coach's) brings you back live.
+  const browse = browseState?.at === moves.length ? browseState.ply : null
+  const setBrowse = (ply: number | null) =>
+    setBrowseState(ply === null ? null : { ply, at: moves.length })
+  const browsed = useMemo(
+    () => (browse === null ? null : replay(moves.slice(0, browse))),
+    [browse, moves],
+  )
+  const browsedLast = browse ? moves[browse - 1] : undefined
+  const selectPly = (target: number) => setBrowse(target >= moves.length ? null : target)
+
   const playing = userColor !== null && !resigned && status.kind === 'playing'
   const over = userColor !== null && !playing
   const myTurn = playing && turn === userColor
@@ -322,14 +336,14 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
       })
       return [arrow(viewing.playedUci, 'red'), arrow(viewing.bestUci, 'green')]
     }
-    if (hint.stage === 0) return []
+    if (hint.stage === 0 || browse !== null) return []
     if (hint.stage === 1) return [{ orig: hint.from as Key, brush: 'green' }]
     return [{ orig: hint.from as Key, dest: hint.to as Key, brush: 'green' }]
-  }, [hint, viewing])
+  }, [hint, viewing, browse])
 
   // No evaluation while playing: that would give the game away. After it, yes.
   const showEval = settings.showEvalBar && over
-  const boardFen = viewing?.fenBefore ?? fen
+  const boardFen = viewing?.fenBefore ?? browsed?.fen() ?? fen
   const live = useEvaluation(showEval ? boardFen : null)
   const evalPoint: EvalPoint | null =
     status.kind === 'checkmate' && !viewing
@@ -344,7 +358,8 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     status.winner === userColor &&
     celebratedFen !== fen
 
-  const orientation: Side = userColor ?? (settings.coachColor === 'black' ? 'black' : 'white')
+  const baseOrientation: Side = userColor ?? (settings.coachColor === 'black' ? 'black' : 'white')
+  const orientation: Side = flipped ? other(baseOrientation) : baseOrientation
   const bar = (side: Side) => (
     <PlayerBar
       name={
@@ -382,9 +397,16 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
               fen={boardFen}
               orientation={orientation}
               turnColor={turn}
-              dests={viewing ? undefined : dests}
-              lastMove={viewing ? undefined : lastMove}
-              inCheck={!viewing && chess.inCheck()}
+              // While looking back the board stays interactive but offers no moves (see PuzzlePage).
+              dests={viewing ? undefined : browse !== null ? new Map() : dests}
+              lastMove={
+                viewing
+                  ? undefined
+                  : browse !== null
+                    ? browsedLast && [browsedLast.from, browsedLast.to]
+                    : lastMove
+              }
+              inCheck={!viewing && (browsed ?? chess).inCheck()}
               onMove={handleMove}
               shapes={shapes}
             />
@@ -437,8 +459,21 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
             )}
 
             <div className="panel-moves coach-moves">
-              <MoveList moves={moves} ply={moves.length} onSelect={() => {}} />
+              <MoveList moves={moves} ply={browse ?? moves.length} onSelect={selectPly} />
             </div>
+
+            <MoveNav
+              ply={browse ?? moves.length}
+              last={moves.length}
+              onSelect={selectPly}
+              onFlip={() => setFlipped((f) => !f)}
+            />
+            {browse !== null && (
+              <button className="browse-live" onClick={() => setBrowse(null)}>
+                {browse === 0 ? 'Startstellung' : `Zug ${Math.ceil(browse / 2)}`} – zurück zur
+                Partie ⏭
+              </button>
+            )}
 
             <div className="panel-actions coach-actions">
               {playing ? (
