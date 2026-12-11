@@ -165,7 +165,13 @@ function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) 
       <aside className="play-panel replay-analysis" aria-label="Analyse">
         <header className="panel-header">Analyse</header>
         {retrying ? (
-          <RetryPanel retry={retry} spots={spots} onExit={exitRetry} />
+          <RetryPanel
+            retry={retry}
+            spots={spots}
+            gameId={game.id}
+            analysis={analysis.kind === 'ready' ? analysis.analysis : null}
+            onExit={exitRetry}
+          />
         ) : analysis.kind === 'ready' ? (
           <>
             {spots.length > 0 && (

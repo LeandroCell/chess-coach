@@ -369,6 +369,12 @@
 }
 
 /* Rule of thumb under the explanation. */
+.analysis-source {
+  margin: -0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
 .analysis-rule {
   margin: 0;
   padding: 0.5rem 0.7rem;
