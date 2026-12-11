@@ -31,10 +31,16 @@ export const BOARD_THEMES = [
 
 export type BoardThemeId = (typeof BOARD_THEMES)[number]['id']
 
+/** Piece sets. The last five are our own shapes (scripts/gen-pieces.mjs). */
 export const PIECE_SETS = [
   { id: 'cburnett', name: 'Klassisch', hint: 'Die bekannten Lichess-Figuren' },
-  { id: 'shadow', name: 'Plastisch', hint: 'Mit Schattenwurf' },
+  { id: 'shadow', name: 'Plastisch', hint: 'Klassisch mit Schattenwurf' },
   { id: 'contrast', name: 'Kontrast', hint: 'Kräftige Ränder' },
+  { id: 'knubbel', name: 'Knubbel', hint: 'Rund, mit Kulleraugen' },
+  { id: 'kristall', name: 'Kristall', hint: 'Geschliffene Edelsteine' },
+  { id: 'bauhaus', name: 'Bauhaus', hint: 'Kreis, Dreieck, Quadrat' },
+  { id: 'pixel', name: 'Pixel', hint: 'Wie im 8-Bit-Spiel' },
+  { id: 'chips', name: 'Spielsteine', hint: 'Runde Steine mit Symbol' },
 ] as const
 
 export type PieceSetId = (typeof PIECE_SETS)[number]['id']

@@ -63,7 +63,7 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
           </div>
         </Card>
 
-        <Card icon="♞" title="Figuren">
+        <Card icon="♞" title="Figuren" hint={`${PIECE_SETS.length} Stile`}>
           <div className="piece-sets">
             {PIECE_SETS.map((set) => (
               <button
@@ -73,6 +73,11 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
                 aria-pressed={settings.pieceSet === set.id}
               >
                 <PieceSample setId={set.id} />
+                {settings.pieceSet === set.id && (
+                  <span className="piece-set-check" aria-hidden>
+                    ✓
+                  </span>
+                )}
                 <strong>{set.name}</strong>
                 <span className="muted">{set.hint}</span>
               </button>
@@ -316,14 +321,14 @@ function ImportStatus({ imports }: { imports: AutoImportState }) {
   )
 }
 
-/** Three real board pieces in the given style (chessground's piece CSS needs `.cg-wrap piece`). */
+/** A white and a black knight in the given style (chessground's piece CSS needs `.cg-wrap piece`). */
 function PieceSample({ setId }: { setId: PieceSetId }) {
   const ref = useRef<HTMLSpanElement>(null)
   // <piece> is chessground's own tag, unknown to React, so it is added directly to the DOM.
   useEffect(() => {
     const host = ref.current
     if (!host) return
-    const pieces = ['white knight', 'black queen', 'white king'].map((name) => {
+    const pieces = ['white knight', 'black knight'].map((name) => {
       const piece = document.createElement('piece')
       piece.className = name
       return piece

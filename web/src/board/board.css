@@ -93,6 +93,18 @@
   filter: drop-shadow(0 0 0.05em rgb(255 255 255 / 85%)) drop-shadow(0 0 0.03em #fff);
 }
 
+/* Our own sets stand on the board with a soft shadow. */
+:root[data-pieces='knubbel'] .cg-wrap:not(.piece-sample) piece,
+:root[data-pieces='kristall'] .cg-wrap:not(.piece-sample) piece,
+:root[data-pieces='bauhaus'] .cg-wrap:not(.piece-sample) piece,
+:root[data-pieces='pixel'] .cg-wrap:not(.piece-sample) piece,
+.pieces-knubbel piece,
+.pieces-kristall piece,
+.pieces-bauhaus piece,
+.pieces-pixel piece {
+  filter: drop-shadow(0 0.06em 0.04em rgb(0 0 0 / 40%));
+}
+
 /* Board lifted off the table a little. */
 .play-board {
   border-radius: 4px;
