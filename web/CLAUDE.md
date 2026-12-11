@@ -88,11 +88,11 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 
 - Wiedergabe: `useAnalysis` startet beim Öffnen die Partie-Analyse (`POST /api/games/{id}/analysis`), fragt alle 1,5 s den Status ab und zeigt den Fortschritt (`AnalysisProgress.tsx`). Nur im api-Modus.
 - Reiter „Freies Brett“ (`src/coach/BoardTab.tsx`): „Gegen den Coach“ oder „Freies Spiel“. Der Coach (`CoachGame.tsx`) holt Bewertung und besten Zug über `evaluatePosition` (`src/analysis/evaluate.ts`, gemeinsamer Cache mit dem Balken), bewertet jeden Zug (Schwellen 5/10/15 aus `docs/analysis-notes.md`), verrät aber **während der Partie nichts**: nur Sprüche (`ROASTS`) und Small Talk, kein Bewertungsbalken. Tipps nur auf Knopfdruck (Figur, dann Pfeil). **Nach der Partie** (Matt, Remis, Aufgabe) die Nachbesprechung (`review.ts`, `CoachReview.tsx`): die schlimmsten Fehler mit längeren Engine-Linien erklärt, Muster und Merksatz (`lessonFor`, `LESSONS` in `explain.ts`), Stellung auf dem Brett mit rotem (gespielt) und grünem (besser) Pfeil.
-- Stärke (Einstellung `coachElo`): Übergangslösung in `coach.ts`. Der beste Zug wird je nach Elo nur mit einer gewissen Wahrscheinlichkeit gespielt, sonst ein zufälliger legaler Zug. Ersetzen, sobald das Backend einen Bot-Endpunkt mit echter Stärke hat (Vorschlag an Leo).
+- Stärke (Einstellung `coachElo`): der Zug des Coachs kommt vom Backend (`POST /api/bot/move` mit FEN und Elo, `src/coach/botMove.ts`). Ab 1320 Elo spielt Stockfish mit begrenzter Spielstärke, darunter wählt das Backend abgeschwächt aus mehreren Engine-Zügen. Später (Phase 6) kommt Leos eigene Engine als Auswahl dazu.
 
 ## Erklärungen und Sprachausgabe
 
-- `src/explain/explain.ts`: `explainMistake` erklärt in zwei, drei Sätzen, warum der Engine-Zug besser ist: Widerlegung des gespielten Zugs, was der beste Zug erreicht (Material, Matt, Schach, Rochade, Entwicklung) und beide Bewertungen. Nur aus Stockfish-Linien; chess.js spielt sie nur nach (Regeln, Material zählen). Ein Sprachmodell kann das später umformulieren (Phase 5).
+- `src/explain/explain.ts`: `explainMistake` erklärt in zwei, drei Sätzen, warum der Engine-Zug besser ist: Widerlegung des gespielten Zugs, was der beste Zug erreicht (Material, Matt, Schach, Rochade, Entwicklung) und beide Bewertungen. Nur aus Stockfish-Linien; chess.js spielt sie nur nach (Regeln, Material zählen). Das Backend kann Züge auch mit einem Sprachmodell erklären (`POST /api/games/{gameId}/moves/{ply}/explanation`, Claude oder lokal Ollama mit `gemma3:4b`, Einstellung in `backend/.env`); `503` = kein Modell eingerichtet, dann diese Textbausteine. In der Wiedergabe noch nicht angebunden (offen).
 - Wiedergabe: `fromAnalysis.ts` nimmt die Linien aus der Partie-Analyse (`lines` eines Zugs = Stellung davor). Coach: `engineLine.ts` baut kurze Linien aus mehreren `POST /api/evaluate` (der Endpunkt liefert keine Hauptvariante).
 - `speech.ts`: Vorlesen mit natürlicher Stimme: Piper (`@mintplex-labs/piper-tts-web`, MIT) mit „Thorsten“ (`de_DE-thorsten-medium`, CC0) lokal im Browser (`piperVoice.ts`). Das Modell (~63 MB) lädt einmal von Hugging Face und bleibt im OPFS des Browsers; ONNX-Runtime und Phonemizer bündelt Vite aus `node_modules` (kein CDN, `optimizeDeps.exclude` in `vite.config.ts`). Satzweise erzeugt und abgespielt; schlägt Piper fehl, Browser-Stimme. Notation wird in Worte übersetzt (`toSpeech`). Einstellung `speech`, 🔊-Knopf an jeder Erklärung.
 - Ton: der Coach stichelt freundlich (`ROASTS`, `coachSays` in `coach.ts`, zufällige Varianten); auch eigene Fehler in der Wiedergabe bekommen einen Spruch.
@@ -101,3 +101,11 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 
 - `src/analysis/EvalCurve.tsx` unter dem Wiedergabe-Brett: Gewinnchance von Weiß pro Halbzug (hell = Weiß, dunkel = Schwarz), Klick springt zur Stellung. Wendepunkte (?! ? ??) als farbige Punkte. Daten in `evalCurve.ts` mit Tests, nur aus der Partie-Analyse.
 - Bester Zug der gezeigten Stellung als grüner Pfeil im Brett (steht in der Analyse beim nächsten Zug), Einstellung `showBestMove`.
+
+## Offene Backend-Anbindungen (Endpunkte fertig, Fixtures in `contracts/fixtures/`)
+
+- **Puzzle-Modus:** `GET /api/puzzles/next` (mit `source=own-game` Aufgaben aus eigenen Patzern, Wiederholung nach festen Abständen; `theme` als Filter), `POST /api/puzzles/{id}/attempts` prüft Zug für Zug, Rating aus `puzzle-rating.json`. Erster Lösungszug = Gegnerzug (siehe oben).
+- **Dashboard mit Tagesplan:** `GET /api/daily` und `GET /api/profile`. Der Reiter „Errungenschaften“ soll seine Zahlen dann vom Profil holen.
+- **Erklärungen per Sprachmodell** in der Wiedergabe, eigene Texte als Ersatz.
+- **Retry-Modus:** an einer Fehlerstelle aus der Analyse den besseren Zug selbst finden.
+- Puzzles lokal: `scripts/download-puzzles.sh`, dann in `backend/` `uv run python -m puzzles.lichess --limit 50000`.
