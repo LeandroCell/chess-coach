@@ -12,7 +12,10 @@ def move(ply, uci, classification="none", pv=None, clock=None, color="white"):
         "classification": classification,
         "clockSeconds": clock,
         "timeSpentSeconds": None,
-        "lines": [{"rank": 1, "pv": pv or [uci]}],
+        "lines": [{"rank": 1, "eval": {"cp": 0}, "pv": pv or [uci]}],
+        "winPercent": 50.0,
+        "winPercentLoss": 0.0,
+        "bestMove": {"uci": uci, "san": ""},
     }
 
 

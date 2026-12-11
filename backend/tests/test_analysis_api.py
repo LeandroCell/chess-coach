@@ -192,11 +192,11 @@ def test_analysis_stored_before_v2_gets_the_tags(client, tmp_path):
     with Session(engine) as session:
         row = session.get(GameAnalysis, "chesscom-live-0000000000")
         old = dict(row.result)
-        for key in ("phases", "timeTrouble"):
+        for key in ("phases", "timeTrouble", "qualityCounts"):
             old.pop(key)
+        derived = ("phase", "inTimeTrouble", "missedMotifs", "quality")
         old["moves"] = [
-            {k: v for k, v in move.items() if k not in ("phase", "inTimeTrouble", "missedMotifs")}
-            for move in old["moves"]
+            {k: v for k, v in move.items() if k not in derived} for move in old["moves"]
         ]
         old["criticalMoments"] = [
             {k: v for k, v in moment.items() if k != "missedMotifs"}
@@ -208,6 +208,7 @@ def test_analysis_stored_before_v2_gets_the_tags(client, tmp_path):
     analysis = client.get(f"{GAME}/analysis")
     assert analysis.status_code == 200
     assert analysis.json()["phases"] == {"middlegameStart": None, "endgameStart": None}
+    assert all("quality" in move for move in analysis.json()["moves"])
     with Session(engine) as session:
         assert "phases" in session.get(GameAnalysis, "chesscom-live-0000000000").result
     engine.dispose()

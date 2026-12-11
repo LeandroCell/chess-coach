@@ -8,6 +8,7 @@ later without running the engine again.
 from analysis.clock import clock_moves, summarize, threshold
 from analysis.motifs import motifs_uci
 from analysis.phases import divide, positions
+from analysis.quality import classify_moves, counts
 
 ERRORS = ("inaccuracy", "mistake", "blunder")
 
@@ -44,7 +45,8 @@ def _side(moves, classifications, white: bool, white_starts: bool) -> dict:
 
 
 def add_tags(report: dict, time_control: str) -> dict:
-    """A copy of report (contract form) with the v2 fields added."""
+    """A copy of report (contract form) with the derived fields added: v2 tags and the
+    move quality (analysis/quality.py)."""
     moves = [dict(move) for move in report["moves"]]
     boards = positions(report["initialFen"], [move["uci"] for move in moves])
     division = divide(boards)
@@ -77,10 +79,19 @@ def add_tags(report: dict, time_control: str) -> dict:
             "black": _side(clocks, classifications, False, white_starts),
         }
 
+    for move, quality in zip(moves, classify_moves(report), strict=True):
+        move["quality"] = quality
+
     return {
         **report,
         "moves": moves,
         "criticalMoments": critical,
         "phases": {"middlegameStart": division.middle, "endgameStart": division.end},
         "timeTrouble": time_trouble,
+        "qualityCounts": counts(moves),
     }
+
+
+def needs_tags(report: dict) -> bool:
+    """Stored before the latest derived fields (v2 tags, move quality): add them on read."""
+    return "phases" not in report or "qualityCounts" not in report
