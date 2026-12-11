@@ -1,7 +1,6 @@
 import type { DailyPlan, DailyTask } from '../api/schema.gen.ts'
 import { ProfileInsights, type InsightActions } from '../profile/ProfileInsights.tsx'
-import { myUsername } from '../settings/settings.ts'
-import { useSettings } from '../settings/useSettings.ts'
+import { useMe } from '../games/useMe.ts'
 import { useProfile } from '../stats/useProfile.ts'
 import { dayProgress, nextTask, TASK_COLOR, taskDone, taskStart, taskText } from './daily.ts'
 import './dashboard.css'
@@ -15,9 +14,8 @@ const dayFormat = new Intl.DateTimeFormat('de-DE', {
 
 /** Start page: today's training plan and what the profile says to work on. */
 export function DashboardPage({ actions }: { actions: InsightActions }) {
-  const { settings } = useSettings()
   const daily = useDaily()
-  const username = myUsername(settings)
+  const { name: username } = useMe()
   const profile = useProfile(username)
 
   return (
@@ -87,18 +85,20 @@ function DailyCard({ plan, onTrain }: { plan: DailyPlan; onTrain: InsightActions
 }
 
 /** One arc per task (length = its share of the day), filled as far as it is done. */
+/**
+ * One ring per task, nested like activity rings: each starts at 12 o'clock
+ * and fills only with its own task, so nothing moves when another task
+ * gets done. The outer ring is the first task in the list.
+ */
 function DayRing({ plan }: { plan: DailyPlan }) {
   const progress = dayProgress(plan)
-  const r = 64
-  const C = 2 * Math.PI * r
-  const gap = plan.tasks.length > 1 ? 10 : 0
-  // Arc i starts after the full length (incl. gap) of all tasks before it.
-  const lengths = plan.tasks.map((task) => (task.target / Math.max(1, progress.target)) * C)
-  const arcs = plan.tasks.map((task, i) => {
-    const len = lengths[i]
-    const start = lengths.slice(0, i).reduce((a, b) => a + b, 0)
-    const filled = (Math.min(task.done, task.target) / Math.max(1, task.target)) * (len - gap)
-    return { task, start, len: len - gap, filled }
+  const width = 11
+  const step = width + 3
+  const rings = plan.tasks.map((task, i) => {
+    const r = 72 - i * step
+    const C = 2 * Math.PI * r
+    const share = Math.min(task.done, task.target) / Math.max(1, task.target)
+    return { task, r, C, filled: share * C }
   })
   return (
     <div className="day-ring">
@@ -108,25 +108,16 @@ function DayRing({ plan }: { plan: DailyPlan }) {
         aria-label={`${progress.done} von ${progress.target} Puzzles erledigt`}
       >
         <g transform="rotate(-90 80 80)">
-          {arcs.map(({ task, start, len, filled }, i) => (
-            <g key={i}>
-              <circle
-                cx="80"
-                cy="80"
-                r={r}
-                className="ring-track"
-                strokeDasharray={`${len} ${C}`}
-                strokeDashoffset={-start}
-              />
+          {rings.map(({ task, r, C, filled }) => (
+            <g key={task.kind} style={{ '--task': TASK_COLOR[task.kind] } as React.CSSProperties}>
+              <circle cx="80" cy="80" r={r} className="ring-track" />
               {filled > 0 && (
                 <circle
                   cx="80"
                   cy="80"
                   r={r}
                   className="ring-fill"
-                  style={{ stroke: TASK_COLOR[task.kind] }}
                   strokeDasharray={`${filled} ${C}`}
-                  strokeDashoffset={-start}
                 />
               )}
             </g>

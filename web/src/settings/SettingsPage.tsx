@@ -19,6 +19,7 @@ import {
 import './settings.css'
 import { speak } from '../explain/speech.ts'
 import { useSettings } from './useSettings.ts'
+import { useMe } from '../games/useMe.ts'
 
 /** Preview position: Italian Game, so pieces, captures and the last move are visible. */
 const PREVIEW_FEN = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 0 5'
@@ -37,6 +38,7 @@ const ANIMATIONS = [
 /** Everything you can adjust; changes apply at once and are saved in this browser. */
 export function SettingsPage({ imports }: { imports: AutoImportState }) {
   const { settings, update, reset } = useSettings()
+  const me = useMe()
 
   return (
     <section className="settings">
@@ -234,6 +236,18 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
               onChange={(event) => update({ chesscomUsername: event.target.value })}
             />
           </Row>
+          {me.mismatch && (
+            <p className="settings-warning" role="status">
+              „{me.mismatch.configured}“ kommt in keiner importierten Partie vor. In deinen Partien
+              heißt du <strong>{me.mismatch.found}</strong> – die Seite nutzt deshalb diesen Namen.{' '}
+              <button
+                className="link-button"
+                onClick={() => update({ chesscomUsername: me.mismatch!.found })}
+              >
+                Übernehmen
+              </button>
+            </p>
+          )}
           <Toggle
             label="Neue Partien automatisch holen"
             checked={settings.autoImport}

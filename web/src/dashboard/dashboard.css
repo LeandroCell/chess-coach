@@ -68,16 +68,18 @@
 .ring-track,
 .ring-fill {
   fill: none;
-  stroke-width: 14;
+  stroke-width: 11;
   stroke-linecap: round;
 }
 
+/* Each ring's own colour, faint where it is still empty. */
 .ring-track {
-  stroke: var(--row);
+  stroke: color-mix(in srgb, var(--task) 16%, var(--row));
 }
 
 .ring-fill {
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent));
+  stroke: var(--task);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--task) 50%, transparent));
 }
 
 .day-done .ring-fill {
@@ -95,7 +97,7 @@
 }
 
 .day-ring-center strong {
-  font-size: 3.2rem;
+  font-size: 2.3rem;
   font-weight: 800;
   letter-spacing: -0.05em;
 }
@@ -106,11 +108,11 @@
 
 .day-ring-center span {
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.8rem;
 }
 
 .day-ring-center small {
-  margin-top: 0.3rem;
+  margin-top: 0.2rem;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
   background: var(--row);

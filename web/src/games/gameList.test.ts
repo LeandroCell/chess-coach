@@ -3,6 +3,7 @@ import type { GameSummary } from '../api/schema.gen.ts'
 import {
   homePlayer,
   moveCount,
+  nameMismatch,
   perspective,
   terminationLabel,
   timeControlLabel,
@@ -25,13 +26,28 @@ const game = (white: string, black: string, result: GameSummary['result']): Game
 })
 
 describe('homePlayer', () => {
-  it('prefers the configured username', () => {
+  it('uses the configured name, spelled as in the games', () => {
+    expect(homePlayer([game('JstnChessIl', 'b', '1-0')], 'jstnchessil')).toBe('JstnChessIl')
+  })
+
+  it('falls back to the most frequent player when the configured name is in no game', () => {
+    const games = [game('JstnChessIl', 'x', '1-0'), game('y', 'JstnChessIl', '0-1')]
+    expect(homePlayer(games, 'jstnchessll')).toBe('JstnChessIl')
+    expect(nameMismatch(games, 'jstnchessll')).toEqual({
+      configured: 'jstnchessll',
+      found: 'JstnChessIl',
+    })
+    expect(nameMismatch(games, 'JSTNCHESSIL')).toBeNull()
+  })
+
+  it('keeps the configured name while there is no clear answer', () => {
+    expect(homePlayer([], 'Me')).toBe('Me')
     expect(homePlayer([game('a', 'b', '1-0')], 'Me')).toBe('Me')
   })
 
   it('picks the most frequent player, case-insensitively', () => {
     const games = [game('Me', 'x', '1-0'), game('y', 'me', '0-1'), game('ME', 'z', '1-0')]
-    expect(homePlayer(games)).toBe('me')
+    expect(homePlayer(games)?.toLowerCase()).toBe('me')
   })
 
   it('returns null without a clear answer', () => {
