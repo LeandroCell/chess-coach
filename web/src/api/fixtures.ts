@@ -45,6 +45,7 @@ export const fixtureResponses = {
   'puzzle-rating.json': [{ path: '/api/puzzles/rating', method: 'get', status: 200 }],
   'profile.json': [{ path: '/api/profile', method: 'get', status: 200 }],
   'bot-move.json': [{ path: '/api/bot/move', method: 'post', status: 200 }],
+  'bot-engines.json': [{ path: '/api/bot/engines', method: 'get', status: 200 }],
   'daily.json': [{ path: '/api/daily', method: 'get', status: 200 }],
   'move-explanation.json': [
     { path: '/api/games/{gameId}/moves/{ply}/explanation', method: 'post', status: 200 },
