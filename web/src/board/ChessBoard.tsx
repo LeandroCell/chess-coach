@@ -25,6 +25,13 @@ export interface ChessBoardProps {
   shapes?: DrawShape[]
   /** Any piece of either colour may go to any square (free board without rules). */
   free?: boolean
+  /**
+   * This side may queue a move while the other side is to move (premove). It is
+   * played as soon as this side is to move and the move is legal.
+   */
+  premove?: Side
+  /** Change it to drop a queued premove (new game, take-back). */
+  premoveReset?: number
 }
 
 /**
@@ -47,6 +54,8 @@ function Board({
   onMove,
   shapes,
   free = false,
+  premove,
+  premoveReset = 0,
 }: ChessBoardProps) {
   const { settings } = useSettings()
   const elementRef = useRef<HTMLDivElement>(null)
@@ -66,7 +75,13 @@ function Board({
     viewOnly: dests === undefined && !free,
     movable: free
       ? { free: true, color: 'both', dests: undefined, showDests: false }
-      : { free: false, color: dests ? turnColor : undefined, dests, showDests: settings.showDests },
+      : {
+          free: false,
+          color: premove ?? (dests ? turnColor : undefined),
+          dests,
+          showDests: settings.showDests,
+        },
+    premovable: { enabled: premove !== undefined, showDests: settings.showDests },
     animation: { enabled: settings.animationMs > 0, duration: settings.animationMs },
     highlight: { lastMove: settings.highlightLastMove, check: true },
     drawable: { autoShapes: shapes ?? [] },
@@ -87,7 +102,6 @@ function Board({
         events: { after: (from, to) => onMoveRef.current?.(from as Square, to as Square) },
       },
       draggable: { showGhost: true },
-      premovable: { enabled: false },
     })
     apiRef.current = api
     // chessground caches where the board is on the page. When the layout moves
@@ -112,8 +126,15 @@ function Board({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const resetRef = useRef(premoveReset)
   useEffect(() => {
-    apiRef.current?.set(configRef.current)
+    const api = apiRef.current
+    if (!api) return
+    if (resetRef.current !== premoveReset || premove === undefined) api.cancelPremove()
+    resetRef.current = premoveReset
+    api.set(configRef.current)
+    // Our turn again: play the queued move if it is legal now (chessground checks dests).
+    if (premove !== undefined && turnColor === premove) api.playPremove()
   }, [
     fen,
     shapes,
@@ -123,6 +144,8 @@ function Board({
     lastMove,
     inCheck,
     free,
+    premove,
+    premoveReset,
     settings.showDests,
     settings.animationMs,
     settings.highlightLastMove,

@@ -79,6 +79,8 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
   const [moves, setMoves] = useState<PlayedMove[]>([])
   const [messages, setMessages] = useState<Message[]>([])
   const [thinking, setThinking] = useState(false)
+  /** Bumped on new game, take-back and resign: drops a queued premove. */
+  const [premoveReset, setPremoveReset] = useState(0)
   const [hint, setHint] = useState<Hint>({ stage: 0 })
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(
     null,
@@ -223,6 +225,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
           : 'black'
         : settings.coachColor
     gameRef.current++
+    setPremoveReset((n) => n + 1)
     update({ coachElo: elo })
     if (settings.speech) prepareVoice()
     colorRef.current = color
@@ -319,6 +322,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     // Back to the user's last turn: their move and the coach's answer.
     const keep = Math.max(0, turn === userColor ? moves.length - 2 : moves.length - 1)
     gameRef.current++
+    setPremoveReset((n) => n + 1)
     mistakesRef.current = mistakesRef.current.filter((m) => m.ply <= keep)
     setThinking(false)
     setMoves(moves.slice(0, keep))
@@ -328,6 +332,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
 
   function resign() {
     gameRef.current++
+    setPremoveReset((n) => n + 1)
     setThinking(false)
     setResigned(true)
     say(coachSays.resign())
@@ -431,6 +436,10 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
               inCheck={!viewing && (browsed ?? chess).inCheck()}
               onMove={handleMove}
               shapes={shapes}
+              premove={
+                settings.premoves && playing && !viewing && browse === null ? userColor : undefined
+              }
+              premoveReset={premoveReset}
             />
             {pendingPromotion && (
               <PromotionPicker

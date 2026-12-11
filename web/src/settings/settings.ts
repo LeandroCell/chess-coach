@@ -87,6 +87,8 @@ export interface Settings {
   coordScale: number
   /** Dots on the squares a picked-up piece can move to. */
   showDests: boolean
+  /** Queue a move while the coach is still thinking. */
+  premoves: boolean
   highlightLastMove: boolean
   /** Piece animation in milliseconds, 0 = off. */
   animationMs: number
@@ -125,6 +127,7 @@ export const DEFAULT_SETTINGS: Settings = {
   coordinates: true,
   coordScale: 1,
   showDests: true,
+  premoves: true,
   highlightLastMove: true,
   animationMs: 200,
   showEvalBar: true,
@@ -163,6 +166,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   coordinates: isBool,
   coordScale: inRange(0.7, 1.5),
   showDests: isBool,
+  premoves: isBool,
   highlightLastMove: isBool,
   animationMs: inRange(0, 600),
   showEvalBar: isBool,
