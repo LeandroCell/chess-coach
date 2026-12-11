@@ -992,6 +992,27 @@
           }
         }
       }
+    },
+    "/api/explain/warmup": {
+      "post": {
+        "tags": [
+          "explain"
+        ],
+        "summary": "Load the language model in the background, e.g. when a game review opens",
+        "operationId": "warmUpExplanations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainWarmup"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3214,6 +3235,46 @@
           "cached"
         ],
         "description": "A move explained in words by a language model, from the Stockfish analysis only.\n\nEvery move named in the text was checked against the engine lines."
+      },
+      "ExplainWarmup": {
+        "properties": {
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude",
+                  "ollama"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: no language model configured"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warming": {
+            "type": "boolean",
+            "description": "true: a local model (Ollama) is being loaded now; false: nothing to load (Claude, or none configured)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "warming"
+        ],
+        "description": "Answer to the warm-up request: the model loads in the background (issue #93)."
       }
     }
   }

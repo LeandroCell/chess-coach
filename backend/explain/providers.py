@@ -11,6 +11,7 @@ and asks Ollama to unload the model 30 minutes after the last answer
 explanation would wait for it (issue #93); "0" frees the graphics memory at once.
 """
 
+import logging
 import os
 import shutil
 import subprocess
@@ -25,6 +26,8 @@ from urllib.parse import urlparse
 
 import anthropic
 import httpx2
+
+log = logging.getLogger(__name__)
 
 CLAUDE_MODEL = "claude-opus-5-5"
 OLLAMA_URL = "http://localhost:11434"
@@ -173,6 +176,21 @@ class OllamaProvider:
     keep_alive: str = OLLAMA_KEEP_ALIVE
     # Called when Ollama is not reachable; returns True once it runs (None = never start it).
     starter: Callable[[str], bool] | None = None
+
+    def warm_up(self) -> None:
+        """Load the model now (an empty prompt only loads it), starting Ollama if needed,
+        so the next explanation does not wait 7-15 s for it (issue #93). Never raises."""
+        http = self.http or httpx2.Client(timeout=TIMEOUT_SECONDS)
+        body = {"model": self.model, "keep_alive": keep_alive_value(self.keep_alive)}
+        endpoint = f"{self.url.rstrip('/')}/api/generate"
+        try:
+            try:
+                http.post(endpoint, json=body).raise_for_status()
+            except httpx2.ConnectError:
+                if self.starter and self.starter(self.url):
+                    http.post(endpoint, json=body).raise_for_status()
+        except httpx2.HTTPError as error:
+            log.info("warming up Ollama failed: %s", error)
 
     def complete(self, system: str, prompt: str) -> str:
         http = self.http or httpx2.Client(timeout=TIMEOUT_SECONDS)
