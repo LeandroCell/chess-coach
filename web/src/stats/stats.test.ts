@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GameSummary } from '../api/schema.gen.ts'
-import { achievements } from './achievements.ts'
+import { achievements, myGames } from './achievements.ts'
 import { openingStats, winRate } from './openingStats.ts'
 
 let id = 0
@@ -75,7 +75,9 @@ describe('openingStats', () => {
 
 describe('achievements', () => {
   const byId = (games: GameSummary[]) =>
-    Object.fromEntries(achievements(games, 'me').map((a) => [a.id, a]))
+    Object.fromEntries(
+      achievements({ games: myGames(games, 'me'), profile: null }).map((a) => [a.id, a]),
+    )
 
   it('is locked without games', () => {
     const a = byId([])
@@ -106,7 +108,7 @@ describe('achievements', () => {
   })
 
   it('reports the last goal once every level is reached', () => {
-    const quick = Array.from({ length: 10 }, () => game('Scotch Game', true, { plyCount: 30 }))
-    expect(byId(quick)['quick-win']).toMatchObject({ level: 3, next: null })
+    const quick = Array.from({ length: 25 }, () => game('Scotch Game', true, { plyCount: 30 }))
+    expect(byId(quick)['quick-win']).toMatchObject({ level: 4, next: null })
   })
 })

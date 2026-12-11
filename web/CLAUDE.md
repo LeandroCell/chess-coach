@@ -81,7 +81,11 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 
 ## Errungenschaften und Eröffnungen
 
-- Reiter „Errungenschaften“ (`src/stats/AchievementsPage.tsx`) lädt alle Partien (`useAllGames`, Seiten à 200) und rechnet nur aus der Partienliste: Errungenschaften mit Stufen Bronze bis Diamant (`achievements.ts`) und eine Eröffnungstabelle mit Partien, Siegen/Remis/Niederlagen und Gewinnrate, aufklappbar nach Varianten (`openingStats.ts`).
+- Reiter „Errungenschaften“ (`src/stats/AchievementsPage.tsx`) ist ein Trophäenraum. Er lädt alle Partien (`useAllGames`, Seiten à 200) und das Spielerprofil (`useProfile`, `GET /api/profile`):
+  - Spielerkarte: Schach-Rang aus Trophäenpunkten (Bauer bis König, `rankFor`), Rating-Verlauf, Serien (`records.ts` `overview`).
+  - „Fast geschafft“ (`almostThere`), Rekorde (`records`), 23 Errungenschaften in fünf Gruppen mit Stufen Bronze bis Diamant als Sechseck-Medaillen (`achievements.ts`, Metallfarben als Tokens `--bronze` … `--diamond` in `index.css`); geheime bleiben verdeckt, bis sie freigeschaltet sind.
+  - „Wo du Punkte liegen lässt“ aus dem Profil: Partiephasen, verpasste Motive (`motifName`), Zeitnot.
+  - Eine Eröffnungstabelle mit Partien, Siegen/Remis/Niederlagen und Gewinnrate, aufklappbar nach Varianten (`openingStats.ts`).
 - Eröffnungsnamen: `openingDetail` (`src/games/openingName.ts`) teilt den Chess.com-Namen in Familie, Variante und Schlusszüge; angezeigt über `OpeningLabel`. Das freie Brett erkennt zusätzlich bekannte Varianten (`src/board/openings.ts`, Namen „Familie: Variante“).
 - Sobald das Backend ein Spielerprofil liefert (Roadmap A), die Statistik von dort beziehen statt selbst zu zählen.
 
