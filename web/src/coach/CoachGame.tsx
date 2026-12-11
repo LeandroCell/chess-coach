@@ -446,7 +446,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
             )}
             {celebrate && (
               <WinCelebration
-                title="Schachmatt!"
+                title="Checkmate!"
                 subtitle="Du schlägst den Coach"
                 onDone={endCelebration}
               />

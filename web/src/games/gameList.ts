@@ -102,7 +102,7 @@ export function timeControlLabel(timeControl: string): string {
 }
 
 const TERMINATION_LABELS: Record<string, string> = {
-  checkmate: 'Matt',
+  checkmate: 'Checkmate',
   resignation: 'Aufgabe',
   timeout: 'Zeit',
   abandoned: 'Abbruch',

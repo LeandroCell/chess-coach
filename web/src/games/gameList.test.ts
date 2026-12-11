@@ -89,7 +89,7 @@ describe('labels', () => {
   })
 
   it('translates terminations and keeps unknown ones', () => {
-    expect(terminationLabel('checkmate')).toBe('Matt')
+    expect(terminationLabel('checkmate')).toBe('Checkmate')
     expect(terminationLabel('something-new')).toBe('something-new')
   })
 

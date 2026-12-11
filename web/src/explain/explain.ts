@@ -122,9 +122,9 @@ export function evalWords(value: Eval, side: Side, own = true): string {
   const sign = side === 'white' ? 1 : -1
   if (value.mate != null) {
     const m = value.mate * sign
-    if (m === 0) return 'Matt'
+    if (m === 0) return 'Checkmate'
     const who = own ? 'dich' : sideWord(side)
-    return m > 0 ? `Matt in ${m} für ${who}` : `Matt in ${-m} gegen ${who}`
+    return m > 0 ? `Mate in ${m} für ${who}` : `Mate in ${-m} gegen ${who}`
   }
   const pawns = ((value.cp ?? 0) * sign) / 100
   const text = Math.abs(pawns).toFixed(1).replace('.', ',')
@@ -192,7 +192,7 @@ function whyBest(input: ExplainInput, line: Played): string {
   const mateIn = mateFor(input.evalBest, input.mover)
   if (move.san.includes('#')) return `${best} hätte sofort mattgesetzt.`
   if (mateIn != null) {
-    return `Mit ${best} ${v.forces} Matt in ${mateIn}: ${lineText(line.moves, input.fenBefore, 2 * mateIn - 1, f)}.`
+    return `Mit ${best} ${v.forces} Mate in ${mateIn}: ${lineText(line.moves, input.fenBefore, 2 * mateIn - 1, f)}.`
   }
   if (line.materialDelta >= 1) {
     return `Mit ${best} ${v.wins} ${materialWords(line.materialDelta)}: ${lineText(line.moves, input.fenBefore, 4, f)}.`
