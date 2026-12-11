@@ -33,6 +33,7 @@ import { SpeakButton } from '../explain/SpeakButton.tsx'
 import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
 import { VoiceStatus } from '../explain/VoiceStatus.tsx'
 import { fetchBotMove } from './botMove.ts'
+import { ENGINE_CHOICES, engineNote, useBotEngines } from './botEngines.ts'
 import { classifyMove, coachSays, ELO_MAX, ELO_MIN, strengthLabel } from './coach.ts'
 import './coach.css'
 import { CoachReview } from './CoachReview.tsx'
@@ -156,8 +157,8 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     try {
       const position = replay(played)
       if (position.moves().length === 0) return setThinking(false)
-      // The backend plays at the chosen strength (Stockfish limited, weaker moves below 1320).
-      const uci = (await fetchBotMove(position.fen(), elo)).move.uci
+      // The backend plays at the chosen strength with the chosen engine (Maia or Stockfish).
+      const uci = (await fetchBotMove(position.fen(), elo, settings.coachEngine)).move.uci
       await new Promise((r) => setTimeout(r, BOT_DELAY_MS))
       if (game !== gameRef.current) return
       const next = playMove(
@@ -547,6 +548,8 @@ function CoachSetup({
   onStart: () => void
 }) {
   const { settings, update } = useSettings()
+  const engines = useBotEngines()
+  const note = engineNote(engines, settings.coachEngine, elo)
   return (
     <div className="coach-setup">
       <div className="coach-intro">
@@ -585,6 +588,28 @@ function CoachSetup({
             {step}
           </button>
         ))}
+      </div>
+
+      <div className="coach-field">
+        <span className="coach-field-head">Gegner</span>
+        <div className="segmented">
+          {ENGINE_CHOICES.map(({ id, label, title }) => {
+            const info = engines?.find((e) => e.engine === id)
+            return (
+              <button
+                key={id}
+                className={settings.coachEngine === id ? 'active' : undefined}
+                aria-pressed={settings.coachEngine === id}
+                disabled={info !== undefined && !info.available}
+                title={info?.detail ?? title}
+                onClick={() => update({ coachEngine: id })}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+        {note && <p className="coach-note">{note}</p>}
       </div>
 
       <div className="coach-field">

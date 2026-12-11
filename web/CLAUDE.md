@@ -8,6 +8,9 @@ Branches: `b/<thema>`.
 
 ## Stack
 
+Tab-Icon: klassischer Springer (cburnett aus `@lichess-org/chessground`, GPL-3.0) in `public/favicon.svg`.
+
+
 React + TypeScript + Vite, `chessground` (Brett), `chess.js` (Regeln), `vitest`, `eslint`, `prettier`. Paketmanager: `pnpm` (Lockfile nur in `web/`).
 
 - Brett-Paket ist `@lichess-org/chessground` (das alte npm-Paket `chessground` ist als veraltet markiert). Lizenz **GPL-3.0** wie Stockfish/Maia: privat unkritisch, vor einer Veröffentlichung prüfen.
@@ -101,7 +104,7 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 
 - Wiedergabe: `useAnalysis` startet beim Öffnen die Partie-Analyse (`POST /api/games/{id}/analysis`), fragt alle 1,5 s den Status ab und zeigt den Fortschritt (`AnalysisProgress.tsx`). Nur im api-Modus.
 - Reiter „Freies Brett“ (`src/coach/BoardTab.tsx`): „Gegen den Coach“ oder „Freies Spiel“. Im freien Spiel zeigt „Bester Zug für Weiß/Schwarz“ den Engine-Zug als Pfeil, auch für die Seite, die nicht am Zug ist (`sideToMove.ts` gibt ihr den Zug). „Frei ziehen“ schaltet die Regeln ab: jede Figur darf überall hin, danach ist die andere Farbe am Zug (`freeMove.ts`, Rochaderechte werden angepasst, Könige nicht schlagbar, Bauer auf der letzten Reihe wird Dame). Stellungen, die keine Engine lesen kann (Seite nicht am Zug im Schach, mehr als zwei Schachgebote), erklärt `engineProblem` statt sie ans Backend zu schicken. Im Coach-Spiel gilt dasselbe Drei-Spalten-Layout wie in der Wiedergabe: Chat bzw. Nachbesprechung links, Züge rechts. Der Coach (`CoachGame.tsx`) holt Bewertung und besten Zug über `evaluatePosition` (`src/analysis/evaluate.ts`, gemeinsamer Cache mit dem Balken), bewertet jeden Zug (Schwellen 5/10/15 aus `docs/analysis-notes.md`), verrät aber **während der Partie nichts**: nur Sprüche (`ROASTS`) und Small Talk, kein Bewertungsbalken. Tipps nur auf Knopfdruck (Figur, dann Pfeil). Mit ⏮ ◀ ▶ ⏭ (und den Pfeiltasten) lassen sich frühere Stellungen ansehen, ohne etwas zurückzunehmen; jeder neue Zug springt zurück zur Partie. **Nach der Partie** (Matt, Remis, Aufgabe) die Nachbesprechung (`review.ts`, `CoachReview.tsx`): die schlimmsten Fehler mit längeren Engine-Linien erklärt, Muster und Merksatz (`lessonFor`, `LESSONS` in `explain.ts`), Stellung auf dem Brett mit rotem (gespielt) und grünem (besser) Pfeil.
-- Stärke (Einstellung `coachElo`): der Zug des Coachs kommt vom Backend (`POST /api/bot/move` mit FEN und Elo, `src/coach/botMove.ts`). Ab 1320 Elo spielt Stockfish mit begrenzter Spielstärke, darunter wählt das Backend abgeschwächt aus mehreren Engine-Zügen. Später (Phase 6) kommt Leos eigene Engine als Auswahl dazu.
+- Stärke (Einstellung `coachElo`): der Zug des Coachs kommt vom Backend (`POST /api/bot/move` mit FEN und Elo, `src/coach/botMove.ts`). Ab 1320 Elo spielt Stockfish mit begrenzter Spielstärke, darunter wählt das Backend abgeschwächt aus mehreren Engine-Zügen. Gegner wählbar (Einstellung `coachEngine`: Automatisch, Maia, Stockfish; `src/coach/botEngines.ts`): Maia spielt menschliche Züge bis etwa 1725 Elo, „Automatisch“ nimmt sie in ihrem Bereich, sonst Stockfish. Welche Engines laufen, sagt `GET /api/bot/engines`; Maia braucht `LC0_PATH` in `backend/.env` (`scripts/download-maia.sh`), sonst ist der Knopf ausgegraut. Später (Phase 6) kommt Leos eigene Engine als Auswahl dazu.
 
 ## Erklärungen und Sprachausgabe
 
