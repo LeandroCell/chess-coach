@@ -93,6 +93,28 @@
   filter: drop-shadow(0 0 0.05em rgb(255 255 255 / 85%)) drop-shadow(0 0 0.03em #fff);
 }
 
+/* Our own sets: a soft shadow, Neon glows in its line colour. */
+:root[data-pieces='modern'] .cg-wrap:not(.piece-sample) piece,
+:root[data-pieces='marble'] .cg-wrap:not(.piece-sample) piece,
+:root[data-pieces='wood'] .cg-wrap:not(.piece-sample) piece,
+:root[data-pieces='metal'] .cg-wrap:not(.piece-sample) piece,
+.pieces-modern piece,
+.pieces-marble piece,
+.pieces-wood piece,
+.pieces-metal piece {
+  filter: drop-shadow(0 0.07em 0.05em rgb(0 0 0 / 45%));
+}
+
+:root[data-pieces='neon'] .cg-wrap:not(.piece-sample) piece.white,
+.pieces-neon piece.white {
+  filter: drop-shadow(0 0 0.06em #4ff3ff) drop-shadow(0 0 0.14em rgb(79 243 255 / 55%));
+}
+
+:root[data-pieces='neon'] .cg-wrap:not(.piece-sample) piece.black,
+.pieces-neon piece.black {
+  filter: drop-shadow(0 0 0.06em #ff4fd8) drop-shadow(0 0 0.14em rgb(255 79 216 / 55%));
+}
+
 /* Board lifted off the table a little. */
 .play-board {
   border-radius: 4px;
