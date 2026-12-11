@@ -2,10 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Request
 
 from api.deps import SessionDep
-from api.schemas import Error, MoveExplanation
+from api.schemas import Error, ExplainWarmup, MoveExplanation
 from db.models import Game
 from explain.service import CheckFailed, NotExplainable, ProviderUnavailable, explain_move
 
@@ -54,3 +54,20 @@ def post_explanation(
         model=result.model,
         cached=result.cached,
     )
+
+
+@router.post(
+    "/api/explain/warmup",
+    operation_id="warmUpExplanations",
+    summary="Load the language model in the background, e.g. when a game review opens",
+    response_description="OK",
+)
+def post_warmup(request: Request, background: BackgroundTasks) -> ExplainWarmup:
+    try:
+        provider = request.app.state.explain_provider_factory()
+    except ProviderUnavailable:
+        return ExplainWarmup(provider=None, model=None, warming=False)
+    warm_up = getattr(provider, "warm_up", None)
+    if warm_up is not None:
+        background.add_task(warm_up)  # after the response; errors only end up in the log
+    return ExplainWarmup(provider=provider.name, model=provider.model, warming=warm_up is not None)

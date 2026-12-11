@@ -730,3 +730,14 @@ class MoveExplanation(ApiModel):
     provider: ExplainProvider
     model: str = Field(description="Model name as configured, e.g. claude-opus-5-5")
     cached: bool = Field(description="true if the stored explanation was returned")
+
+
+class ExplainWarmup(ApiModel):
+    """Answer to the warm-up request: the model loads in the background (issue #93)."""
+
+    provider: ExplainProvider | None = Field(description="null: no language model configured")
+    model: str | None
+    warming: bool = Field(
+        description="true: a local model (Ollama) is being loaded now; false: nothing to "
+        "load (Claude, or none configured)"
+    )

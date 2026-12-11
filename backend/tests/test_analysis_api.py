@@ -285,6 +285,28 @@ def test_explanation_matches_the_fixture_shape(client):
     assert client.post(f"{GAME}/moves/99/explanation").status_code == 404
 
 
+def test_warmup_loads_a_local_model_in_the_background(client):
+    from tests.test_explain import FakeProvider
+
+    assert client.post("/api/explain/warmup").json() == {
+        "provider": None,
+        "model": None,
+        "warming": False,
+    }  # tests configure no language model
+
+    claude = FakeProvider([], name="claude", model="claude-x")
+    client.app.state.explain_provider_factory = lambda: claude
+    assert client.post("/api/explain/warmup").json()["warming"] is False
+
+    warmed = []
+    local = FakeProvider([])
+    local.warm_up = lambda: warmed.append(True)
+    client.app.state.explain_provider_factory = lambda: local
+    body = client.post("/api/explain/warmup").json()
+    assert body == {"provider": "ollama", "model": "fake", "warming": True}
+    assert warmed == [True]  # background task ran after the response
+
+
 def test_bot_uses_maia_in_its_range(tmp_path):
     from analysis.maia import Maia, available_levels
     from tests.test_maia import FAKE_LC0

@@ -202,6 +202,32 @@ def test_keep_alive_numbers_are_sent_as_numbers(setting, sent):
     assert keep_alive_value(setting) == sent
 
 
+def test_warm_up_loads_the_model_and_never_raises():
+    seen = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append((request.url.path, json.loads(request.content)))
+        if len(seen) == 1:
+            raise httpx2.ConnectError("connection refused", request=request)
+        return httpx2.Response(200, json={"done": True})
+
+    started = []
+    provider = OllamaProvider(
+        model="m",
+        keep_alive="-1",
+        http=httpx2.Client(transport=httpx2.MockTransport(handler)),
+        starter=lambda url: started.append(url) or True,
+    )
+    provider.warm_up()
+    assert started == ["http://localhost:11434"]
+    assert seen[-1] == ("/api/generate", {"model": "m", "keep_alive": -1})
+
+    def broken(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(500)
+
+    OllamaProvider(model="m", http=httpx2.Client(transport=httpx2.MockTransport(broken))).warm_up()
+
+
 def test_ollama_is_started_when_not_running():
     calls = {"posts": 0, "started": []}
 
