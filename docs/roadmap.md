@@ -78,8 +78,15 @@ Zusätzlich erledigt (nicht geplant):
 
 - [x] A: Motiv-Tags, Spielphase, Zeitnot-Auswertung
 - [x] A: Spielerprofil aggregieren und per API liefern
-- [ ] B: Bot-Spiel: Stockfish mit Stärkeregler, Maia-Stufen – Backend-Endpunkt `POST /api/bot/move` ist da (PR #45); Maia folgt, sobald Lc0 eingerichtet ist
+- [x] B: Bot-Spiel: Stockfish mit Stärkeregler – der Coach zieht über `POST /api/bot/move` (PR #53), Stärke in den Einstellungen
+- [ ] B: Bot-Spiel: Maia-Stufen auswählbar – braucht Lc0/Maia im Backend
 - [x] AB: Vertrag v2 – PR #35 (Profil, Analyse-Tags), Web-Seite PR #39, ergänzt um Bot-Zug und `pv` (PR #45)
+
+Zusätzlich erledigt (nicht geplant):
+- [x] B: Coach-Spiel mit Nachbesprechung nach der Partie (PR #43)
+- [x] B: Flüssige Wiedergabe: Sprachausgabe im Web Worker, Stellungen vorberechnet (PR #54)
+- [x] B: Sieben wählbare Seitenhintergründe (PR #55)
+- [x] B: Errungenschaften als Trophäenraum mit Profil-Schwächen, Rating pro Modus und Eröffnungstheorie (PR #56)
 
 ## Phase 5 – Daily, Retry, Erklärungen (grob)
 
