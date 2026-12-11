@@ -79,10 +79,12 @@ export default function App() {
     <main>
       <header className="app-header">
         <h1 className="wordmark">
-          <span className="wordmark-knight" aria-hidden>
-            ♞
-          </span>
-          Chess Coach
+          <button className="wordmark-home" onClick={() => show('today')} title="Zur Startseite">
+            <span className="wordmark-knight" aria-hidden>
+              ♞
+            </span>
+            Chess Coach
+          </button>
         </h1>
         <nav className="tabs">
           {VIEWS.map(({ id, label }) => (
