@@ -11,7 +11,7 @@ import { Chess } from 'chess.js'
  * Names match the short names in the game list (src/games/openingName.ts).
  * Families, popular systems and their best-known variations ("Scotch Game: Classical Variation").
  */
-const LINES: [name: string, ...moves: string[][]][] = [
+export const LINES: readonly [name: string, ...moves: string[][]][] = [
   // First moves
   ["King's Pawn Opening", ['e4'], ['e4', 'e5']],
   ["Queen's Pawn Opening", ['d4'], ['d4', 'd5']],
