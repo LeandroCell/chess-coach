@@ -1,6 +1,7 @@
 """Analysis endpoints: queue a game analysis, poll its status, fetch the result, and
 evaluate single positions quickly."""
 
+from dataclasses import replace
 from typing import Annotated
 
 import chess
@@ -9,11 +10,13 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Request
 from analysis.cache import evaluate_cached
 from analysis.engine import EngineUnavailable, quick_settings
 from analysis.jobs import request_analysis, run_analysis
+from analysis.report import engine_lines
 from analysis.scoring import win_percent
 from analysis.tags import add_tags, needs_tags
 from api.deps import SessionDep
 from api.schemas import (
     AnalysisStatus,
+    EngineLine,
     Error,
     EvaluateRequest,
     GameAnalysis,
@@ -117,7 +120,7 @@ def get_analysis_status(game_id: GameId, session: SessionDep) -> AnalysisStatus:
 )
 def evaluate(body: EvaluateRequest, request: Request, session: SessionDep) -> PositionEvaluation:
     board = chess.Board(body.fen)  # validated in EvaluateRequest
-    settings = quick_settings()
+    settings = replace(quick_settings(), multipv=body.multipv or 1)
     try:
         with request.app.state.quick_engine.use() as engine:
             result = evaluate_cached(session, engine, board, settings)
@@ -133,6 +136,7 @@ def evaluate(body: EvaluateRequest, request: Request, session: SessionDep) -> Po
         win_percent=round(win_percent(result.score, board.turn == chess.WHITE), 1),
         best_move=pv[0] if pv else None,
         pv=pv,
+        lines=[EngineLine(**line) for line in engine_lines(board, result)],
         depth=result.depth,
     )
 

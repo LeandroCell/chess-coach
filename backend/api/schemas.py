@@ -299,7 +299,10 @@ class GameAnalysis(ApiModel):
     quality_counts: SideQualityCounts = Field(description="How often each move quality occurs")
 
 
-class EvaluateRequest(ApiModel):
+MAX_MULTIPV = 5
+
+
+class PositionRequest(ApiModel):
     fen: str = Field(description="Position in FEN; must be a legal standard-chess position")
 
     @field_validator("fen")
@@ -315,6 +318,22 @@ class EvaluateRequest(ApiModel):
         return fen
 
 
+class EvaluateRequest(PositionRequest):
+    # Optional without a "default" in the schema: openapi-typescript would make it required.
+    multipv: Annotated[
+        int | None,
+        Field(ge=1, le=MAX_MULTIPV),
+        WithJsonSchema(
+            {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": MAX_MULTIPV,
+                "description": "Number of engine lines in `lines` (optional, default 1)",
+            }
+        ),
+    ] = None
+
+
 class PositionEvaluation(ApiModel):
     """Quick engine evaluation of one position. Same winPercent formula as the game analysis."""
 
@@ -327,6 +346,10 @@ class PositionEvaluation(ApiModel):
     pv: list[MoveRef] = Field(
         description="Main line starting with bestMove, at most 6 plies; empty if the game is over"
     )
+    lines: list[EngineLine] = Field(
+        description="Best lines (as many as `multipv` asked for, fewer if there are fewer "
+        "legal moves), same form as in the game analysis; empty if the game is over"
+    )
     depth: int = Field(description="Search depth reached")
 
 
@@ -337,7 +360,7 @@ def _playable_position(fen: str) -> str:
     return fen
 
 
-class BotMoveRequest(EvaluateRequest):
+class BotMoveRequest(PositionRequest):
     elo: int = Field(ge=100, le=3000, description="Playing strength, roughly like Chess.com Elo")
 
     @field_validator("fen")

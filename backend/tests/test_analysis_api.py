@@ -140,6 +140,22 @@ def test_evaluate_matches_the_fixture_shape(client):
     assert body["pv"] == [{"uci": "a2a3", "san": "a3"}, {"uci": "a7a5", "san": "a5"}]
 
 
+def test_evaluate_returns_as_many_lines_as_asked(client):
+    one = client.post("/api/evaluate", json={"fen": START_FEN}).json()
+    assert one["lines"] == [
+        {"rank": 1, "eval": {"cp": 0}, "pv": ["a2a3", "a7a5"], "pvSan": ["a3", "a5"]}
+    ]
+
+    three = client.post("/api/evaluate", json={"fen": START_FEN, "multipv": 3}).json()
+    assert [line["rank"] for line in three["lines"]] == [1, 2, 3]
+    assert [line["pv"][0] for line in three["lines"]] == ["a2a3", "a2a4", "b1a3"]
+    assert three["bestMove"]["uci"] == "a2a3"
+
+    for multipv in (0, 6):
+        response = client.post("/api/evaluate", json={"fen": START_FEN, "multipv": multipv})
+        assert response.status_code == 422
+
+
 def test_evaluate_of_a_finished_game_has_no_best_move(client):
     mated = "R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1"
 
@@ -148,6 +164,7 @@ def test_evaluate_of_a_finished_game_has_no_best_move(client):
     assert body["eval"] == {"mate": 0}
     assert body["bestMove"] is None
     assert body["pv"] == []
+    assert body["lines"] == []
 
 
 @pytest.mark.parametrize("fen", ["not a fen", "8/8/8/8/8/8/8/8 w - - 0 1"])

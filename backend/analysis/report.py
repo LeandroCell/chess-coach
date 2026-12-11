@@ -38,7 +38,8 @@ def _san_line(board: chess.Board, pv: list[str]) -> list[str]:
     return sans
 
 
-def _lines(board: chess.Board, evaluation: PositionEval) -> list[dict]:
+def engine_lines(board: chess.Board, evaluation: PositionEval) -> list[dict]:
+    """Engine lines in contract form (EngineLine), cut at the first illegal move."""
     lines = []
     for line in evaluation.lines:
         sans = _san_line(board, line.pv)
@@ -75,7 +76,7 @@ def build_report(
         played = chess.Move.from_uci(move.uci)
         best_uci = before.best_move or move.uci
         best = {"uci": best_uci, "san": board.san(chess.Move.from_uci(best_uci))}
-        lines = _lines(board, before)
+        lines = engine_lines(board, before)
         board.push(played)
 
         wp_before = percents[-1]

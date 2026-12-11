@@ -1627,6 +1627,12 @@
           "fen": {
             "type": "string",
             "description": "Position in FEN; must be a legal standard-chess position"
+          },
+          "multipv": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Number of engine lines in `lines` (optional, default 1)"
           }
         },
         "required": [
@@ -1666,6 +1672,13 @@
             },
             "description": "Main line starting with bestMove, at most 6 plies; empty if the game is over"
           },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/EngineLine"
+            },
+            "type": "array",
+            "description": "Best lines (as many as `multipv` asked for, fewer if there are fewer legal moves), same form as in the game analysis; empty if the game is over"
+          },
           "depth": {
             "type": "integer",
             "description": "Search depth reached"
@@ -1677,6 +1690,7 @@
           "winPercent",
           "bestMove",
           "pv",
+          "lines",
           "depth"
         ]
       },
