@@ -1719,7 +1719,12 @@
             "$ref": "#/components/schemas/Color"
           },
           "rating": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Difficulty on the Lichess puzzle scale"
+          },
+          "chesscomEstimate": {
+            "type": "integer",
+            "description": "The same difficulty roughly on the Chess.com scale (ChessGoals table, see backend/analysis/rating_scale.py)"
           },
           "themes": {
             "type": "array",
@@ -1745,6 +1750,7 @@
           "opponentMove",
           "playerColor",
           "rating",
+          "chesscomEstimate",
           "themes",
           "gameUrl"
         ]
@@ -1842,7 +1848,12 @@
         "type": "object",
         "properties": {
           "rating": {
-            "type": "number"
+            "type": "number",
+            "description": "Own puzzle rating on the Lichess puzzle scale"
+          },
+          "chesscomEstimate": {
+            "type": "integer",
+            "description": "The same rating roughly on the Chess.com scale"
           },
           "deviation": {
             "type": "number"
@@ -1856,6 +1867,7 @@
         },
         "required": [
           "rating",
+          "chesscomEstimate",
           "deviation",
           "volatility",
           "attempts"

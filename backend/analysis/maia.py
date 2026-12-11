@@ -5,9 +5,8 @@ rating would play. The nets maia-1100 ... maia-1900 are trained on Lichess games
 meant to run with search disabled ("go nodes 1"). With VerboseMoveStats, Lc0 then reports
 the net's probability for every legal move (the "P:" value), so the bot can pick from it.
 
-The bot's Elo is meant on the Chess.com scale. Lichess ratings are higher at the low end;
-CHESSCOM_TO_LICHESS holds the blitz rows of https://chessgoals.com/rating-comparison/
-(survey based, checked 2026-12-11). maia-1100 (Lichess 1100) is therefore about Chess.com
+The bot's Elo is meant on the Chess.com scale. Lichess ratings are higher at the low end
+(conversion in analysis/rating_scale.py), so maia-1100 (Lichess 1100) is about Chess.com
 515. Below that the bot still uses maia-1100 but samples from its probabilities instead of
 playing the most likely move, the more randomly the lower the Elo. That part is a heuristic
 and not calibrated against real ratings.
@@ -26,23 +25,10 @@ import chess
 import chess.engine
 
 from analysis.engine import EngineUnavailable
+from analysis.rating_scale import chesscom_rating, lichess_rating
 
 REPO_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_WEIGHTS_DIR = REPO_DIR / "engines" / "maia"
-
-# (Chess.com blitz, Lichess blitz), from ChessGoals.
-CHESSCOM_TO_LICHESS = [
-    (500, 1090),
-    (600, 1160),
-    (800, 1290),
-    (900, 1360),
-    (1100, 1490),
-    (1150, 1525),
-    (1400, 1685),
-    (1450, 1720),
-    (1700, 1885),
-    (1750, 1915),
-]
 
 # Sampling temperature at the lowest Elo (100); 0 at the weakest net's own rating.
 MAX_TEMPERATURE = 2.0
@@ -51,29 +37,6 @@ MIN_ELO = 100
 _WEIGHTS = re.compile(r"^maia-(\d{4})\.pb\.gz$")
 # "e2e4  (322 ) N:       0 (+ 0) (P: 50.12%) ..." -> move and probability in percent
 _POLICY = re.compile(r"^([a-h][1-8][a-h][1-8][qrbn]?)\s+\(\s*\d+\s*\).*?\(P:\s*([\d.]+)%\)")
-
-
-def _interpolate(points: list[tuple[float, float]], x: float) -> float:
-    """Linear between neighbouring points, extended with the outermost segments."""
-    if x <= points[0][0]:
-        (x0, y0), (x1, y1) = points[0], points[1]
-    elif x >= points[-1][0]:
-        (x0, y0), (x1, y1) = points[-2], points[-1]
-    else:
-        (x0, y0), (x1, y1) = next(
-            (a, b) for a, b in zip(points, points[1:], strict=False) if a[0] <= x <= b[0]
-        )
-    return y0 + (x - x0) * (y1 - y0) / (x1 - x0)
-
-
-def lichess_rating(chesscom: float) -> float:
-    """Lichess blitz rating for a Chess.com blitz rating."""
-    return _interpolate(CHESSCOM_TO_LICHESS, chesscom)
-
-
-def chesscom_rating(lichess: float) -> float:
-    """Chess.com blitz rating for a Lichess blitz rating."""
-    return _interpolate([(y, x) for x, y in CHESSCOM_TO_LICHESS], lichess)
 
 
 def weights_dir() -> Path:

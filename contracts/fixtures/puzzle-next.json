@@ -5,6 +5,7 @@
   "opponentMove": "h1f1",
   "playerColor": "black",
   "rating": 1350,
+  "chesscomEstimate": 886,
   "themes": [
     "mateIn2",
     "opening",

@@ -32,6 +32,8 @@ Alle JSON-Fixtures wurden gegen die Schemas in `openapi.json` validiert.
 
 ## Konventionen
 
+- Ratings: Puzzle-Schwierigkeit und Puzzle-Rating sind auf der Lichess-Skala; `chesscomEstimate` ist derselbe Wert grob auf der Chess.com-Skala (ChessGoals-Tabelle, Issue #62). Bot-Elo ist Chess.com-Skala.
+
 - Bewertungen (`Eval`) immer aus Sicht von Weiß: `cp` oder `mate`. `mate: 0` heißt, die Seite am Zug ist matt.
 - `winPercent` = Gewinnwahrscheinlichkeit von Weiß (0–100), `winPercentLoss` = Verlust für den Ziehenden.
 - `lines` eines Zugs gehören zur Stellung **vor** dem Zug (damit Retry-Modus und „bester Zug“-Pfeil funktionieren).

@@ -89,3 +89,11 @@ def test_weak_maia_plays_varied_legal_moves(levels):
 def test_without_nets_maia_is_unavailable():
     with pytest.raises(EngineUnavailable):
         Maia(FAKE_LC0, {}).__enter__()
+
+
+def test_chesscom_estimate_stays_in_range():
+    from analysis.rating_scale import chesscom_estimate
+
+    assert chesscom_estimate(1490) == 1100
+    assert chesscom_estimate(400) == 100  # the table extended below would go negative
+    assert chesscom_estimate(3200) == 3000

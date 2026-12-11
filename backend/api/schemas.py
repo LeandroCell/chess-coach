@@ -399,7 +399,11 @@ class Puzzle(ApiModel):
         description="UCI move the frontend plays automatically before the player moves"
     )
     player_color: Color
-    rating: int
+    rating: int = Field(description="Difficulty on the Lichess puzzle scale")
+    chesscom_estimate: int = Field(
+        description="The same difficulty roughly on the Chess.com scale (ChessGoals table, "
+        "see backend/analysis/rating_scale.py)"
+    )
     themes: list[str]
     game_url: str | None
 
@@ -436,7 +440,8 @@ class PuzzleAttemptResult(ApiModel):
 
 
 class PuzzleRating(ApiModel):
-    rating: float
+    rating: float = Field(description="Own puzzle rating on the Lichess puzzle scale")
+    chesscom_estimate: int = Field(description="The same rating roughly on the Chess.com scale")
     deviation: float
     volatility: float
     attempts: int
