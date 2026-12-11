@@ -19,7 +19,7 @@ import { WinCelebration } from '../board/WinCelebration.tsx'
 import '../board/play.css'
 import { perspective, terminationLabel, timeControlLabel } from './gameList.ts'
 import { useSettings } from '../settings/useSettings.ts'
-import { myUsername } from '../settings/settings.ts'
+import { useMe } from './useMe.ts'
 import { OpeningLabel } from './OpeningLabel.tsx'
 import {
   clocksAt,
@@ -72,7 +72,8 @@ export function GameReplay({ gameId, onBack }: { gameId: string; onBack: () => v
 function ReplayView({ game, onBack }: { game: GameDetail; onBack: () => void }) {
   const [ply, setPly] = useState(0)
   const { settings } = useSettings()
-  const side = perspective(game, myUsername(settings))
+  const me = useMe()
+  const side = perspective(game, me.name)
   const [orientation, setOrientation] = useState<Side>(side?.myColor ?? 'white')
 
   const { moves, initialFen } = game

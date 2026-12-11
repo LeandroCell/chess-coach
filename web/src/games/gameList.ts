@@ -11,22 +11,55 @@ export interface Perspective {
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-/**
- * The account the list is about: the configured username, or else the one
- * that appears in most games. Null when there is no clear answer.
- */
-export function homePlayer(games: readonly GameSummary[], configured?: string): string | null {
-  if (configured) return configured
-  const counts = new Map<string, number>()
-  for (const g of games) {
+/** Spelling of `name` as it appears in the games, or null if it never does. */
+function inGames(games: readonly GameSummary[], name: string): string | null {
+  for (const g of games)
+    for (const player of [g.white.username, g.black.username]) if (same(player, name)) return player
+  return null
+}
+
+/** The player in most games (spelled as in the games), or null without a clear answer. */
+function mostFrequent(games: readonly GameSummary[]): string | null {
+  const counts = new Map<string, { name: string; count: number }>()
+  for (const g of games)
     for (const name of [g.white.username, g.black.username]) {
       const key = name.toLowerCase()
-      counts.set(key, (counts.get(key) ?? 0) + 1)
+      const entry = counts.get(key) ?? { name, count: 0 }
+      entry.count++
+      counts.set(key, entry)
     }
+  const ranked = [...counts.values()].sort((a, b) => b.count - a.count)
+  if (ranked.length === 0 || ranked[0].count === ranked[1]?.count) return null
+  return ranked[0].name
+}
+
+/**
+ * Who the user is. The configured name wins when it appears in the games
+ * (spelled as there); a name that appears nowhere (typo, other browser with
+ * other settings) loses to the player in most games, because the imported
+ * games are the user's own. Without games the configured name is all there is.
+ */
+export function homePlayer(games: readonly GameSummary[], configured?: string): string | null {
+  const name = configured?.trim()
+  if (name) {
+    const found = inGames(games, name)
+    if (found) return found
   }
-  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1])
-  if (ranked.length === 0 || ranked[0][1] === ranked[1]?.[1]) return null
-  return ranked[0][0]
+  return mostFrequent(games) ?? (name || null)
+}
+
+/**
+ * The configured name and the one found in the games, when they differ (not
+ * only in case), so settings can offer the right one. Null when all is well.
+ */
+export function nameMismatch(
+  games: readonly GameSummary[],
+  configured: string | null | undefined,
+): { configured: string; found: string } | null {
+  const name = configured?.trim()
+  if (!name || inGames(games, name)) return null
+  const found = mostFrequent(games)
+  return found ? { configured: name, found } : null
 }
 
 /** The game seen from `me`'s side, or null if `me` did not play in it. */

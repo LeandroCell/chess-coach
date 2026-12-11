@@ -7,10 +7,10 @@ import { GameReplay } from './games/GameReplay.tsx'
 import { PuzzlePage } from './puzzles/PuzzlePage.tsx'
 import { useAutoImport } from './games/useAutoImport.ts'
 import { AchievementsPage } from './stats/AchievementsPage.tsx'
-import { myUsername } from './settings/settings.ts'
 import { SettingsPage } from './settings/SettingsPage.tsx'
 import { setSpeechVolume, stopSpeaking } from './explain/speech.ts'
 import { useSettings } from './settings/useSettings.ts'
+import { useMe } from './games/useMe.ts'
 
 /** Main tabs; settings always stay last (far right). */
 const VIEWS = [
@@ -41,7 +41,9 @@ export default function App() {
     document.addEventListener('visibilitychange', onHide)
     return () => document.removeEventListener('visibilitychange', onHide)
   }, [])
-  const imports = useAutoImport(myUsername(settings), {
+  const me = useMe()
+  // Wait for the name check, so a misspelt setting never starts an import.
+  const imports = useAutoImport(me.ready ? me.name : null, {
     enabled: settings.autoImport,
     intervalMinutes: settings.autoImportMinutes,
   })

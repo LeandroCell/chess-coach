@@ -1,7 +1,6 @@
 import type { DailyPlan, DailyTask } from '../api/schema.gen.ts'
 import { ProfileInsights, type InsightActions } from '../profile/ProfileInsights.tsx'
-import { myUsername } from '../settings/settings.ts'
-import { useSettings } from '../settings/useSettings.ts'
+import { useMe } from '../games/useMe.ts'
 import { useProfile } from '../stats/useProfile.ts'
 import { dayProgress, nextTask, TASK_COLOR, taskDone, taskStart, taskText } from './daily.ts'
 import './dashboard.css'
@@ -15,9 +14,8 @@ const dayFormat = new Intl.DateTimeFormat('de-DE', {
 
 /** Start page: today's training plan and what the profile says to work on. */
 export function DashboardPage({ actions }: { actions: InsightActions }) {
-  const { settings } = useSettings()
   const daily = useDaily()
-  const username = myUsername(settings)
+  const { name: username } = useMe()
   const profile = useProfile(username)
 
   return (

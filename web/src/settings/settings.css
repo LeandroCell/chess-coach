@@ -365,3 +365,14 @@
     transition: none;
   }
 }
+
+/* Configured Chess.com name that appears in no imported game. */
+.settings-warning {
+  margin: 0.2rem 0 0.4rem;
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid var(--q-inaccuracy);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: color-mix(in srgb, var(--q-inaccuracy) 10%, var(--row));
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
