@@ -1,0 +1,266 @@
+.dashboard {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 68rem;
+  margin-inline: auto;
+}
+
+.dashboard-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  margin-top: 0.8rem;
+}
+
+.dashboard-section h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.dashboard-section span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* --- Daily plan --- */
+.daily-card {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 1.8rem;
+  align-items: center;
+  padding: 1.5rem 1.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      ellipse 40% 130% at 0% 50%,
+      color-mix(in srgb, var(--accent) 26%, transparent),
+      transparent 70%
+    ),
+    var(--panel-bg);
+}
+
+.day-done {
+  background:
+    radial-gradient(
+      ellipse 40% 130% at 0% 50%,
+      color-mix(in srgb, var(--win) 26%, transparent),
+      transparent 70%
+    ),
+    var(--panel-bg);
+}
+
+.day-ring {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.day-ring svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ring-track,
+.ring-fill {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.ring-track {
+  stroke: var(--row);
+}
+
+.ring-fill {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+
+.day-done .ring-fill {
+  stroke: var(--win) !important;
+}
+
+.day-ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-ring-center strong {
+  font-size: 3.2rem;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.day-ring-check {
+  color: var(--win);
+}
+
+.day-ring-center span {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.day-ring-center small {
+  margin-top: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--row);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.daily-body h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+.daily-date {
+  margin: 0 0 0.1rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.daily-status {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+}
+
+.daily-tasks {
+  display: grid;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+  transition: border-color 0.15s;
+}
+
+.daily-task:hover {
+  border-color: color-mix(in srgb, var(--task) 50%, transparent);
+}
+
+.task-check {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--task);
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+}
+
+.task-done .task-check {
+  background: var(--task);
+}
+
+.task-done .task-main strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.task-main {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.task-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.task-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-why {
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+.task-bar {
+  height: 5px;
+  margin-top: 0.3rem;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.task-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--task);
+}
+
+.task-start {
+  min-width: 5.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  font-weight: 600;
+}
+
+.task-start:hover {
+  background: var(--hover);
+}
+
+.daily-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 1rem;
+}
+
+.daily-go {
+  padding: 0.65rem 1.3rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 6px 20px -8px var(--accent);
+}
+
+.daily-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+@media (max-width: 720px) {
+  .daily-card {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+
+  .day-ring {
+    width: 11rem;
+    justify-self: center;
+  }
+}

@@ -87,7 +87,7 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - Reiter „Errungenschaften“ (`src/stats/AchievementsPage.tsx`) ist ein Trophäenraum. Er lädt alle Partien (`useAllGames`, Seiten à 200) und das Spielerprofil (`useProfile`, `GET /api/profile`):
   - Spielerkarte: Schach-Rang aus Trophäenpunkten (Bauer bis König, `rankFor`), Rating-Verlauf, Serien (`records.ts` `overview`).
   - „Fast geschafft“ (`almostThere`), Rekorde (`records`), 23 Errungenschaften in fünf Gruppen mit Stufen Bronze bis Diamant als Sechseck-Medaillen (`achievements.ts`, Metallfarben als Tokens `--bronze` … `--diamond` in `index.css`); geheime bleiben verdeckt, bis sie freigeschaltet sind.
-  - „Wo du Punkte liegen lässt“ aus dem Profil: Partiephasen, verpasste Motive (`motifName`), Zeitnot.
+  - „Wo du Punkte liegen lässt“ = `ProfileInsights` (`src/profile/`, Modus `full`): Genauigkeit als Halbkreis-Anzeige mit Kurve (Punkte öffnen die Partie), Aufteilung nach Farbe und Modus, beste/schwächste Partie; „Darauf solltest du dich konzentrieren“ (`focusList`: Motiv, teuerste Phase, Zeitnot oder Patzer, je mit Übungsknopf); Phasen als gestapelte Balken (Ungenauigkeit/Fehler/Patzer pro 10 Züge); verpasste Motive mit Tipps (`motifTip`); Zeitnot; Eröffnungen, die laufen, und Baustellen (Varianten zur Familie zusammengefasst). Logik in `insights.ts` mit Tests.
   - Rating pro Chess.com-Modus (Bullet, Blitz, Rapid, Täglich; `ratings.ts`, `RatingSection.tsx`): eigene Wertung aus den Partien, Verlauf als Diagramm, Veränderung und Ø pro Partie für 7 Tage, 30 Tage, 3 Monate, 1 Jahr oder gesamt (Startwert = letzte Partie vor dem Zeitraum).
   - Eröffnungs-Abspieler (`OpeningPlayer.tsx`) in der Theorie-Karte: Buchlinie aus `openingTheory.ts`, fortgesetzt mit der Stockfish-Hauptvariante bis 10 Züge (`useTheoryLine`, kursiv markiert), jeder Zug erklärt aus chess.js-Fakten (`openingMoves.ts`: Entwicklung, Zentrum, Fianchetto, Fesselung, Angriff, Rochade, Schlagen). Eröffnungen selbst erkennen und echte Theorie-Linien liefern soll das Backend (Issue #73); Chess.com benennt z. B. London nur „Queen's Pawn Opening“.
   - Eine Eröffnungstabelle (Klick auf eine Eröffnung zeigt Idee, Hauptlinie, Pläne und Merksatz aus `openingTheory.ts`, handgeschrieben, Linien per Test auf Legalität geprüft; Klick auf eine Variante zeigt deren Idee) mit Partien, Siegen/Remis/Niederlagen und Gewinnrate, aufklappbar nach Varianten (`openingStats.ts`).
@@ -118,9 +118,14 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - Ablauf ohne UI in `puzzle.ts` (mit Tests), Themennamen deutsch (`themeLabels`).
 - Achtung: chessground bindet Maus-Ereignisse nur, wenn das Brett beim Erzeugen interaktiv ist. Darum bekommt das Brett während des Gegnerzugs eine leere `dests`-Map statt `undefined`.
 
+## Heute (Dashboard)
+
+- Reiter „Heute“ (`src/dashboard/DashboardPage.tsx`) ist die Startseite, ganz links. Tagesplan aus `GET /api/daily` (`useDaily`): Ring mit einem Bogen pro Aufgabe (`DayRing`, Farben `TASK_COLOR`), je Aufgabe Balken und „Starten“. Darunter `ProfileInsights` im Modus `summary` (Genauigkeit und Fokus). Logik in `daily.ts` mit Tests.
+- „Starten“/„Üben“ öffnet die Puzzles mit passendem Training (`PuzzlePage` Prop `start`, `trainingOptions`/`trainingFor` in `puzzle.ts`; Motive ohne eigenen Knopf bekommen einen).
+
 ## Offene Backend-Anbindungen (Endpunkte fertig, Fixtures in `contracts/fixtures/`)
 
-- **Dashboard mit Tagesplan:** `GET /api/daily` und `GET /api/profile`. Der Reiter „Errungenschaften“ soll seine Zahlen dann vom Profil holen.
+- Der Reiter „Errungenschaften“ soll mehr Zahlen vom Profil holen statt selbst zu zählen.
 - **Erklärungen per Sprachmodell** in der Wiedergabe, eigene Texte als Ersatz.
 - **Retry-Modus:** an einer Fehlerstelle aus der Analyse den besseren Zug selbst finden.
 - Puzzles lokal: `scripts/download-puzzles.sh`, dann in `backend/` `uv run python -m puzzles.lichess --limit 50000`.

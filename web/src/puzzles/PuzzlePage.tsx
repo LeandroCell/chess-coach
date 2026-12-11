@@ -19,7 +19,10 @@ import {
   solutionSan,
   startPuzzle,
   themeLabels,
-  TRAINING,
+  trainingFor,
+  trainingOptions,
+  type PuzzleStart,
+  type TrainingOption,
   triggerPlayed,
   type PuzzleState,
 } from './puzzle.ts'
@@ -44,9 +47,10 @@ const toSquares = (uci: string): [Square, Square] => [
 ]
 
 /** Puzzle trainer: Lichess puzzles near the own rating, or own mistakes as repetition. */
-export function PuzzlePage() {
+export function PuzzlePage({ start }: { start?: PuzzleStart | null } = {}) {
   const { settings } = useSettings()
-  const [training, setTraining] = useState(TRAINING[0].id)
+  const options = trainingOptions(start)
+  const [training, setTraining] = useState((start && trainingFor(start, options)) ?? options[0].id)
   const [state, setState] = useState<PuzzleState | null>(null)
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
   const [rating, setRating] = useState<PuzzleRating | null>(null)
@@ -68,7 +72,7 @@ export function PuzzlePage() {
   const next = useCallback(
     async (choice = training) => {
       const id = ++puzzleRef.current
-      const option = TRAINING.find((t) => t.id === choice) ?? TRAINING[0]
+      const option = options.find((t) => t.id === choice) ?? options[0]
       setState(null)
       setError(null)
       setShowSolution(false)
@@ -103,6 +107,8 @@ export function PuzzlePage() {
           setLoad({ kind: 'error', message: 'Backend nicht erreichbar.' })
       }
     },
+    // options only change with `start`, which keys this page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [training],
   )
 
@@ -122,6 +128,7 @@ export function PuzzlePage() {
       <section className="puzzles">
         <PuzzleHeader
           rating={rating}
+          options={options}
           training={training}
           onTraining={(t) => {
             setTraining(t)
@@ -246,6 +253,7 @@ export function PuzzlePage() {
     <section className="puzzles">
       <PuzzleHeader
         rating={rating}
+        options={options}
         training={training}
         onTraining={(t) => {
           setTraining(t)
@@ -405,10 +413,12 @@ const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 
 function PuzzleHeader({
   rating,
+  options,
   training,
   onTraining,
 }: {
   rating: PuzzleRating | null
+  options: readonly TrainingOption[]
   training: string
   onTraining: (id: string) => void
 }) {
@@ -424,7 +434,7 @@ function PuzzleHeader({
         )}
       </div>
       <div className="segmented puzzle-training" role="group" aria-label="Training">
-        {TRAINING.map((t) => (
+        {options.map((t) => (
           <button
             key={t.id}
             className={t.id === training ? 'active' : undefined}

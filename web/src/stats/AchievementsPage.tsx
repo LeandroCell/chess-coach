@@ -14,10 +14,12 @@ import {
   type MyGame,
 } from './achievements.ts'
 import { openingStats, winRate, type Record3 } from './openingStats.ts'
-import { motifName, overview, records, type Overview } from './records.ts'
+import { overview, records, type Overview } from './records.ts'
 import { useAllGames } from './useAllGames.ts'
 import { useProfile } from './useProfile.ts'
+import { ProfileInsights, type InsightActions } from '../profile/ProfileInsights.tsx'
 import { OpeningPlayer } from './OpeningPlayer.tsx'
+import { Sparkline } from './Sparkline.tsx'
 import { theoryFor } from './openingTheory.ts'
 import { RatingSection } from './RatingSection.tsx'
 import { MODES, playedModes, ratingSeries } from './ratings.ts'
@@ -45,7 +47,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', {
 })
 
 /** Trophy room: rank and rating, records, achievements, weak spots and openings. */
-export function AchievementsPage() {
+export function AchievementsPage({ actions }: { actions: InsightActions }) {
   const load = useAllGames()
   const { settings } = useSettings()
   const me =
@@ -61,17 +63,19 @@ export function AchievementsPage() {
       </p>
     )
   }
-  return <Stats games={load.games} me={me} profile={profile} />
+  return <Stats games={load.games} me={me} profile={profile} actions={actions} />
 }
 
 function Stats({
   games,
   me,
   profile,
+  actions,
 }: {
   games: readonly GameSummary[]
   me: string
   profile: PlayerProfile | null
+  actions: InsightActions
 }) {
   const mine = useMemo(() => myGames(games, me), [games, me])
   const list = useMemo(() => achievements({ games: mine, profile }), [mine, profile])
@@ -132,7 +136,15 @@ function Stats({
 
       <Trophies list={list} />
 
-      {profile && profile.gamesAnalyzed > 0 && <WeakSpots profile={profile} />}
+      {profile && profile.gamesAnalyzed > 0 && (
+        <section>
+          <header className="stats-heading">
+            <h2>Wo du Punkte liegen lässt</h2>
+            <span className="stats-count">aus der Stockfish-Analyse deiner Partien</span>
+          </header>
+          <ProfileInsights profile={profile} mode="full" actions={actions} />
+        </section>
+      )}
 
       <OpeningTable games={games} me={me} />
     </div>
@@ -205,29 +217,6 @@ function PlayerCard({
         </div>
       </dl>
     </section>
-  )
-}
-
-/** Small rating curve; the last point is marked. */
-function Sparkline({ values }: { values: readonly number[] }) {
-  if (values.length < 2) return <div className="sparkline sparkline-empty" />
-  const W = 200
-  const H = 56
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const span = max - min || 1
-  const pts = values.map((v, i) => [
-    (i / (values.length - 1)) * W,
-    H - 4 - ((v - min) / span) * (H - 8),
-  ])
-  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
-  const [lx, ly] = pts.at(-1)!
-  return (
-    <svg className="sparkline" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
-      <path className="spark-area" d={`${line} L${W},${H} L0,${H} Z`} />
-      <path className="spark-line" d={line} />
-      <circle className="spark-dot" cx={lx} cy={ly} r="3.5" />
-    </svg>
   )
 }
 
@@ -324,107 +313,6 @@ function AchievementCard({ achievement: a }: { achievement: Achievement }) {
         )}
       </div>
     </li>
-  )
-}
-
-const PHASES = [
-  { id: 'opening', label: 'Eröffnung' },
-  { id: 'middlegame', label: 'Mittelspiel' },
-  { id: 'endgame', label: 'Endspiel' },
-] as const
-
-/** Where the user loses points, from the analysed games (backend profile). */
-function WeakSpots({ profile }: { profile: PlayerProfile }) {
-  const phases = PHASES.map((p) => ({ ...p, stats: profile.phases[p.id] }))
-  const worst = Math.max(0.1, ...phases.map((p) => p.stats.averageWinPercentLoss ?? 0))
-  const weakest = [...phases].sort(
-    (a, b) => (b.stats.averageWinPercentLoss ?? 0) - (a.stats.averageWinPercentLoss ?? 0),
-  )[0]
-  const motifs = [...profile.motifs].sort((a, b) => b.missed - a.missed).slice(0, 6)
-  const tt = profile.timeTrouble
-  const rate = (errors: number, moves: number) => (moves ? (errors / moves) * 100 : 0)
-  const inTrouble = rate(tt.errors, tt.moves)
-  const otherwise = rate(tt.errorsOtherwise, tt.movesOtherwise)
-
-  return (
-    <section>
-      <header className="stats-heading">
-        <h2>Wo du Punkte liegen lässt</h2>
-        <span className="stats-count">
-          aus {profile.gamesAnalyzed} analysierten Partien
-          {profile.averageAccuracy != null &&
-            ` · Ø ${profile.averageAccuracy.toFixed(1)} % Genauigkeit`}
-        </span>
-      </header>
-      <div className="weak-grid">
-        <article className="weak-card">
-          <h3>Partiephasen</h3>
-          <p className="weak-lead">
-            Am meisten verlierst du im <strong>{weakest.label}</strong>.
-          </p>
-          {phases.map((p) => (
-            <div key={p.id} className={`phase${p.id === weakest.id ? ' phase-worst' : ''}`}>
-              <span>{p.label}</span>
-              <span className="phase-bar">
-                <span
-                  style={{ width: `${((p.stats.averageWinPercentLoss ?? 0) / worst) * 100}%` }}
-                />
-              </span>
-              <span className="phase-value">
-                {(p.stats.averageWinPercentLoss ?? 0).toFixed(1)} %
-              </span>
-            </div>
-          ))}
-          <p className="weak-note">Ø verlorene Gewinnchance pro Zug</p>
-        </article>
-
-        <article className="weak-card">
-          <h3>Verpasste Taktik</h3>
-          {motifs.length === 0 ? (
-            <p className="weak-lead">Noch keine verpassten Motive erkannt.</p>
-          ) : (
-            <>
-              <p className="weak-lead">
-                Trainiere zuerst <strong>{motifName(motifs[0].motif)}</strong>.
-              </p>
-              <ul className="motif-list">
-                {motifs.map((m) => (
-                  <li key={m.motif}>
-                    <span>{motifName(m.motif)}</span>
-                    <span className="motif-count">{m.missed}×</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </article>
-
-        <article className="weak-card">
-          <h3>Zeitnot</h3>
-          <p className="weak-lead">
-            {tt.moves === 0
-              ? 'Kaum Züge in Zeitnot, sehr gut.'
-              : inTrouble > otherwise * 1.5
-                ? 'In Zeitnot patzt du deutlich öfter. Teil dir die Uhr besser ein.'
-                : 'Zeitnot wirft dich kaum aus der Bahn.'}
-          </p>
-          <div className="tt-compare">
-            <div>
-              <strong className="bad">{inTrouble.toFixed(0)} %</strong>
-              <span>Fehler in Zeitnot</span>
-            </div>
-            <div>
-              <strong>{otherwise.toFixed(0)} %</strong>
-              <span>Fehler sonst</span>
-            </div>
-            <div>
-              <strong>{tt.gamesLostOnTime}</strong>
-              <span>auf Zeit verloren</span>
-            </div>
-          </div>
-        </article>
-      </div>
-    </section>
   )
 }
 
