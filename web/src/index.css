@@ -161,6 +161,16 @@ h1 {
   color: var(--text);
 }
 
+/* Tabs are links (own address per tab, issue #95); look like the buttons they were. */
+a.tab {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.tab:not(.tab-active):hover {
+  background: var(--hover);
+}
+
 .tab-active,
 .tab-active:hover {
   background: var(--accent);
