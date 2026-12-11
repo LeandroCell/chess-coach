@@ -1467,6 +1467,10 @@
                   "$ref": "#/components/schemas/Motif"
                 },
                 "description": "Motifs in the best line (lines[0]) when the move is an inaccuracy, mistake or blunder; empty otherwise"
+              },
+              "quality": {
+                "$ref": "#/components/schemas/MoveQuality",
+                "description": "Like Chess.com's Game Review; classification keeps the Lichess thresholds"
               }
             },
             "required": [
@@ -1478,7 +1482,8 @@
               "lines",
               "phase",
               "inTimeTrouble",
-              "missedMotifs"
+              "missedMotifs",
+              "quality"
             ]
           }
         ]
@@ -1594,6 +1599,10 @@
                 "type": "null"
               }
             ]
+          },
+          "qualityCounts": {
+            "$ref": "#/components/schemas/SideQualityCounts",
+            "description": "How often each move quality occurs"
           }
         },
         "required": [
@@ -1608,7 +1617,8 @@
           "moves",
           "criticalMoments",
           "phases",
-          "timeTrouble"
+          "timeTrouble",
+          "qualityCounts"
         ]
       },
       "EvaluateRequest": {
@@ -1879,6 +1889,84 @@
           "loc",
           "msg",
           "type"
+        ]
+      },
+      "MoveQuality": {
+        "type": "string",
+        "enum": [
+          "brilliant",
+          "great",
+          "best",
+          "excellent",
+          "good",
+          "book",
+          "inaccuracy",
+          "mistake",
+          "miss",
+          "blunder"
+        ],
+        "description": "Move quality like Chess.com's Game Review (see backend/analysis/quality.py)"
+      },
+      "QualityCounts": {
+        "properties": {
+          "brilliant": {
+            "type": "integer"
+          },
+          "great": {
+            "type": "integer"
+          },
+          "best": {
+            "type": "integer"
+          },
+          "excellent": {
+            "type": "integer"
+          },
+          "good": {
+            "type": "integer"
+          },
+          "book": {
+            "type": "integer"
+          },
+          "inaccuracy": {
+            "type": "integer"
+          },
+          "mistake": {
+            "type": "integer"
+          },
+          "miss": {
+            "type": "integer"
+          },
+          "blunder": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brilliant",
+          "great",
+          "best",
+          "excellent",
+          "good",
+          "book",
+          "inaccuracy",
+          "mistake",
+          "miss",
+          "blunder"
+        ]
+      },
+      "SideQualityCounts": {
+        "properties": {
+          "white": {
+            "$ref": "#/components/schemas/QualityCounts"
+          },
+          "black": {
+            "$ref": "#/components/schemas/QualityCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "white",
+          "black"
         ]
       },
       "GamePhase": {

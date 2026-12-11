@@ -186,6 +186,39 @@ class MoveRef(ApiModel):
     san: str
 
 
+class MoveQuality(StrEnum):
+    """Move quality like Chess.com's Game Review (see backend/analysis/quality.py)"""
+
+    BRILLIANT = "brilliant"
+    GREAT = "great"
+    BEST = "best"
+    EXCELLENT = "excellent"
+    GOOD = "good"
+    BOOK = "book"
+    INACCURACY = "inaccuracy"
+    MISTAKE = "mistake"
+    MISS = "miss"
+    BLUNDER = "blunder"
+
+
+class QualityCounts(ApiModel):
+    brilliant: int
+    great: int
+    best: int
+    excellent: int
+    good: int
+    book: int
+    inaccuracy: int
+    mistake: int
+    miss: int
+    blunder: int
+
+
+class SideQualityCounts(ApiModel):
+    white: QualityCounts
+    black: QualityCounts
+
+
 class GamePhase(StrEnum):
     """Game phase as Lichess divides a game (scalachess Divider)"""
 
@@ -226,6 +259,9 @@ class AnalyzedMove(GameMove):
     phase: GamePhase
     in_time_trouble: bool
     missed_motifs: list[Motif]
+    quality: MoveQuality = Field(
+        description="Like Chess.com's Game Review; classification keeps the Lichess thresholds"
+    )
 
 
 class CriticalMoment(ApiModel):
@@ -260,6 +296,7 @@ class GameAnalysis(ApiModel):
     critical_moments: list[CriticalMoment] = Field(description="3-5 turning points, ordered by ply")
     phases: GamePhases
     time_trouble: TimeTrouble | None
+    quality_counts: SideQualityCounts = Field(description="How often each move quality occurs")
 
 
 class EvaluateRequest(ApiModel):

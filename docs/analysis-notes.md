@@ -38,6 +38,22 @@ Das gilt nur, wenn **beide** Bewertungen Centipawns sind. Ist ein Matt beteiligt
 
 `winPercentLoss` im Vertrag ist der Verlust in `winPercent`-Prozentpunkten aus Sicht des Ziehenden, mindestens 0. Er wird immer angegeben, auch wenn ein Matt beteiligt ist (dann mit den ±1000-cp-Werten).
 
+## Zugqualität wie bei Chess.com (Feld `quality`, Issue #60)
+
+Zusätzlich zur Klassifikation oben, die bleibt (Genauigkeit, Profil und Puzzles bauen darauf). Code: `backend/analysis/quality.py`, gleiche Regeln wie im Web (`web/src/analysis/moveQuality.ts`).
+
+| Qualität | Regel (Verlust in Gewinnprozent-Punkten) |
+|---|---|
+| Buch | Stellung nach dem Zug im Eröffnungsbuch, Verlust < 5 (ohne Eröffnungs-DB nie) |
+| Verpasst | Verlust ≥ 10, der Gegnerzug davor verlor ≥ 10, Ziehender danach noch ≥ 35 % |
+| Patzer / Fehler / Ungenauigkeit | ≥ 20 / ≥ 10 / ≥ 5 (Chess.com: Expected Points 0,20 / 0,10 / 0,05) |
+| Gut | > 2 |
+| Brillant | ≤ 2, Figurenopfer in der eigenen Engine-Linie (nach Antwort und eigenem Folgezug ≥ 2 Bauern weniger), vorher < 90 %, danach ≥ 45 % |
+| Großartig | bester Zug, zweitbeste Linie ≥ 15 Punkte schlechter, danach ≥ 45 % |
+| Bester / Exzellent | bester Zug (oder Verlust ≤ 0,5) / sonst ≤ 2 |
+
+Quelle der Schwellen: Chess.com-Hilfe „How are moves classified?“ (Expected Points; Chess.com rechnet zusätzlich mit dem Rating, wir nicht). Brillant, Großartig und Verpasst sind eigene Regeln. Gespeicherte Analysen bekommen das Feld beim Abruf nachgerüstet.
+
 ## Genauigkeit pro Zug
 
 `AccuracyPercent.fromWinPercents(before, after)`, beide `winPercent` aus Sicht des Ziehenden:

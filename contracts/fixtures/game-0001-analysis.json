@@ -73,7 +73,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 2,
@@ -130,7 +131,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 3,
@@ -187,7 +189,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 4,
@@ -244,7 +247,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 5,
@@ -301,7 +305,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 6,
@@ -358,7 +363,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "inaccuracy"
     },
     {
       "ply": 7,
@@ -415,7 +421,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "mistake"
     },
     {
       "ply": 8,
@@ -472,7 +479,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 9,
@@ -529,7 +537,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "blunder"
     },
     {
       "ply": 10,
@@ -590,7 +599,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 11,
@@ -633,7 +643,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 12,
@@ -674,7 +685,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 13,
@@ -727,7 +739,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     },
     {
       "ply": 14,
@@ -764,7 +777,8 @@
       ],
       "phase": "opening",
       "inTimeTrouble": false,
-      "missedMotifs": []
+      "missedMotifs": [],
+      "quality": "best"
     }
   ],
   "criticalMoments": [
@@ -816,6 +830,32 @@
       "errors": 0,
       "movesOtherwise": 7,
       "errorsOtherwise": 1
+    }
+  },
+  "qualityCounts": {
+    "white": {
+      "brilliant": 0,
+      "great": 0,
+      "best": 5,
+      "excellent": 0,
+      "good": 0,
+      "book": 0,
+      "inaccuracy": 0,
+      "mistake": 1,
+      "miss": 0,
+      "blunder": 1
+    },
+    "black": {
+      "brilliant": 0,
+      "great": 0,
+      "best": 6,
+      "excellent": 0,
+      "good": 0,
+      "book": 0,
+      "inaccuracy": 1,
+      "mistake": 0,
+      "miss": 0,
+      "blunder": 0
     }
   }
 }
