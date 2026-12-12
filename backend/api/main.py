@@ -20,6 +20,7 @@ from pydantic import BaseModel, WithJsonSchema
 from analysis.engine import Engine, SharedEngine
 from analysis.jobs import default_engine
 from analysis.maia import Maia, default_maia
+from analysis.own_engine import default_own_engine
 from api import analysis, bot, daily, explain, games, imports, profile, puzzles
 from db.session import database_url, make_engine, make_session_factory
 from explain.providers import Provider, configured_provider
@@ -103,6 +104,7 @@ def create_app(
     engine_factory: Callable[[], Engine] = default_engine,
     explain_provider_factory: Callable[[], Provider] = configured_provider,
     maia_factory: Callable[[], Maia] = default_maia,
+    own_engine_factory: Callable[[], Engine] = default_own_engine,
 ) -> FastAPI:
     """Tests pass their own database URL, a Chess.com client without network, a fake
     engine and a fake language model."""
@@ -128,7 +130,10 @@ def create_app(
         app.state.bot_engine = SharedEngine(engine_factory)
         # Maia (Lc0) for human-like bot moves; missing Lc0 or nets means Stockfish only.
         app.state.maia = SharedEngine(maia_factory)
+        # Our own Rust engine (engine/) as a further opponent; missing OWN_ENGINE_PATH: off.
+        app.state.own_engine = SharedEngine(own_engine_factory)
         yield
+        app.state.own_engine.close()
         app.state.maia.close()
         app.state.quick_engine.close()
         app.state.bot_engine.close()

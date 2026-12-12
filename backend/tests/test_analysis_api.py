@@ -2,6 +2,7 @@ import json
 import sys
 from pathlib import Path
 
+import chess
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
@@ -423,10 +424,41 @@ def test_bot_engines_lists_what_can_play(tmp_path, client):
     assert stockfish_only[1]["engine"] == "maia"
     assert not stockfish_only[1]["available"]
     assert "LC0_PATH" in stockfish_only[1]["detail"]
+    assert stockfish_only[2]["engine"] == "own"
+    assert not stockfish_only[2]["available"]
+    assert "OWN_ENGINE_PATH" in stockfish_only[2]["detail"]
 
     app_dir = tmp_path / "maia-app"
     app_dir.mkdir()
     with maia_client(app_dir) as maia:
-        _, info = maia.get("/api/bot/engines").json()["engines"]
+        _, info, _ = maia.get("/api/bot/engines").json()["engines"]
     assert info["available"] and info["detail"] is None
     assert info["maxElo"] == 514  # maia-1100 ~ Chess.com 514
+
+
+def test_bot_own_engine_only_on_request(tmp_path, client, monkeypatch):
+    body = {"fen": START_FEN, "elo": 1500, "engine": "own"}
+    response = client.post("/api/bot/move", json=body)
+    assert response.status_code == 503
+    assert "OWN_ENGINE_PATH" in response.json()["detail"]
+
+    monkeypatch.setenv("CHESS_COACH_BOT_MOVETIME", "0.05")
+    app_dir = tmp_path / "own-app"
+    app_dir.mkdir()
+    # The fake UCI engine stands in for our Rust engine.
+    with make_client(
+        app_dir, lambda: Engine(FAKE_ENGINE), own_engine_factory=lambda: Engine(FAKE_ENGINE)
+    ) as own:
+        reply = own.post("/api/bot/move", json=body).json()
+        assert reply["engine"] == "own"
+        assert chess.Move.from_uci(reply["move"]["uci"]) in chess.Board().legal_moves
+        auto = own.post("/api/bot/move", json={**body, "engine": "auto"}).json()
+        assert auto["engine"] == "stockfish"  # auto never picks our engine
+        info = own.get("/api/bot/engines").json()["engines"][2]
+    assert info == {
+        "engine": "own",
+        "available": True,
+        "minElo": 100,
+        "maxElo": 3200,
+        "detail": None,
+    }

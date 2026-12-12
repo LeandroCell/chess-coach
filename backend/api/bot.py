@@ -3,7 +3,8 @@ available engines (issues #37, #64).
 
 With engine "auto", up to the strongest Maia net (about 1725 Chess.com Elo) Maia plays
 human-like moves if Lc0 and the nets are set up (analysis/maia.py); otherwise and above,
-Stockfish (analysis/bot.py). "maia" and "stockfish" pick one engine.
+Stockfish (analysis/bot.py). "maia" and "stockfish" pick one engine; "own" is our own Rust
+engine (analysis/own_engine.py), only when asked for.
 """
 
 import logging
@@ -14,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Request
 from analysis.bot import MAX_ELO, MIN_ELO, pick_move
 from analysis.engine import EngineUnavailable
 from analysis.maia import max_elo
+from analysis.own_engine import pick_own_move
 from api.schemas import BotEngineInfo, BotEngines, BotMove, BotMoveRequest, Error, MoveRef
 
 router = APIRouter(tags=["bot"])
@@ -43,13 +45,22 @@ def maia_move(request: Request, board: chess.Board, elo: int) -> chess.Move | No
     responses={
         503: {
             "model": Error,
-            "description": "Engine not available (STOCKFISH_PATH or LC0_PATH missing, no "
-            "Maia nets, or the engine failed)",
+            "description": "Engine not available (STOCKFISH_PATH, LC0_PATH or OWN_ENGINE_PATH "
+            "missing, no Maia nets, or the engine failed)",
         }
     },
 )
 def bot_move(body: BotMoveRequest, request: Request) -> BotMove:
     board = chess.Board(body.fen)  # validated in BotMoveRequest
+    if body.engine == "own":
+        try:
+            with request.app.state.own_engine.use() as engine:
+                move = pick_own_move(engine, board, body.elo)
+        except EngineUnavailable as error:
+            raise HTTPException(503, str(error)) from error
+        except Exception as error:  # crashed, timed out or answered an illegal move
+            raise HTTPException(503, f"Own engine failed: {error}") from error
+        return BotMove(move=MoveRef(uci=move.uci(), san=board.san(move)), engine="own")
     if body.engine == "maia":
         try:
             with request.app.state.maia.use() as maia:
@@ -100,4 +111,11 @@ def bot_engines(request: Request) -> BotEngines:
             )
     except Exception as error:
         maia = maia.model_copy(update={"detail": str(error)})
-    return BotEngines(engines=[stockfish, maia])
+
+    own = BotEngineInfo(engine="own", available=True, min_elo=MIN_ELO, max_elo=MAX_ELO, detail=None)
+    try:
+        with request.app.state.own_engine.use():
+            pass
+    except Exception as error:
+        own = own.model_copy(update={"available": False, "detail": str(error)})
+    return BotEngines(engines=[stockfish, maia, own])

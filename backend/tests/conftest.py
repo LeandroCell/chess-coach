@@ -42,6 +42,13 @@ def no_maia(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_own_engine(monkeypatch):
+    """Our own Rust engine stays off unless a test sets it up, even if backend/.env
+    points to a build of it."""
+    monkeypatch.setenv("OWN_ENGINE_PATH", "")
+
+
+@pytest.fixture(autouse=True)
 def no_opening_book(monkeypatch, tmp_path_factory):
     """Tests name openings only with their own small book, even if backend/data/openings
     holds the downloaded one."""

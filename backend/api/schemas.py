@@ -378,14 +378,15 @@ def _playable_position(fen: str) -> str:
 
 # Optional without a "default" in the schema: openapi-typescript would make it required.
 BotEngineChoice = Annotated[
-    Literal["auto", "stockfish", "maia"] | None,
+    Literal["auto", "stockfish", "maia", "own"] | None,
     WithJsonSchema(
         {
             "type": "string",
-            "enum": ["auto", "stockfish", "maia"],
+            "enum": ["auto", "stockfish", "maia", "own"],
             "description": "auto (default): Maia within its range if set up, else Stockfish. "
             "maia: always Maia (above its range like its strongest net); 503 without Maia. "
-            "stockfish: never Maia.",
+            "stockfish: never Maia. own: our own engine (engine/), never chosen by auto; "
+            "503 without OWN_ENGINE_PATH.",
         }
     ),
 ]
@@ -407,8 +408,8 @@ class BotMoveRequest(PositionRequest):
 
 
 BotEngine = Annotated[
-    Literal["stockfish", "maia"],
-    WithJsonSchema({"type": "string", "enum": ["stockfish", "maia"]}),
+    Literal["stockfish", "maia", "own"],
+    WithJsonSchema({"type": "string", "enum": ["stockfish", "maia", "own"]}),
 ]
 
 
@@ -417,7 +418,8 @@ class BotMove(ApiModel):
     1725 Chess.com Elo) if set up, drawn from the net's probabilities; Stockfish limits its
     own strength from 1320 Elo up and plays without limit at 3200, below 1320 a weaker move
     is chosen at random from several engine lines. Below the lowest level of each engine the
-    bot sometimes plays any legal move, the more often the lower the Elo."""
+    bot sometimes plays any legal move, the more often the lower the Elo. Our own engine
+    (only on request) is limited by search depth, not calibrated."""
 
     move: MoveRef
     engine: BotEngine = Field(description="Engine that chose the move")
