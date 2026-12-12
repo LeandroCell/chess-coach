@@ -184,7 +184,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   chesscomUsername: (value) => typeof value === 'string' && value.length <= 50,
   autoImport: isBool,
   autoImportMinutes: oneOf(AUTO_IMPORT_MINUTES),
-  coachElo: inRange(100, 3000),
+  coachElo: inRange(100, 3200),
   coachColor: oneOf(['white', 'black', 'random']),
   coachEngine: oneOf(['auto', 'stockfish', 'maia']),
   speech: isBool,

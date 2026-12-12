@@ -545,7 +545,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
   )
 }
 
-const ELO_STEPS = [400, 800, 1200, 1600, 2000, 2400]
+const ELO_STEPS = [100, 400, 800, 1200, 1600, 2000, 2400, ELO_MAX]
 
 function CoachSetup({
   elo,
