@@ -245,7 +245,7 @@ def test_bot_endpoint_matches_the_fixture_shape(client):
     "payload",
     [
         {"fen": START_FEN, "elo": 99},
-        {"fen": START_FEN, "elo": 3001},
+        {"fen": START_FEN, "elo": 3201},
         {"fen": "not a fen", "elo": 800},
         {"fen": "R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1", "elo": 800},  # checkmated
     ],
@@ -417,7 +417,7 @@ def test_bot_engines_lists_what_can_play(tmp_path, client):
         "engine": "stockfish",
         "available": True,
         "minElo": 100,
-        "maxElo": 3000,
+        "maxElo": 3200,
         "detail": None,
     }
     assert stockfish_only[1]["engine"] == "maia"
