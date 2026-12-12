@@ -123,6 +123,6 @@ Kann parallel laufen, sobald ein Besitzer feststeht (`docs/decisions.md`). Empfo
 - [x] E: Brettdarstellung und FEN-Parser
 - [x] E: Legale Zuggenerierung, Perft-Tests grün
 - [x] E: UCI-Grundgerüst (`uci`, `isready`, `position`, `go`, `stop`, `quit`)
-- [ ] E: Alpha-Beta mit Quiescence-Suche, einfache Bewertung (Material + Feldtabellen)
+- [x] E: Alpha-Beta mit Quiescence-Suche, einfache Bewertung (Material + Feldtabellen)
 - [ ] E: Iterative Deepening, Zeitmanagement, Zugsortierung, Transposition Table
 - [ ] E: Matches gegen gedrosseltes Stockfish, Elo-Schätzung dokumentieren
