@@ -22,6 +22,7 @@ Branches: `e/<thema>`.
 ```bash
 cargo build --release
 cargo test                          # inkl. Perft-Tests
+cargo test --release -- --ignored   # tiefe Perft-Tests
 cargo fmt --check                   # Format
 cargo clippy --all-targets -- -D warnings   # Lint (wie in der CI)
 ```
@@ -31,7 +32,11 @@ cargo clippy --all-targets -- -D warnings   # Lint (wie in der CI)
 - `src/lib.rs` – die Engine als Bibliothek (Name, Version, Module), damit Tests alles direkt aufrufen können
 - `src/types.rs` – `Color`, `PieceKind`, `Piece`, `Square` (a1 = 0, b1 = 1 … h8 = 63)
 - `src/bitboard.rs` – `Bitboard`: Feldmenge als `u64`, Bit n = Feld n; Mengenoperationen, Iteration ab a1
-- `src/board.rs` – `Board`: reine Bitboards (eins pro Figurenart, eins pro Farbe), dazu Zugrecht, Rochaderechte, En-passant-Feld, Zugzähler. `from_fen` meldet Fehler mit Grund (`FenError`), prüft genau einen König pro Seite und keine Bauern auf Reihe 1/8; Zugzähler dürfen fehlen. `to_fen` schreibt immer alle sechs Felder. Rochaderechte werden nicht gegen König-/Turmstellung geprüft (kommt mit der Zuggenerierung).
+- `src/board.rs` – `Board`: reine Bitboards (eins pro Figurenart, eins pro Farbe), dazu Zugrecht, Rochaderechte, En-passant-Feld, Zugzähler. `from_fen` meldet Fehler mit Grund (`FenError`), prüft genau einen König pro Seite und keine Bauern auf Reihe 1/8; Zugzähler dürfen fehlen. `to_fen` schreibt immer alle sechs Felder. `make_move` gibt ein neues Brett zurück (Copy-Make; Zurücknehmen = altes Brett behalten) und pflegt En passant, Rochade-Turm, Umwandlung, Rochaderechte (auch beim Schlagen eines Eckturms) und Zähler. `is_attacked` rechnet vom Feld rückwärts, `in_check`, `king_square`. Rochaderechte aus dem FEN ohne Turm in der Ecke werden nicht verworfen, die Zuggenerierung prüft den Turm.
+- `src/attacks.rs` – Angriffsmengen: Springer, König, Bauer als Tabellen (zur Compile-Zeit per `const fn`), Läufer/Turm/Dame per Strahl bis zur ersten Figur (später ggf. Magic Bitboards, gleiche Schnittstelle)
+- `src/moves.rs` – `Move` (von, nach, Umwandlung, `MoveKind`: normal, Doppelschritt, en passant, Rochade als Königszug e1g1), Ausgabe in UCI-Notation
+- `src/movegen.rs` – `legal_moves`: pseudo-legale Züge, dann jeder ausgeführt und verworfen, wenn der eigene König angegriffen ist (einfach statt schnell); `perft`, `divide` (Zählung pro erstem Zug zur Fehlersuche), `parse_uci`
+- `tests/perft.rs` – Perft der sechs CPW-Stellungen; die tiefen Werte (`deep`, bis 15,8 Mio. Knoten, ~30 s im Debug-Build) sind `#[ignore]`, einmal in der CI bestätigt (PR #115)
 - `src/main.rs` – das Programm, später nur die UCI-Schleife über stdin/stdout
 - `Cargo.toml` – Release-Profil auf Geschwindigkeit (`lto`, `codegen-units = 1`, `panic = "abort"`)
 
