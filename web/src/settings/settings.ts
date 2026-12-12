@@ -114,8 +114,9 @@ export interface Settings {
   coachElo: number
   /** Colour you take against the coach. */
   coachColor: 'white' | 'black' | 'random'
-  /** Which engine plays the coach's moves (`auto`: Maia within its range, else Stockfish). */
-  coachEngine: 'auto' | 'stockfish' | 'maia'
+  /** Which engine plays the coach's moves (`auto`: Maia within its range, else Stockfish;
+   *  `own`: our own Rust engine). */
+  coachEngine: 'auto' | 'stockfish' | 'maia' | 'own'
   /** Coach reads its comments and explanations aloud (browser speech, offline). */
   speech: boolean
   /** Which German voice reads aloud (voices.ts). */
@@ -186,7 +187,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   autoImportMinutes: oneOf(AUTO_IMPORT_MINUTES),
   coachElo: inRange(100, 3200),
   coachColor: oneOf(['white', 'black', 'random']),
-  coachEngine: oneOf(['auto', 'stockfish', 'maia']),
+  coachEngine: oneOf(['auto', 'stockfish', 'maia', 'own']),
   speech: isBool,
   coachVoice: oneOf(ids(VOICES)),
   speechVolume: inRange(0, 3),

@@ -3,7 +3,7 @@ import { api } from '../api/client.ts'
 import type { BotEngineInfo } from '../api/schema.gen.ts'
 
 /** What the player picks; `auto` lets the backend choose (Maia within its range). */
-export type EngineChoice = 'auto' | 'stockfish' | 'maia'
+export type EngineChoice = 'auto' | 'stockfish' | 'maia' | 'own'
 export type BotEngine = BotEngineInfo['engine']
 
 export const ENGINE_CHOICES: { id: EngineChoice; label: string; title: string }[] = [
@@ -14,9 +14,20 @@ export const ENGINE_CHOICES: { id: EngineChoice; label: string; title: string }[
     title: 'Menschlich: spielt Züge, die Menschen dieser Stärke spielen',
   },
   { id: 'stockfish', label: 'Stockfish', title: 'Rechenmaschine, auf die Stärke gedrosselt' },
+  {
+    id: 'own',
+    label: 'Eigene Engine',
+    title: 'Unsere selbst geschriebene Rust-Engine, über die Suchtiefe gedrosselt',
+  },
 ]
 
-export const engineName = (engine: BotEngine) => (engine === 'maia' ? 'Maia' : 'Stockfish')
+const ENGINE_NAMES: Record<BotEngine, string> = {
+  stockfish: 'Stockfish',
+  maia: 'Maia',
+  own: 'Eigene Engine',
+}
+
+export const engineName = (engine: BotEngine) => ENGINE_NAMES[engine]
 
 /** The engine the backend will most likely use for this choice and strength. */
 export function expectedEngine(
@@ -35,6 +46,12 @@ export function engineNote(
   choice: EngineChoice,
   elo: number,
 ): string | null {
+  if (choice === 'own') {
+    const own = engines?.find((e) => e.engine === 'own')
+    const why = own?.detail ? `: ${own.detail}` : ''
+    if (own && !own.available) return `Die eigene Engine ist im Backend nicht eingerichtet${why}.`
+    return 'Stärke nur grob über die Suchtiefe eingestellt, noch nicht gemessen.'
+  }
   const maia = engines?.find((e) => e.engine === 'maia')
   if (choice === 'maia') {
     if (maia && !maia.available)
