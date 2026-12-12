@@ -10,8 +10,12 @@
 //!   makes alpha-beta cut off much earlier.
 //! - **Iterative deepening:** search depth 1, 2, 3, ... until the time or depth limit; the
 //!   best move of the last finished depth is played. A depth cut short is thrown away.
-//!
-//! Not yet: transposition table, repetition detection, smarter time use (roadmap).
+//!   With a clock, no new depth starts after half the budget: it would rarely finish.
+//! - **Transposition table** (`tt.rs`): scores and best moves of positions searched
+//!   before, reused across move orders, depths and moves of the game.
+//! - **Repetitions:** a position that already occurred (in the game or on the current
+//!   line) since the last capture or pawn move counts as a draw, so the engine neither
+//!   walks into a repetition when winning nor misses one when losing.
 
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -21,6 +25,7 @@ use crate::board::Board;
 use crate::eval::{evaluate, piece_value};
 use crate::movegen::legal_moves;
 use crate::moves::{Move, MoveKind};
+use crate::tt::{Bound, Entry, Table, score_from_table, score_to_table};
 use crate::types::{Color, PieceKind};
 
 /// Score of being mated right now; mate in n plies scores `MATE - n` for the winner.
@@ -93,6 +98,15 @@ impl Limits {
                 .max(Duration::from_millis(1)),
         )
     }
+
+    /// After this much time no new depth is started (half the budget). Only with a clock:
+    /// `movetime` asks for a fixed time, depth and node limits for a fixed amount of work.
+    pub fn soft_limit(&self, side: Color) -> Option<Duration> {
+        if self.movetime.is_some() {
+            return None;
+        }
+        self.time_budget(side).map(|budget| budget / 2)
+    }
 }
 
 /// Progress after each finished depth, printed as a UCI `info` line.
@@ -130,10 +144,13 @@ impl fmt::Display for Report {
 
 struct Searcher<'a> {
     stop: &'a AtomicBool,
+    table: &'a mut Table,
     deadline: Option<Instant>,
     node_limit: Option<u64>,
     nodes: u64,
     aborted: bool,
+    /// Hashes of the game so far and of the current line, the parent position last.
+    path: Vec<u64>,
 }
 
 impl Searcher<'_> {
@@ -151,34 +168,97 @@ impl Searcher<'_> {
         self.aborted
     }
 
+    /// Whether this position occurred before with the same side to move. Only the last
+    /// `halfmove_clock` plies can hold it: a capture or pawn move cannot be undone.
+    fn is_repetition(&self, board: &Board) -> bool {
+        let reversible = board.halfmove_clock() as usize;
+        self.path
+            .iter()
+            .rev()
+            .take(reversible)
+            .skip(1) // the parent has the other side to move
+            .step_by(2)
+            .any(|&hash| hash == board.hash())
+    }
+
     fn negamax(&mut self, board: &Board, depth: u32, ply: i32, mut alpha: i32, beta: i32) -> i32 {
         if self.out_of_time() {
             return 0;
+        }
+        if self.is_repetition(board) || board.halfmove_clock() >= 100 {
+            return 0; // draw by repetition or by the fifty-move rule
         }
         if depth == 0 {
             return self.quiesce(board, ply, alpha, beta);
         }
         self.nodes += 1;
+
+        let key = board.hash();
+        let mut table_move = None;
+        if let Some(entry) = self.table.probe(key) {
+            table_move = entry.best;
+            if entry.depth >= depth {
+                let score = score_from_table(entry.score, ply);
+                match entry.bound {
+                    Bound::Exact => return score,
+                    Bound::Lower if score >= beta => return beta,
+                    Bound::Upper if score <= alpha => return alpha,
+                    _ => {}
+                }
+            }
+        }
+
         let mut moves = legal_moves(board);
         if moves.is_empty() {
             // Checkmate (prefer the quickest mate) or stalemate.
             return if board.in_check() { -MATE + ply } else { 0 };
         }
-        if board.halfmove_clock() >= 100 {
-            return 0; // fifty-move rule
-        }
-        order_moves(board, &mut moves, None);
+        order_moves(board, &mut moves, table_move);
+        let mut best_move = None;
+        self.path.push(key);
         for mv in moves {
             let score = -self.negamax(&board.make_move(mv), depth - 1, ply + 1, -beta, -alpha);
             if self.aborted {
+                self.path.pop();
                 return 0;
             }
             if score >= beta {
-                return beta; // the opponent will avoid this line: cut off
+                // The opponent will avoid this line: cut off, remember the refutation.
+                self.path.pop();
+                self.store(key, depth, beta, Bound::Lower, Some(mv), ply);
+                return beta;
             }
-            alpha = alpha.max(score);
+            if score > alpha {
+                alpha = score;
+                best_move = Some(mv);
+            }
         }
+        self.path.pop();
+        let bound = if best_move.is_some() {
+            Bound::Exact
+        } else {
+            Bound::Upper
+        };
+        self.store(key, depth, alpha, bound, best_move.or(table_move), ply);
         alpha
+    }
+
+    fn store(
+        &mut self,
+        key: u64,
+        depth: u32,
+        score: i32,
+        bound: Bound,
+        best: Option<Move>,
+        ply: i32,
+    ) {
+        self.table.store(Entry {
+            key,
+            depth,
+            score: score_to_table(score, ply),
+            bound,
+            best,
+        });
     }
 
     /// Only captures and promotions, until the position is quiet. The side to move may
@@ -225,8 +305,8 @@ fn is_noisy(board: &Board, mv: Move) -> bool {
             .contains(mv.to)
 }
 
-/// Sort key, higher first: the previous best move, then captures by MVV-LVA and
-/// promotions, then quiet moves.
+/// Sort key, higher first: the move from the table (or the previous depth), then captures
+/// by MVV-LVA and promotions, then quiet moves.
 fn order_moves(board: &Board, moves: &mut [Move], first: Option<Move>) {
     let key = |mv: &Move| -> i32 {
         if Some(*mv) == first {
@@ -249,11 +329,15 @@ fn order_moves(board: &Board, moves: &mut [Move], first: Option<Move>) {
     moves.sort_by_key(|mv| std::cmp::Reverse(key(mv)));
 }
 
-/// Finds a move within the limits. Calls `report` after each finished depth. Returns
-/// None only without legal moves; if stopped before depth 1 finishes, the first move.
+/// Finds a move within the limits. `history` holds the hashes of the game's earlier
+/// positions (oldest first, without the current one) for repetition detection; `table`
+/// is kept between searches. Calls `report` after each finished depth. Returns None only
+/// without legal moves; if stopped before depth 1 finishes, the first move.
 pub fn search(
     board: &Board,
+    history: &[u64],
     limits: &Limits,
+    table: &mut Table,
     stop: &AtomicBool,
     report: &mut dyn FnMut(&Report),
 ) -> Option<Move> {
@@ -263,12 +347,18 @@ pub fn search(
     if root_moves.len() == 1 {
         return Some(best); // forced: no need to think
     }
+    let side = board.side_to_move();
+    let soft_limit = limits.soft_limit(side);
+    let mut path = history.to_vec();
+    path.push(board.hash());
     let mut searcher = Searcher {
         stop,
-        deadline: limits.time_budget(board.side_to_move()).map(|t| start + t),
+        table,
+        deadline: limits.time_budget(side).map(|t| start + t),
         node_limit: limits.nodes,
         nodes: 0,
         aborted: false,
+        path,
     };
     let max_depth = limits.depth.unwrap_or(MAX_DEPTH).max(1);
     for depth in 1..=max_depth {
@@ -301,6 +391,9 @@ pub fn search(
         if alpha.abs() > MATE - 1000 && depth as i32 > MATE - alpha.abs() {
             break; // a forced mate was found and fully searched
         }
+        if soft_limit.is_some_and(|soft| start.elapsed() >= soft) {
+            break; // the next depth would most likely not finish in time
+        }
     }
     Some(best)
 }
@@ -316,7 +409,9 @@ mod tests {
             ..Limits::default()
         };
         let mut reports = Vec::new();
-        let mv = search(&board, &limits, &AtomicBool::new(false), &mut |r| {
+        let mut table = Table::default();
+        let stop = AtomicBool::new(false);
+        let mv = search(&board, &[], &limits, &mut table, &stop, &mut |r| {
             reports.push(r.clone())
         });
         (mv.unwrap().to_string(), reports)
@@ -356,14 +451,75 @@ mod tests {
     fn stop_and_node_limits_end_the_search_with_a_legal_move() {
         let board = Board::startpos();
         let stopped = AtomicBool::new(true);
-        let mv = search(&board, &Limits::default(), &stopped, &mut |_| {}).unwrap();
+        let mut table = Table::default();
+        let mv = search(
+            &board,
+            &[],
+            &Limits::default(),
+            &mut table,
+            &stopped,
+            &mut |_| {},
+        )
+        .unwrap();
         assert!(legal_moves(&board).contains(&mv));
         let limits = Limits {
             nodes: Some(500),
             ..Limits::default()
         };
-        let mv = search(&board, &limits, &AtomicBool::new(false), &mut |_| {}).unwrap();
+        let go = AtomicBool::new(false);
+        let mv = search(&board, &[], &limits, &mut table, &go, &mut |_| {}).unwrap();
         assert!(legal_moves(&board).contains(&mv));
+    }
+
+    #[test]
+    fn a_losing_side_takes_the_repetition() {
+        // Black is a queen up. White's Kg2 repeats a position from the game (given as
+        // history), which is a draw: far better for White than anything else. (Kg1 is
+        // illegal, the queen covers it; Kh2 is the only other move.)
+        let board = Board::from_fen("k7/8/8/8/3q4/8/8/7K w - - 10 40").unwrap();
+        let after_kg2 = board.make_move(crate::movegen::parse_uci(&board, "h1g2").unwrap());
+        let limits = Limits {
+            depth: Some(3),
+            ..Limits::default()
+        };
+        let (mut table, stop) = (Table::default(), AtomicBool::new(false));
+        let mv = search(
+            &board,
+            &[after_kg2.hash()],
+            &limits,
+            &mut table,
+            &stop,
+            &mut |_| {},
+        );
+        assert_eq!(mv.unwrap().to_string(), "h1g2");
+        // Without that history White is simply lost.
+        let mut scores = Vec::new();
+        let mut table = Table::default();
+        search(&board, &[], &limits, &mut table, &stop, &mut |r| {
+            scores.push(r.score)
+        });
+        assert!(*scores.last().unwrap() < -500);
+    }
+
+    #[test]
+    fn the_table_saves_work_on_a_second_search() {
+        let board =
+            Board::from_fen("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
+                .unwrap();
+        let limits = Limits {
+            depth: Some(4),
+            ..Limits::default()
+        };
+        let (mut table, stop) = (Table::default(), AtomicBool::new(false));
+        let mut nodes = Vec::new();
+        for _ in 0..2 {
+            let mut last = 0;
+            search(&board, &[], &limits, &mut table, &stop, &mut |r| {
+                last = r.nodes
+            });
+            nodes.push(last);
+        }
+        assert!(nodes[1] < nodes[0] / 2, "{nodes:?}");
     }
 
     #[test]
@@ -386,6 +542,12 @@ mod tests {
             Some(Duration::from_millis(70))
         );
         assert_eq!(Limits::parse(&["infinite"]).time_budget(Color::White), None);
+        // No new depth after half the budget, but only with a clock.
+        assert_eq!(
+            limits.soft_limit(Color::White),
+            Some(Duration::from_millis(1_235))
+        );
+        assert_eq!(fixed.soft_limit(Color::White), None);
         assert_eq!(Limits::parse(&["depth", "6"]).depth, Some(6));
     }
 }
