@@ -11,6 +11,7 @@ use crate::attacks::{bishop_attacks, king_attacks, knight_attacks, pawn_attacks,
 use crate::bitboard::Bitboard;
 use crate::moves::{Move, MoveKind};
 use crate::types::{Color, Piece, PieceKind, Square};
+use crate::zobrist;
 
 /// FEN of the initial position.
 pub const START_FEN: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -40,6 +41,11 @@ impl CastlingRights {
 
     pub const fn with(self, right: CastlingRights) -> CastlingRights {
         CastlingRights(self.0 | right.0)
+    }
+
+    /// The rights as a number 0..16 (for the Zobrist keys).
+    pub const fn bits(self) -> u8 {
+        self.0
     }
 
     pub const fn without(self, rights: CastlingRights) -> CastlingRights {
@@ -148,6 +154,9 @@ pub struct Board {
     halfmove_clock: u32,
     /// Starts at 1, goes up after each Black move.
     fullmove_number: u32,
+    /// Zobrist hash of everything above but the move counters, kept up to date by `put`,
+    /// `remove` and `make_move` (see `zobrist.rs`).
+    hash: u64,
 }
 
 impl Board {
@@ -172,6 +181,7 @@ impl Board {
             en_passant: None,
             halfmove_clock: 0,
             fullmove_number: 1,
+            hash: 0,
         };
         board.parse_placement(fields[0])?;
         board.side_to_move = match fields[1] {
@@ -193,6 +203,7 @@ impl Board {
             };
         }
         board.check_sanity()?;
+        board.hash ^= zobrist::state_key(&board); // the pieces were hashed by `put`
         Ok(board)
     }
 
@@ -284,12 +295,16 @@ impl Board {
     }
 
     fn put(&mut self, piece: Piece, square: Square) {
+        self.hash ^= zobrist::piece_key(piece, square);
         let bit = Bitboard::from_square(square);
         self.pieces[piece.kind.index()] |= bit;
         self.colors[piece.color.index()] |= bit;
     }
 
     fn remove(&mut self, square: Square) {
+        if let Some(piece) = self.piece_at(square) {
+            self.hash ^= zobrist::piece_key(piece, square);
+        }
         let keep = !Bitboard::from_square(square);
         for set in self.pieces.iter_mut().chain(self.colors.iter_mut()) {
             *set &= keep;
@@ -300,6 +315,7 @@ impl Board {
     /// position's move generator (`movegen::legal_moves`); it is not checked again.
     pub fn make_move(&self, mv: Move) -> Board {
         let mut next = *self;
+        next.hash ^= zobrist::state_key(self); // state keys are swapped in again at the end
         let us = self.side_to_move;
         let piece = self
             .piece_at(mv.from)
@@ -345,7 +361,14 @@ impl Board {
             next.fullmove_number += 1;
         }
         next.side_to_move = us.opponent();
+        next.hash ^= zobrist::state_key(&next);
         next
+    }
+
+    /// Zobrist hash: equal for equal positions (pieces, side to move, castling rights,
+    /// en-passant square), whatever the move counters say.
+    pub fn hash(&self) -> u64 {
+        self.hash
     }
 
     /// Square of this side's king (FEN parsing guarantees exactly one).
