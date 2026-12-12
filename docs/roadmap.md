@@ -110,7 +110,7 @@ Zusätzlich erledigt (nicht geplant):
 
 ## Phase 6 – Eigene Engine einbinden
 
-- [ ] A: Eigene Engine als UCI-Gegner im Backend konfigurierbar
+- [x] A: Eigene Engine als UCI-Gegner im Backend konfigurierbar (`OWN_ENGINE_PATH`, Gegner „Eigene Engine“; Stärke über Suchtiefe, noch nicht gemessen)
 - [ ] B: Eigene Engine im Bot-Menü auswählbar
 
 ---

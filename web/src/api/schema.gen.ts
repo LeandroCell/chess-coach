@@ -825,23 +825,23 @@ export interface components {
             /** @description Playing strength, roughly like Chess.com Elo; 3200 = Stockfish at full strength */
             elo: number;
             /**
-             * @description auto (default): Maia within its range if set up, else Stockfish. maia: always Maia (above its range like its strongest net); 503 without Maia. stockfish: never Maia.
+             * @description auto (default): Maia within its range if set up, else Stockfish. maia: always Maia (above its range like its strongest net); 503 without Maia. stockfish: never Maia. own: our own engine (engine/), never chosen by auto; 503 without OWN_ENGINE_PATH.
              * @enum {string}
              */
-            engine?: "auto" | "stockfish" | "maia";
+            engine?: "auto" | "stockfish" | "maia" | "own";
         };
-        /** @description A move of the bot. Maia (Lc0) plays human-like moves up to its strongest net (about 1725 Chess.com Elo) if set up, drawn from the net's probabilities; Stockfish limits its own strength from 1320 Elo up and plays without limit at 3200, below 1320 a weaker move is chosen at random from several engine lines. Below the lowest level of each engine the bot sometimes plays any legal move, the more often the lower the Elo. */
+        /** @description A move of the bot. Maia (Lc0) plays human-like moves up to its strongest net (about 1725 Chess.com Elo) if set up, drawn from the net's probabilities; Stockfish limits its own strength from 1320 Elo up and plays without limit at 3200, below 1320 a weaker move is chosen at random from several engine lines. Below the lowest level of each engine the bot sometimes plays any legal move, the more often the lower the Elo. Our own engine (only on request) is limited by search depth, not calibrated. */
         BotMove: {
             move: components["schemas"]["MoveRef"];
             /**
              * @description Engine that chose the move
              * @enum {string}
              */
-            engine: "stockfish" | "maia";
+            engine: "stockfish" | "maia" | "own";
         };
         BotEngineInfo: {
             /** @enum {string} */
-            engine: "stockfish" | "maia";
+            engine: "stockfish" | "maia" | "own";
             available: boolean;
             minElo: number;
             /** @description Strongest level this engine plays (Chess.com scale) */
@@ -1569,7 +1569,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Engine not available (STOCKFISH_PATH or LC0_PATH missing, no Maia nets, or the engine failed) */
+            /** @description Engine not available (STOCKFISH_PATH, LC0_PATH or OWN_ENGINE_PATH missing, no Maia nets, or the engine failed) */
             503: {
                 headers: {
                     [name: string]: unknown;
