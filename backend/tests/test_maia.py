@@ -45,13 +45,15 @@ def test_finds_the_nets_on_disk(levels):
     assert max_elo(levels) == round(chesscom_rating(1900))
 
 
-def test_plan_picks_the_nearest_net_and_samples_below_the_weakest(levels):
-    assert plan(1100, levels) == (1500, 0.0)  # Chess.com 1100 ~ Lichess 1490
+def test_plan_picks_the_nearest_net_and_adds_blunders_below_the_weakest(levels):
+    level, temperature, blunder = plan(1100, levels)  # Chess.com 1100 ~ Lichess 1490
+    assert level == 1500 and 0.6 < temperature < 1 and blunder == 0
+    assert plan(max_elo(levels), levels) == (1900, pytest.approx(0.6), 0.0)
+    assert plan(round(chesscom_rating(1100)), levels)[1:] == (1.0, 0.0)  # weakest net, own rating
     assert plan(600, levels)[0] == 1100
-    assert plan(600, levels)[1] == 0.0
-    level, low = plan(300, levels)
-    assert level == 1100 and 0 < low < 2
-    assert plan(100, levels) == (1100, 2.0)
+    level, temperature, blunder = plan(300, levels)
+    assert level == 1100 and 1 < temperature < 2 and 0 < blunder < 0.5
+    assert plan(100, levels) == (1100, 2.0, 0.5)
     assert plan(2000, levels) is None  # above Maia: Stockfish
     assert plan(800, {}) is None
 
@@ -71,11 +73,15 @@ def test_choose_is_greedy_at_zero_and_spreads_with_temperature():
     assert hot["a2a3"] > warm["a2a3"]
 
 
-def test_maia_plays_the_most_likely_move_in_its_range(levels):
+def test_maia_draws_from_the_net_in_its_range(levels):
+    board = chess.Board()
     with Maia(FAKE_LC0, levels) as maia:
-        board = chess.Board()
-        assert maia.move(board, 900).uci() == "a2a3"  # first legal move in UCI order
+        moves = Counter(maia.move(board, 900, random.Random(seed)).uci() for seed in range(60))
         assert maia.move(board, 2500) is None
+    # Fake net: 70 % for the first legal move in UCI order, the rest share 30 %.
+    assert moves.most_common(1)[0][0] == "a2a3"
+    assert 25 < moves["a2a3"] < 55
+    assert len(moves) > 3
 
 
 def test_weak_maia_plays_varied_legal_moves(levels):
@@ -84,6 +90,25 @@ def test_weak_maia_plays_varied_legal_moves(levels):
         moves = {maia.move(board, 100, random.Random(seed)).uci() for seed in range(20)}
     assert len(moves) > 3
     assert all(chess.Move.from_uci(move) in board.legal_moves for move in moves)
+
+
+def test_switching_nets_reloads_the_weights(levels):
+    board = chess.Board()
+    with Maia(FAKE_LC0, levels) as maia:
+        weak, _ = maia.policy(board, 1100)
+        strong, _ = maia.policy(board, 1900)
+        again, _ = maia.policy(board, 1100)
+    favourite = lambda policy: max(policy, key=policy.get)  # noqa: E731
+    assert favourite(weak) == favourite(again) == "a2a3"
+    assert favourite(strong) == "h2h4"  # fake net 1900: last legal move
+
+
+def test_lowest_maia_often_plays_any_legal_move(levels):
+    board = chess.Board()
+    with Maia(FAKE_LC0, levels) as maia:
+        moves = Counter(maia.move(board, 100, random.Random(seed)).uci() for seed in range(60))
+    assert moves["a2a3"] < 30  # the fake net's favourite no longer dominates
+    assert len(moves) > 10
 
 
 def test_without_nets_maia_is_unavailable():

@@ -7,9 +7,13 @@ the net's probability for every legal move (the "P:" value), so the bot can pick
 
 The bot's Elo is meant on the Chess.com scale. Lichess ratings are higher at the low end
 (conversion in analysis/rating_scale.py), so maia-1100 (Lichess 1100) is about Chess.com
-515. Below that the bot still uses maia-1100 but samples from its probabilities instead of
-playing the most likely move, the more randomly the lower the Elo. That part is a heuristic
-and not calibrated against real ratings.
+515. The bot draws its move from the net's probabilities (temperature 1) instead of always
+playing the most likely one: the net predicts how often humans of that rating play each
+move, and always taking the top move plays the same game every time. Towards the strongest
+net the draw gets sharper (MIN_TEMPERATURE), because the raw policy leaves free pieces too
+often for those ratings. Below 515 it still uses maia-1100, samples more flatly and
+sometimes plays any legal move (analysis.bot.blunder_chance), the more often the lower the
+Elo. All of this is a heuristic and not calibrated against real ratings.
 
 Config: LC0_PATH (the lc0 executable) and MAIA_WEIGHTS_DIR (folder with maia-XXXX.pb.gz,
 default engines/maia in the repository).
@@ -19,18 +23,23 @@ import os
 import random
 import re
 from pathlib import Path
-from typing import Self
+from typing import NamedTuple, Self
 
 import chess
 import chess.engine
 
+from analysis.bot import blunder_chance, random_move
 from analysis.engine import EngineUnavailable
 from analysis.rating_scale import chesscom_rating, lichess_rating
 
 REPO_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_WEIGHTS_DIR = REPO_DIR / "engines" / "maia"
 
-# Sampling temperature at the lowest Elo (100); 0 at the weakest net's own rating.
+# Sampling temperature: the net's own probabilities at the weakest net, sharper up to the
+# strongest (Maia's policy alone misses free pieces too often for a 1700 player), flatter
+# below the weakest net down to 100.
+TEMPERATURE = 1.0
+MIN_TEMPERATURE = 0.6
 MAX_TEMPERATURE = 2.0
 MIN_ELO = 100
 
@@ -62,19 +71,27 @@ def max_elo(levels: dict[int, Path]) -> int | None:
     return round(chesscom_rating(max(levels))) if levels else None
 
 
-def plan(elo: int, levels: dict[int, Path]) -> tuple[int, float] | None:
-    """(net rating, sampling temperature) for a Chess.com Elo; None above the Maia range."""
+class Plan(NamedTuple):
+    level: int  # net rating (Lichess)
+    temperature: float
+    blunder: float  # chance of a random legal move instead of the net's choice
+
+
+def plan(elo: int, levels: dict[int, Path]) -> Plan | None:
+    """How Maia plays a Chess.com Elo; None above the Maia range."""
     if not levels or elo > max_elo(levels):
         return None
     target = lichess_rating(elo)
     level = min(levels, key=lambda rating: (abs(rating - target), rating))
-    weakest = min(levels)
-    floor = chesscom_rating(weakest)
-    temperature = 0.0
+    floor = round(chesscom_rating(min(levels)))
+    top = max_elo(levels)
+    temperature = TEMPERATURE
+    if elo > floor and top > floor:
+        temperature -= (elo - floor) / (top - floor) * (TEMPERATURE - MIN_TEMPERATURE)
     if elo < floor:
-        share = (floor - elo) / (floor - MIN_ELO)
-        temperature = MAX_TEMPERATURE * min(max(share, 0.0), 1.0)
-    return level, temperature
+        share = min(max((floor - elo) / (floor - MIN_ELO), 0.0), 1.0)
+        temperature += share * (MAX_TEMPERATURE - TEMPERATURE)
+    return Plan(level, temperature, blunder_chance(elo, floor))
 
 
 def parse_policy(strings: list[str]) -> dict[str, float]:
@@ -112,6 +129,7 @@ class Maia:
         self.levels = levels
         self._engine: chess.engine.SimpleEngine | None = None
         self._weights: Path | None = None
+        self._game: object = object()
 
     def __enter__(self) -> Self:
         if not self.levels:
@@ -136,9 +154,13 @@ class Maia:
         if weights != self._weights:
             self._engine.configure({"WeightsFile": str(weights)})
             self._weights = weights
+            # Lc0 loads a new WeightsFile only at "ucinewgame"; python-chess sends that when
+            # the game object changes. Without it every level played like the first net.
+            self._game = object()
         strings: list[str] = []
         best = None
-        with self._engine.analysis(board, chess.engine.Limit(nodes=1)) as analysis:
+        limit = chess.engine.Limit(nodes=1)
+        with self._engine.analysis(board, limit, game=self._game) as analysis:
             for info in analysis:
                 if "string" in info:
                     strings.append(info["string"])
@@ -164,10 +186,12 @@ class Maia:
         chosen = plan(elo, self.levels)
         if chosen is None:
             return None
-        level, temperature = chosen
-        policy, best = self.policy(board, level)
+        rng = rng or random.Random()
+        if rng.random() < chosen.blunder:
+            return random_move(board, rng)
+        policy, best = self.policy(board, chosen.level)
         if policy:
-            return chess.Move.from_uci(choose(policy, temperature, rng or random.Random()))
+            return chess.Move.from_uci(choose(policy, chosen.temperature, rng))
         if best:
             return chess.Move.from_uci(best)
         raise EngineUnavailable("Lc0 returned no move")
