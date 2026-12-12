@@ -17,7 +17,7 @@ const maia: BotEngineInfo = {
   detail: null,
 }
 const noMaia: BotEngineInfo = { ...maia, available: false, detail: 'LC0_PATH fehlt' }
-const own: BotEngineInfo = { ...stockfish, engine: 'own', maxElo: 3200 }
+const own: BotEngineInfo = { ...stockfish, engine: 'own', maxElo: 1770 }
 const noOwn: BotEngineInfo = { ...own, available: false, detail: 'OWN_ENGINE_PATH fehlt' }
 
 describe('expectedEngine', () => {
@@ -59,6 +59,7 @@ describe('engineNote', () => {
     expect(engineNote([stockfish, maia, noOwn], 'own', 800)).toBe(
       'Die eigene Engine ist im Backend nicht eingerichtet: OWN_ENGINE_PATH fehlt.',
     )
-    expect(engineNote([stockfish, maia, own], 'own', 800)).toContain('Suchtiefe')
+    expect(engineNote([stockfish, maia, own], 'own', 2400)).toContain('höchstens etwa 1770 Elo')
+    expect(engineNote([stockfish, maia, own], 'own', 1500)).toBeNull()
   })
 })

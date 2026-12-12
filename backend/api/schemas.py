@@ -419,7 +419,7 @@ class BotMove(ApiModel):
     own strength from 1320 Elo up and plays without limit at 3200, below 1320 a weaker move
     is chosen at random from several engine lines. Below the lowest level of each engine the
     bot sometimes plays any legal move, the more often the lower the Elo. Our own engine
-    (only on request) is limited by search depth, not calibrated."""
+    (only on request) is limited by search depth, measured against Stockfish."""
 
     move: MoveRef
     engine: BotEngine = Field(description="Engine that chose the move")

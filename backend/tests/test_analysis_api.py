@@ -459,6 +459,6 @@ def test_bot_own_engine_only_on_request(tmp_path, client, monkeypatch):
         "engine": "own",
         "available": True,
         "minElo": 100,
-        "maxElo": 3200,
+        "maxElo": 1770,
         "detail": None,
     }

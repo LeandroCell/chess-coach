@@ -2,10 +2,12 @@
 
 It is started like Stockfish, as an external UCI process from OWN_ENGINE_PATH (the release
 build of engine/, `cargo build --release`). It has no strength options, so the bot Elo
-limits its search depth, and low levels add random moves (blunder_chance) as for the other
-engines. The mapping is a rough guess until the engine's strength has been measured
-against Stockfish (roadmap: matches against limited Stockfish). At MAX_ELO it thinks for
-CHESS_COACH_BOT_MOVETIME without a depth limit.
+picks a search depth. The depths were measured against Stockfish with UCI_LimitStrength
+(workflow engine-match, 60 games each, 10 s + 0.1 s, 2026-12-12): depth 1 about 1230,
+depth 2 about 1510, depth 4 about 1740, no limit about 1770 on Stockfish's UCI_Elo scale
+(the scale the Stockfish bot uses as well). Depth 3 and depths beyond 4 measured no
+stronger, within the error of about 100 Elo. Below depth 1's strength random moves are
+added (blunder_chance); above MAX_OWN_ELO the engine plays at full strength.
 """
 
 import os
@@ -14,14 +16,13 @@ import random
 import chess
 import chess.engine
 
-from analysis.bot import MAX_ELO, MIN_ELO, blunder_chance, bot_move_time, random_move
+from analysis.bot import blunder_chance, bot_move_time, random_move
 from analysis.engine import Engine, EngineUnavailable
 
-# Below this Elo the engine sometimes plays a random legal move.
-OWN_FLOOR = 800
-# Search depth grows by one ply per ELO_PER_PLY, from 1 at MIN_ELO up to MAX_DEPTH.
-ELO_PER_PLY = 300
-MAX_DEPTH = 10
+# Measured strength per search depth (None = no depth limit), weakest first.
+STRENGTH = [(1230, 1), (1510, 2), (1740, 4), (1770, None)]
+OWN_FLOOR = STRENGTH[0][0]
+MAX_OWN_ELO = STRENGTH[-1][0]
 
 
 def own_engine_command() -> str:
@@ -36,10 +37,8 @@ def default_own_engine() -> Engine:
 
 
 def depth_for(elo: int) -> int | None:
-    """Search depth for this Elo; None (no depth limit) at MAX_ELO."""
-    if elo >= MAX_ELO:
-        return None
-    return min(MAX_DEPTH, 1 + max(elo - MIN_ELO, 0) // ELO_PER_PLY)
+    """Depth whose measured strength is nearest to this Elo; None = no depth limit."""
+    return min(STRENGTH, key=lambda entry: abs(entry[0] - elo))[1]
 
 
 def pick_own_move(

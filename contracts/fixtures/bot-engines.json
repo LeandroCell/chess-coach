@@ -18,7 +18,7 @@
       "engine": "own",
       "available": false,
       "minElo": 100,
-      "maxElo": 3200,
+      "maxElo": 1770,
       "detail": "OWN_ENGINE_PATH is not set (see backend/.env.example)"
     }
   ]

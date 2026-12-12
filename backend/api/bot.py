@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Request
 from analysis.bot import MAX_ELO, MIN_ELO, pick_move
 from analysis.engine import EngineUnavailable
 from analysis.maia import max_elo
-from analysis.own_engine import pick_own_move
+from analysis.own_engine import MAX_OWN_ELO, pick_own_move
 from api.schemas import BotEngineInfo, BotEngines, BotMove, BotMoveRequest, Error, MoveRef
 
 router = APIRouter(tags=["bot"])
@@ -112,7 +112,9 @@ def bot_engines(request: Request) -> BotEngines:
     except Exception as error:
         maia = maia.model_copy(update={"detail": str(error)})
 
-    own = BotEngineInfo(engine="own", available=True, min_elo=MIN_ELO, max_elo=MAX_ELO, detail=None)
+    own = BotEngineInfo(
+        engine="own", available=True, min_elo=MIN_ELO, max_elo=MAX_OWN_ELO, detail=None
+    )
     try:
         with request.app.state.own_engine.use():
             pass
