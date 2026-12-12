@@ -37,7 +37,9 @@ cargo clippy --all-targets -- -D warnings   # Lint (wie in der CI)
 - `src/moves.rs` – `Move` (von, nach, Umwandlung, `MoveKind`: normal, Doppelschritt, en passant, Rochade als Königszug e1g1), Ausgabe in UCI-Notation
 - `src/movegen.rs` – `legal_moves`: pseudo-legale Züge, dann jeder ausgeführt und verworfen, wenn der eigene König angegriffen ist (einfach statt schnell); `perft`, `divide` (Zählung pro erstem Zug zur Fehlersuche), `parse_uci`
 - `tests/perft.rs` – Perft der sechs CPW-Stellungen; die tiefen Werte (`deep`, bis 15,8 Mio. Knoten, ~30 s im Debug-Build) sind `#[ignore]`, einmal in der CI bestätigt (PR #115)
-- `src/main.rs` – das Programm, später nur die UCI-Schleife über stdin/stdout
+- `src/uci.rs` – UCI-Protokoll: `Uci::handle` verarbeitet eine Zeile und schreibt in ein beliebiges `Write` (testbar ohne Prozess); `uci`, `isready`, `ucinewgame`, `position startpos|fen … moves …`, `go`, `quit`, dazu `d` (Brett anzeigen, Debug). Unbekannte Befehle und kaputte `position`-Zeilen werden ignoriert (mit `info string`). Noch keine Suche: `go` antwortet sofort mit dem ersten legalen Zug, ohne Zug mit `bestmove 0000`; `stop` ist darum noch leer.
+- `src/main.rs` – das Programm: nur `uci::run()` (Schleife über stdin/stdout)
+- `tests/uci_process.rs` – startet das echte Programm und spricht UCI über die Pipes
 - `Cargo.toml` – Release-Profil auf Geschwindigkeit (`lto`, `codegen-units = 1`, `panic = "abort"`)
 
 ## Test-Strategie
