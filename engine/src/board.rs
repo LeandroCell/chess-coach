@@ -7,7 +7,9 @@
 
 use std::fmt;
 
+use crate::attacks::{bishop_attacks, king_attacks, knight_attacks, pawn_attacks, rook_attacks};
 use crate::bitboard::Bitboard;
+use crate::moves::{Move, MoveKind};
 use crate::types::{Color, Piece, PieceKind, Square};
 
 /// FEN of the initial position.
@@ -38,6 +40,24 @@ impl CastlingRights {
 
     pub const fn with(self, right: CastlingRights) -> CastlingRights {
         CastlingRights(self.0 | right.0)
+    }
+
+    pub const fn without(self, rights: CastlingRights) -> CastlingRights {
+        CastlingRights(self.0 & !rights.0)
+    }
+
+    /// Rights lost when a piece moves from or to this square: the king's start square
+    /// costs both rights of that side, a rook's corner square the one on its side.
+    const fn lost_by(square: Square) -> CastlingRights {
+        match square.index() {
+            0 => CastlingRights::WHITE_QUEENSIDE,
+            4 => CastlingRights(1 | 2),
+            7 => CastlingRights::WHITE_KINGSIDE,
+            56 => CastlingRights::BLACK_QUEENSIDE,
+            60 => CastlingRights(4 | 8),
+            63 => CastlingRights::BLACK_KINGSIDE,
+            _ => CastlingRights::NONE,
+        }
     }
 
     /// FEN field: "KQkq", "Kq", or "-" for none.
@@ -112,8 +132,9 @@ impl fmt::Display for FenError {
 
 impl std::error::Error for FenError {}
 
-/// A chess position.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+/// A chess position. Small enough (about 90 bytes) to copy for every move: `make_move`
+/// returns a new board, so taking a move back is just keeping the old one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Board {
     /// Squares per piece kind, both colours together (index: `PieceKind::index`).
     pieces: [Bitboard; 6],
@@ -266,6 +287,94 @@ impl Board {
         let bit = Bitboard::from_square(square);
         self.pieces[piece.kind.index()] |= bit;
         self.colors[piece.color.index()] |= bit;
+    }
+
+    fn remove(&mut self, square: Square) {
+        let keep = !Bitboard::from_square(square);
+        for set in self.pieces.iter_mut().chain(self.colors.iter_mut()) {
+            *set &= keep;
+        }
+    }
+
+    /// Plays a move and returns the new position. The move must come from this
+    /// position's move generator (`movegen::legal_moves`); it is not checked again.
+    pub fn make_move(&self, mv: Move) -> Board {
+        let mut next = *self;
+        let us = self.side_to_move;
+        let piece = self
+            .piece_at(mv.from)
+            .expect("a move starts on an occupied square");
+        let capture = self.colors[us.opponent().index()].contains(mv.to);
+
+        next.remove(mv.from);
+        next.remove(mv.to);
+        next.put(Piece::new(us, mv.promotion.unwrap_or(piece.kind)), mv.to);
+
+        match mv.kind {
+            MoveKind::EnPassant => {
+                // The captured pawn stands beside the moving pawn, not on the target square.
+                next.remove(Square::new(mv.to.file(), mv.from.rank()));
+            }
+            MoveKind::Castle => {
+                let rank = mv.from.rank();
+                let (rook_from, rook_to) = if mv.to.file() == 6 { (7, 5) } else { (0, 3) };
+                next.remove(Square::new(rook_from, rank));
+                next.put(Piece::new(us, PieceKind::Rook), Square::new(rook_to, rank));
+            }
+            MoveKind::Normal | MoveKind::DoublePush => {}
+        }
+
+        next.en_passant = match mv.kind {
+            MoveKind::DoublePush => Some(Square::new(
+                mv.from.file(),
+                (mv.from.rank() + mv.to.rank()) / 2,
+            )),
+            _ => None,
+        };
+        next.castling = self
+            .castling
+            .without(CastlingRights::lost_by(mv.from))
+            .without(CastlingRights::lost_by(mv.to));
+        let resets_clock = piece.kind == PieceKind::Pawn || capture;
+        next.halfmove_clock = if resets_clock {
+            0
+        } else {
+            self.halfmove_clock + 1
+        };
+        if us == Color::Black {
+            next.fullmove_number += 1;
+        }
+        next.side_to_move = us.opponent();
+        next
+    }
+
+    /// Square of this side's king (FEN parsing guarantees exactly one).
+    pub fn king_square(&self, color: Color) -> Square {
+        self.pieces_of(color, PieceKind::King)
+            .first()
+            .expect("each side has a king")
+    }
+
+    /// Whether any piece of `by` attacks `square`. Works backwards from the square: a
+    /// knight on it would attack exactly the squares knights attack it from, and so on.
+    pub fn is_attacked(&self, square: Square, by: Color) -> bool {
+        let occupied = self.occupied();
+        let diagonal = self.pieces_of(by, PieceKind::Bishop) | self.pieces_of(by, PieceKind::Queen);
+        let straight = self.pieces_of(by, PieceKind::Rook) | self.pieces_of(by, PieceKind::Queen);
+        !(knight_attacks(square) & self.pieces_of(by, PieceKind::Knight)).is_empty()
+            || !(king_attacks(square) & self.pieces_of(by, PieceKind::King)).is_empty()
+            // A pawn of `by` attacks the square if a pawn of the other colour on the
+            // square would attack the pawn.
+            || !(pawn_attacks(by.opponent(), square) & self.pieces_of(by, PieceKind::Pawn))
+                .is_empty()
+            || !(bishop_attacks(square, occupied) & diagonal).is_empty()
+            || !(rook_attacks(square, occupied) & straight).is_empty()
+    }
+
+    /// Whether the side to move is in check.
+    pub fn in_check(&self) -> bool {
+        let us = self.side_to_move;
+        self.is_attacked(self.king_square(us), us.opponent())
     }
 
     /// The piece on a square, if any.

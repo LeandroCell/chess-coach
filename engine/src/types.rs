@@ -147,6 +147,17 @@ impl Square {
         self.0 / 8
     }
 
+    /// The square `delta` steps further in the a1..h8 numbering (+8 = one rank up),
+    /// if that is still on the board. Only for steps that cannot wrap around a board edge.
+    pub const fn offset(self, delta: i8) -> Option<Square> {
+        let index = self.0 as i16 + delta as i16;
+        if index >= 0 && index < 64 {
+            Some(Square(index as u8))
+        } else {
+            None
+        }
+    }
+
     /// A square in algebraic notation such as "e4".
     pub fn parse(text: &str) -> Option<Square> {
         let mut chars = text.chars();

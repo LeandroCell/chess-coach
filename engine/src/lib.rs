@@ -1,11 +1,15 @@
 //! Own chess engine for the chess coach. Talks UCI only (see `main.rs`).
 //!
 //! The library holds everything the binary needs, so tests can call it directly.
-//! Modules so far: basic types, bitboards, the board with its FEN parser.
-//! Planned: legal move generation (checked by perft), search and evaluation.
+//! Modules so far: basic types, bitboards, attack sets, the board with its FEN parser and
+//! `make_move`, legal move generation (checked by perft in `tests/perft.rs`).
+//! Planned: UCI loop, search and evaluation.
 
+pub mod attacks;
 pub mod bitboard;
 pub mod board;
+pub mod movegen;
+pub mod moves;
 pub mod types;
 
 /// Engine name as reported to UCI GUIs (`id name ...`).
