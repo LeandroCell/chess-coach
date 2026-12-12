@@ -50,7 +50,7 @@ cargo clippy --all-targets -- -D warnings   # Lint (wie in der CI)
 
 1. **Perft zuerst:** Die Zuggenerierung muss bei Standardstellungen (Startstellung, „Kiwipete“ u. a.) bis zu festen Tiefen die bekannten Knotenzahlen treffen. Die Referenzwerte aus dem Chess Programming Wiki übernehmen und die Quelle im Test vermerken. Langsame, tiefe Perft-Tests mit `#[ignore]` markieren.
 2. **UCI-Tests:** `uci`, `isready`, `position … moves …`, `go depth/movetime/wtime…`, `stop`, `quit` korrekt behandeln. Die Engine liefert immer einen legalen `bestmove`.
-3. **Spielstärke:** Partien gegen Stockfish mit begrenzter Stärke (`UCI_LimitStrength`/`UCI_Elo`) z. B. mit `cutechess-cli` oder `fastchess` (Werkzeug noch zu wählen), daraus die Elo abschätzen. Jede Suchänderung zuerst messen, dann übernehmen.
+3. **Spielstärke:** Workflow `engine-match` (nur von Hand: Actions → engine-match → Run workflow, oder `gh workflow run engine-match.yml -f levels="1320 1600"`). Er baut die Engine im Release-Modus, lädt Stockfish (`scripts/download-stockfish.sh`) und spielt mit `scripts/engine-match.py` (python-chess statt cutechess/fastchess, nichts weiter zu installieren) gegen Stockfish mit `UCI_LimitStrength`/`UCI_Elo`: pro Stufe 10 feste Eröffnungen mit beiden Farben, Standard 10 s + 0,1 s. Ergebnis als Tabelle in der Job-Zusammenfassung (Elo-Schätzung auf Stockfishs UCI_Elo-Skala, grob), Partien als PGN-Artefakt. Jede Suchänderung zuerst messen, dann übernehmen.
 
 ## Grober Fahrplan
 

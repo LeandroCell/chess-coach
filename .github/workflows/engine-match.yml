@@ -1,0 +1,62 @@
+name: engine-match
+
+# Our engine against Stockfish at limited strength, with an Elo estimate (roadmap: engine
+# strand). Started by hand only (Actions tab → engine-match → Run workflow, or
+# `gh workflow run engine-match.yml`), because a run takes many minutes.
+# Result: job summary; all games as PGN artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      levels:
+        description: "Stockfish UCI_Elo levels, separated by spaces (1320 is Stockfish's minimum)"
+        default: "1320 1600 1900"
+      pairs:
+        description: "Openings per level (each played with both colours)"
+        default: "10"
+      tc:
+        description: "Clock per game in seconds + increment"
+        default: "10+0.1"
+
+permissions:
+  contents: read
+
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build engine
+        working-directory: engine
+        run: cargo build --release
+      - name: Download Stockfish
+        id: stockfish
+        run: |
+          path=$(bash scripts/download-stockfish.sh | sed -n 's/^STOCKFISH_PATH=//p')
+          test -x "$path"
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "chess>=2.0.0"
+      - name: Play
+        env:
+          LEVELS: ${{ inputs.levels }}
+          PAIRS: ${{ inputs.pairs }}
+          TC: ${{ inputs.tc }}
+          STOCKFISH: ${{ steps.stockfish.outputs.path }}
+        # Inputs go through env, never straight into the script (no shell injection).
+        run: |
+          # shellcheck disable=SC2086 # LEVELS is a list of numbers on purpose
+          python scripts/engine-match.py \
+            --own engine/target/release/chess-coach-engine \
+            --stockfish "$STOCKFISH" \
+            --levels $LEVELS --pairs "$PAIRS" --tc "$TC" \
+            --pgn engine-match.pgn --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-match-pgn
+          path: engine-match.pgn
+          if-no-files-found: ignore
