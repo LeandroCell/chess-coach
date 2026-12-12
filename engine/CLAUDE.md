@@ -52,6 +52,18 @@ cargo clippy --all-targets -- -D warnings   # Lint (wie in der CI)
 2. **UCI-Tests:** `uci`, `isready`, `position … moves …`, `go depth/movetime/wtime…`, `stop`, `quit` korrekt behandeln. Die Engine liefert immer einen legalen `bestmove`.
 3. **Spielstärke:** Workflow `engine-match` (nur von Hand: Actions → engine-match → Run workflow, oder `gh workflow run engine-match.yml -f levels="1320 1600"`). Er baut die Engine im Release-Modus, lädt Stockfish (`scripts/download-stockfish.sh`) und spielt mit `scripts/engine-match.py` (python-chess statt cutechess/fastchess, nichts weiter zu installieren) gegen Stockfish mit `UCI_LimitStrength`/`UCI_Elo`: pro Stufe 10 feste Eröffnungen mit beiden Farben, Standard 10 s + 0,1 s. Ergebnis als Tabelle in der Job-Zusammenfassung (Elo-Schätzung auf Stockfishs UCI_Elo-Skala, grob), Partien als PGN-Artefakt. Jede Suchänderung zuerst messen, dann übernehmen.
 
+## Gemessene Spielstärke
+
+Workflow `engine-match`, Stockfish 19 mit `UCI_LimitStrength`, 10 s + 0,1 s pro Partie, 10 Eröffnungen mit beiden Farben pro Stufe. Elo auf Stockfishs UCI_Elo-Skala (nicht Chess.com), bei 20 Partien pro Stufe grob (±100 und mehr).
+
+| Datum | Stand | gegen 1320 | gegen 1600 | gegen 1900 | Schätzung |
+|---|---|---|---|---|---|
+| 2026-12-12 | #118 (TT, Wiederholungen) | 20/20 | 13/20 (+12 =2 −6) | 6,5/20 (+4 =5 −11) | ≈ 1770 |
+
+Keine Abstürze, illegalen Züge oder Zeitüberschreitungen in 60 Partien. Neue Zeilen nach jeder Suchänderung ergänzen.
+
+Die Bot-Stufen im Backend (`backend/analysis/own_engine.py`: Suchtiefe nach Elo) sind davon noch nicht abgeleitet.
+
 ## Grober Fahrplan
 
 Brettdarstellung → legale Zuggenerierung (Perft grün) → UCI-Grundgerüst → Alpha-Beta + Quiescence → Bewertungsfunktion → Transposition Table, Zugsortierung, Zeitmanagement.
