@@ -3,13 +3,15 @@
 //! The library holds everything the binary needs, so tests can call it directly.
 //! Modules so far: basic types, bitboards, attack sets, the board with its FEN parser and
 //! `make_move`, legal move generation (checked by perft in `tests/perft.rs`).
-//! `uci` speaks the protocol. Planned: search and evaluation.
+//! `eval` scores a position, `search` picks a move (alpha-beta), `uci` speaks the protocol.
 
 pub mod attacks;
 pub mod bitboard;
 pub mod board;
+pub mod eval;
 pub mod movegen;
 pub mod moves;
+pub mod search;
 pub mod types;
 pub mod uci;
 
