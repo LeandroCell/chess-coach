@@ -15,6 +15,7 @@ use std::thread::{self, JoinHandle};
 use crate::board::Board;
 use crate::movegen::parse_uci;
 use crate::search::{Limits, search};
+use crate::tt::Table;
 use crate::{AUTHOR, full_name};
 
 /// What the loop should do after a command.
@@ -26,6 +27,10 @@ pub enum Flow {
 
 pub struct Uci<W: Write + Send + 'static> {
     board: Board,
+    /// Hashes of the positions before `board` in this game, for repetition detection.
+    history: Vec<u64>,
+    /// Kept between moves of a game; cleared by `ucinewgame`.
+    table: Arc<Mutex<Table>>,
     out: Arc<Mutex<W>>,
     stop: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
@@ -33,9 +38,16 @@ pub struct Uci<W: Write + Send + 'static> {
     infinite: bool,
 }
 
+/// Locks a mutex; a panic in another thread does not make the data unusable here.
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 /// Writes one line and flushes; write errors are ignored (nobody left to tell).
 fn say<W: Write>(out: &Mutex<W>, line: &str) {
-    let mut out = out.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut out = lock(out);
     let _ = writeln!(out, "{line}");
     let _ = out.flush();
 }
@@ -44,6 +56,8 @@ impl<W: Write + Send + 'static> Uci<W> {
     pub fn new(out: W) -> Uci<W> {
         Uci {
             board: Board::startpos(),
+            history: Vec::new(),
+            table: Arc::new(Mutex::new(Table::default())),
             out: Arc::new(Mutex::new(out)),
             stop: Arc::new(AtomicBool::new(false)),
             worker: None,
@@ -85,12 +99,17 @@ impl<W: Write + Send + 'static> Uci<W> {
             Some("ucinewgame") => {
                 self.finish_search(true);
                 self.board = Board::startpos();
+                self.history.clear();
+                lock(&self.table).clear();
             }
             Some("position") => {
                 self.finish_search(true);
                 let rest: Vec<&str> = words.collect();
                 match parse_position(&rest) {
-                    Ok(board) => self.board = board,
+                    Ok((board, history)) => {
+                        self.board = board;
+                        self.history = history;
+                    }
                     Err(why) => say(&self.out, &format!("info string ignored position: {why}")),
                 }
             }
@@ -117,10 +136,19 @@ impl<W: Write + Send + 'static> Uci<W> {
     fn start_search(&mut self, limits: Limits) {
         self.stop = Arc::new(AtomicBool::new(false));
         let (board, out, stop) = (self.board, Arc::clone(&self.out), Arc::clone(&self.stop));
+        let (history, table) = (self.history.clone(), Arc::clone(&self.table));
         self.worker = Some(thread::spawn(move || {
-            let best = search(&board, &limits, &stop, &mut |report| {
-                say(&out, &report.to_string());
-            });
+            let mut table = lock(&table);
+            let best = search(
+                &board,
+                &history,
+                &limits,
+                &mut table,
+                &stop,
+                &mut |report| {
+                    say(&out, &report.to_string());
+                },
+            );
             // UCI writes "0000" for "no move" (checkmate or stalemate).
             let best = best.map_or_else(|| "0000".to_string(), |mv| mv.to_string());
             say(&out, &format!("bestmove {best}"));
@@ -134,8 +162,9 @@ impl<W: Write + Send + 'static> Uci<W> {
     }
 }
 
-/// `position startpos [moves ...]` or `position fen <6 fields> [moves ...]`.
-fn parse_position(words: &[&str]) -> Result<Board, String> {
+/// `position startpos [moves ...]` or `position fen <6 fields> [moves ...]`: the final
+/// position and the hashes of the positions before it.
+fn parse_position(words: &[&str]) -> Result<(Board, Vec<u64>), String> {
     let moves_at = words.iter().position(|&w| w == "moves");
     let (setup, moves) = match moves_at {
         Some(i) => (&words[..i], &words[i + 1..]),
@@ -146,11 +175,13 @@ fn parse_position(words: &[&str]) -> Result<Board, String> {
         Some((&"fen", fen)) => Board::from_fen(&fen.join(" ")).map_err(|e| e.to_string())?,
         _ => return Err("expected 'startpos' or 'fen ...'".to_string()),
     };
+    let mut history = Vec::with_capacity(moves.len());
     for text in moves {
         let mv = parse_uci(&board, text).ok_or_else(|| format!("illegal move {text}"))?;
+        history.push(board.hash());
         board = board.make_move(mv);
     }
-    Ok(board)
+    Ok((board, history))
 }
 
 /// Reads commands from stdin until `quit` or end of input.
@@ -285,6 +316,13 @@ mod tests {
             parse_uci(&Board::startpos(), bestmove(&text)).is_some(),
             "{text}"
         );
+    }
+
+    #[test]
+    fn position_moves_feed_the_repetition_history() {
+        let (uci, _) = talk(&["position startpos moves g1f3 g8f6 f3g1 f6g8"]);
+        assert_eq!(uci.history.len(), 4);
+        assert_eq!(uci.history[0], uci.board().hash()); // back at the start position
     }
 
     #[test]
