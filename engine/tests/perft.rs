@@ -54,7 +54,7 @@ fn position_6() {
 }
 
 #[test]
-#[ignore = "slow in debug builds"]
+// TEMP #[ignore = "slow in debug builds"]
 fn deep() {
     check(START_FEN, &[20, 400, 8_902, 197_281, 4_865_609]);
     check(KIWIPETE, &[48, 2_039, 97_862, 4_085_603]);
