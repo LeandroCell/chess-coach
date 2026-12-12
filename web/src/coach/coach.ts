@@ -6,7 +6,8 @@
 import type { Mistake } from '../analysis/classification.ts'
 
 export const ELO_MIN = 100
-export const ELO_MAX = 3000
+/** Top of the slider: Stockfish without strength limit (backend MAX_ELO). */
+export const ELO_MAX = 3200
 
 /** Chess.com-like strength names for the Elo slider. */
 const LEVELS: [maxElo: number, label: string][] = [
@@ -17,7 +18,8 @@ const LEVELS: [maxElo: number, label: string][] = [
   [1999, 'Clubspieler'],
   [2299, 'Experte'],
   [2599, 'Meister'],
-  [Infinity, 'Großmeister'],
+  [ELO_MAX - 1, 'Großmeister'],
+  [Infinity, 'Volle Stärke'],
 ]
 
 export const strengthLabel = (elo: number) => LEVELS.find(([max]) => elo <= max)![1]

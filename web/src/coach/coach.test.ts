@@ -8,6 +8,7 @@ describe('strengthLabel', () => {
     [1200, 'Mittelstufe'],
     [2000, 'Experte'],
     [3000, 'Großmeister'],
+    [3200, 'Volle Stärke'],
   ])('%i -> %s', (elo, label) => expect(strengthLabel(elo)).toBe(label))
 })
 

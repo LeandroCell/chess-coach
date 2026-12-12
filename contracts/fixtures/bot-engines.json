@@ -4,7 +4,7 @@
       "engine": "stockfish",
       "available": true,
       "minElo": 100,
-      "maxElo": 3000,
+      "maxElo": 3200,
       "detail": null
     },
     {

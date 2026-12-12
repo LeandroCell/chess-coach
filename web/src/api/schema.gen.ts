@@ -822,7 +822,7 @@ export interface components {
         BotMoveRequest: {
             /** @description Position in FEN; must be a legal standard-chess position with a move to play */
             fen: string;
-            /** @description Playing strength, roughly like Chess.com Elo */
+            /** @description Playing strength, roughly like Chess.com Elo; 3200 = Stockfish at full strength */
             elo: number;
             /**
              * @description auto (default): Maia within its range if set up, else Stockfish. maia: always Maia (above its range like its strongest net); 503 without Maia. stockfish: never Maia.
@@ -830,7 +830,7 @@ export interface components {
              */
             engine?: "auto" | "stockfish" | "maia";
         };
-        /** @description A move of the bot. Maia (Lc0) plays human-like moves up to its strongest net (about 1725 Chess.com Elo) if set up; Stockfish limits its own strength from 1320 Elo up, below that a weaker move is chosen at random from several engine lines. */
+        /** @description A move of the bot. Maia (Lc0) plays human-like moves up to its strongest net (about 1725 Chess.com Elo) if set up, drawn from the net's probabilities; Stockfish limits its own strength from 1320 Elo up and plays without limit at 3200, below 1320 a weaker move is chosen at random from several engine lines. Below the lowest level of each engine the bot sometimes plays any legal move, the more often the lower the Elo. */
         BotMove: {
             move: components["schemas"]["MoveRef"];
             /**

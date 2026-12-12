@@ -1,8 +1,9 @@
 """A tiny stand-in for Lc0 with a Maia net, for tests.
 
 Reports a policy like Lc0 with VerboseMoveStats: the first legal move in UCI order gets
-70 %, the rest share 30 %. The loaded weights file name is echoed in the bestmove choice
-only through the policy staying the same. Run it as: python tests/fake_lc0.py
+70 %, the rest share 30 %. With a net rated 1900 loaded, the last legal move is the
+favourite instead. Like real Lc0, a new WeightsFile only takes effect at "ucinewgame".
+Run it as: python tests/fake_lc0.py
 """
 
 import sys
@@ -12,6 +13,7 @@ import chess
 
 def main() -> None:
     board = chess.Board()
+    pending = loaded = ""
     for raw in sys.stdin:
         parts = raw.split()
         if not parts:
@@ -22,6 +24,10 @@ def main() -> None:
             print("option name WeightsFile type string default <autodiscover>")
             print("option name VerboseMoveStats type check default false")
             print("uciok")
+        elif command == "setoption" and parts[1:3] == ["name", "WeightsFile"]:
+            pending = " ".join(parts[4:])
+        elif command == "ucinewgame":
+            loaded = pending
         elif command == "isready":
             print("readyok")
         elif command == "position":
@@ -37,6 +43,8 @@ def main() -> None:
                 board.push_uci(move)
         elif command == "go":
             moves = sorted(move.uci() for move in board.legal_moves)
+            if "maia-1900" in loaded:
+                moves.reverse()
             rest = 30.0 / max(len(moves) - 1, 1)
             for index, move in enumerate(reversed(moves)):
                 p = 70.0 if index == len(moves) - 1 else rest

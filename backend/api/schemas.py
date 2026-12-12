@@ -392,7 +392,12 @@ BotEngineChoice = Annotated[
 
 
 class BotMoveRequest(PositionRequest):
-    elo: int = Field(ge=100, le=3000, description="Playing strength, roughly like Chess.com Elo")
+    elo: int = Field(
+        ge=100,
+        le=3200,
+        description="Playing strength, roughly like Chess.com Elo; 3200 = Stockfish at full "
+        "strength",
+    )
     engine: BotEngineChoice = None
 
     @field_validator("fen")
@@ -408,8 +413,11 @@ BotEngine = Annotated[
 
 
 class BotMove(ApiModel):
-    """A move of the bot. Stockfish limits its own strength from 1320 Elo up; below that a
-    weaker move is chosen at random from several engine lines."""
+    """A move of the bot. Maia (Lc0) plays human-like moves up to its strongest net (about
+    1725 Chess.com Elo) if set up, drawn from the net's probabilities; Stockfish limits its
+    own strength from 1320 Elo up and plays without limit at 3200, below 1320 a weaker move
+    is chosen at random from several engine lines. Below the lowest level of each engine the
+    bot sometimes plays any legal move, the more often the lower the Elo."""
 
     move: MoveRef
     engine: BotEngine = Field(description="Engine that chose the move")
