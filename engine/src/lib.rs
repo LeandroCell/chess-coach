@@ -3,7 +3,7 @@
 //! The library holds everything the binary needs, so tests can call it directly.
 //! Modules so far: basic types, bitboards, attack sets, the board with its FEN parser and
 //! `make_move`, legal move generation (checked by perft in `tests/perft.rs`).
-//! Planned: UCI loop, search and evaluation.
+//! `uci` speaks the protocol. Planned: search and evaluation.
 
 pub mod attacks;
 pub mod bitboard;
@@ -11,6 +11,7 @@ pub mod board;
 pub mod movegen;
 pub mod moves;
 pub mod types;
+pub mod uci;
 
 /// Engine name as reported to UCI GUIs (`id name ...`).
 pub const NAME: &str = "Chess Coach Engine";

@@ -1,10 +1,5 @@
-//! Entry point. The UCI loop (`uci`, `isready`, `position`, `go`, ...) comes in a later step;
-//! for now the program only says who it is.
+//! Entry point: the UCI loop over stdin/stdout (see `uci.rs`).
 
-fn main() {
-    println!(
-        "{} by {}",
-        chess_coach_engine::full_name(),
-        chess_coach_engine::AUTHOR
-    );
+fn main() -> std::io::Result<()> {
+    chess_coach_engine::uci::run()
 }
