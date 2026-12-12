@@ -110,8 +110,8 @@ Zusätzlich erledigt (nicht geplant):
 
 ## Phase 6 – Eigene Engine einbinden
 
-- [x] A: Eigene Engine als UCI-Gegner im Backend konfigurierbar (`OWN_ENGINE_PATH`, Gegner „Eigene Engine“; Stärke über Suchtiefe, noch nicht gemessen)
-- [ ] B: Eigene Engine im Bot-Menü auswählbar
+- [x] A: Eigene Engine als UCI-Gegner im Backend konfigurierbar (`OWN_ENGINE_PATH`, Gegner „Eigene Engine“; Stärke über Suchtiefe, die Stufen sind nicht kalibriert) (#119)
+- [x] B: Eigene Engine im Bot-Menü auswählbar (mit #119 erledigt, von Leandro)
 
 ---
 
@@ -124,5 +124,5 @@ Kann parallel laufen, sobald ein Besitzer feststeht (`docs/decisions.md`). Empfo
 - [x] E: Legale Zuggenerierung, Perft-Tests grün
 - [x] E: UCI-Grundgerüst (`uci`, `isready`, `position`, `go`, `stop`, `quit`)
 - [x] E: Alpha-Beta mit Quiescence-Suche, einfache Bewertung (Material + Feldtabellen)
-- [ ] E: Iterative Deepening, Zeitmanagement, Zugsortierung, Transposition Table
-- [ ] E: Matches gegen gedrosseltes Stockfish, Elo-Schätzung dokumentieren
+- [x] E: Iterative Deepening, Zeitmanagement, Zugsortierung, Transposition Table (#117, #118)
+- [x] E: Matches gegen gedrosseltes Stockfish, Elo-Schätzung dokumentieren (Workflow `engine-match`, #120; Ergebnisse in `engine/CLAUDE.md`)
