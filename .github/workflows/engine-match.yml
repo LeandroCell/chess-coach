@@ -16,6 +16,9 @@ on:
       tc:
         description: "Clock per game in seconds + increment"
         default: "10+0.1"
+      own_depth:
+        description: "Limit our engine to this search depth (empty: no limit)"
+        default: ""
 
 permissions:
   contents: read
@@ -45,6 +48,7 @@ jobs:
           LEVELS: ${{ inputs.levels }}
           PAIRS: ${{ inputs.pairs }}
           TC: ${{ inputs.tc }}
+          OWN_DEPTH: ${{ inputs.own_depth }}
           STOCKFISH: ${{ steps.stockfish.outputs.path }}
         # Inputs go through env, never straight into the script (no shell injection).
         run: |
@@ -52,7 +56,7 @@ jobs:
           python scripts/engine-match.py \
             --own engine/target/release/chess-coach-engine \
             --stockfish "$STOCKFISH" \
-            --levels $LEVELS --pairs "$PAIRS" --tc "$TC" \
+            --levels $LEVELS --pairs "$PAIRS" --tc "$TC" ${OWN_DEPTH:+--own-depth "$OWN_DEPTH"} \
             --pgn engine-match.pgn --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
