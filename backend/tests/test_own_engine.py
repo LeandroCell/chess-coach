@@ -8,7 +8,7 @@ import pytest
 from analysis.bot import MAX_ELO, MIN_ELO
 from analysis.engine import Engine, EngineUnavailable
 from analysis.own_engine import (
-    MAX_DEPTH,
+    MAX_OWN_ELO,
     OWN_FLOOR,
     default_own_engine,
     depth_for,
@@ -18,10 +18,12 @@ from analysis.own_engine import (
 FAKE_ENGINE = [sys.executable, str(Path(__file__).with_name("fake_uci.py"))]
 
 
-def test_depth_grows_with_elo_and_is_unlimited_at_the_top():
+def test_depth_follows_the_measured_strength():
     assert depth_for(MIN_ELO) == 1
-    assert depth_for(1000) == 4
-    assert depth_for(MAX_ELO - 1) == MAX_DEPTH
+    assert depth_for(OWN_FLOOR) == 1
+    assert depth_for(1500) == 2
+    assert depth_for(1700) == 4
+    assert depth_for(MAX_OWN_ELO) is None
     assert depth_for(MAX_ELO) is None
 
 

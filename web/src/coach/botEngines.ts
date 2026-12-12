@@ -17,7 +17,7 @@ export const ENGINE_CHOICES: { id: EngineChoice; label: string; title: string }[
   {
     id: 'own',
     label: 'Eigene Engine',
-    title: 'Unsere selbst geschriebene Rust-Engine, über die Suchtiefe gedrosselt',
+    title: 'Unsere eigene Rust-Engine, bis etwa 1770 Elo über die Suchtiefe gedrosselt',
   },
 ]
 
@@ -50,7 +50,9 @@ export function engineNote(
     const own = engines?.find((e) => e.engine === 'own')
     const why = own?.detail ? `: ${own.detail}` : ''
     if (own && !own.available) return `Die eigene Engine ist im Backend nicht eingerichtet${why}.`
-    return 'Stärke nur grob über die Suchtiefe eingestellt, noch nicht gemessen.'
+    if (own && elo > own.maxElo)
+      return `Die eigene Engine spielt höchstens etwa ${own.maxElo} Elo, darüber voll.`
+    return null
   }
   const maia = engines?.find((e) => e.engine === 'maia')
   if (choice === 'maia') {

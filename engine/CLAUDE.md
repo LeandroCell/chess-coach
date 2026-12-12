@@ -62,7 +62,7 @@ Workflow `engine-match`, Stockfish 19 mit `UCI_LimitStrength`, 10 s + 0,1 s pro 
 
 Keine Abstürze, illegalen Züge oder Zeitüberschreitungen in 60 Partien. Neue Zeilen nach jeder Suchänderung ergänzen.
 
-Die Bot-Stufen im Backend (`backend/analysis/own_engine.py`: Suchtiefe nach Elo) sind davon noch nicht abgeleitet.
+Mit begrenzter Suchtiefe (`own_depth`, je 60 Partien gegen 1320/1600/1900, 2026-12-12): Tiefe 1 ≈ 1230, 2 ≈ 1510, 3 ≈ 1520, 4 ≈ 1740, 5 ≈ 1705, 6 ≈ 1645. Ab Tiefe 4 liegt alles im Rauschen der vollen Stärke, weil die Engine bei dieser Bedenkzeit kaum tiefer kommt. Daraus leiten sich die Bot-Stufen im Backend ab (`backend/analysis/own_engine.py`, `STRENGTH`).
 
 ## Grober Fahrplan
 

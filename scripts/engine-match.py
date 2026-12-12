@@ -68,6 +68,7 @@ def play_game(
     opening: str,
     own_white: bool,
     tc: tuple[float, float],
+    own_depth: int | None = None,
 ) -> tuple[chess.pgn.Game, str]:
     """One game; returns the PGN and the result from White's side."""
     board = chess.Board()
@@ -93,6 +94,7 @@ def play_game(
             black_clock=clocks[chess.BLACK],
             white_inc=tc[1],
             black_inc=tc[1],
+            depth=own_depth if players[side] is own else None,
         )
         start = time.monotonic()
         try:
@@ -144,11 +146,19 @@ def level_diff(level: Level) -> float:
     return -400 * math.log10(1 / p - 1)
 
 
-def summary(levels: list[Level], tc: str, openings: int, own_name: str, stockfish_name: str) -> str:
+def summary(
+    levels: list[Level],
+    tc: str,
+    openings: int,
+    own_name: str,
+    stockfish_name: str,
+    own_depth: int | None = None,
+) -> str:
     rows = [
         f"## {own_name} gegen {stockfish_name}",
         "",
-        f"Bedenkzeit {tc} s pro Partie, {openings} Eröffnungen pro Stufe mit beiden Farben.",
+        f"Bedenkzeit {tc} s pro Partie, {openings} Eröffnungen pro Stufe mit beiden Farben"
+        + (f", eigene Engine auf Tiefe {own_depth} begrenzt." if own_depth else "."),
         "",
         "| Stockfish UCI_Elo | Partien | S | R | N | Punkte | Elo-Schätzung |",
         "|---:|---:|---:|---:|---:|---:|---:|",
@@ -181,6 +191,7 @@ def main() -> None:
     parser.add_argument("--levels", type=int, nargs="+", default=[1320, 1600, 1900])
     parser.add_argument("--pairs", type=int, default=len(OPENINGS), help="openings per level")
     parser.add_argument("--tc", default="10+0.1", help="seconds per game + increment")
+    parser.add_argument("--own-depth", type=int, help="limit our engine to this search depth")
     parser.add_argument("--pgn", type=Path, default=Path("engine-match.pgn"))
     parser.add_argument("--summary", type=Path, help="also write the Markdown table here")
     args = parser.parse_args()
@@ -200,7 +211,7 @@ def main() -> None:
             stockfish.configure({"UCI_LimitStrength": True, "UCI_Elo": level.elo})
             for opening in openings:
                 for own_white in (True, False):
-                    game, result = play_game(own, stockfish, opening, own_white, tc)
+                    game, result = play_game(own, stockfish, opening, own_white, tc, args.own_depth)
                     opponent = f"{stockfish_name} (UCI_Elo {level.elo})"
                     game.headers["White"] = own_name if own_white else opponent
                     game.headers["Black"] = opponent if own_white else own_name
@@ -224,7 +235,7 @@ def main() -> None:
                         f" {result} ({reason}) -> +{level.wins} ={level.draws} -{level.losses}",
                         flush=True,
                     )
-    text = summary(levels, args.tc, len(openings), own_name, stockfish_name)
+    text = summary(levels, args.tc, len(openings), own_name, stockfish_name, args.own_depth)
     print(text)
     if args.summary:
         with args.summary.open("a", encoding="utf-8") as file:
