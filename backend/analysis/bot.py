@@ -1,9 +1,11 @@
 """Bot moves with adjustable strength (issue #37).
 
 From STOCKFISH_MIN_ELO up, Stockfish limits itself (UCI_LimitStrength + UCI_Elo). Stockfish
-calibrates UCI_Elo against CCRL Blitz ratings and accepts 1320-3190 (src/search.h). Below
-that, the bot looks at several engine lines and picks one at random, weighted so that moves
-losing more win chance are less likely; the lower the Elo, the flatter the weights. That
+calibrates UCI_Elo against CCRL Blitz ratings and accepts 1320-3190 (src/search.h). MAX_ELO
+(3200) means no limit at all: full Stockfish, far stronger than 3200. Below 1320, the bot
+looks at several engine lines and picks one at random, weighted so that moves losing more
+win chance are less likely; the lower the Elo, the flatter the weights. On top of that it
+sometimes plays any legal move (blunder_chance), so low levels really hang pieces. That
 part is a rough heuristic, not calibrated against human ratings.
 """
 
@@ -20,7 +22,10 @@ from analysis.scoring import win_percent
 STOCKFISH_MIN_ELO = 1320
 STOCKFISH_MAX_ELO = 3190
 MIN_ELO = 100
-MAX_ELO = 3000
+# Highest selectable level: Stockfish without strength limit.
+MAX_ELO = 3200
+# Share of random legal moves at MIN_ELO; falls linearly to 0 at the level's floor.
+MAX_BLUNDER = 0.5
 
 # Below STOCKFISH_MIN_ELO: candidate lines and search depth.
 WEAK_CANDIDATES = 8
@@ -43,7 +48,21 @@ def temperature(elo: int) -> float:
     return TEMPERATURE_AT_MIN + share * (TEMPERATURE_AT_STOCKFISH - TEMPERATURE_AT_MIN)
 
 
+def blunder_chance(elo: int, floor: int) -> float:
+    """Chance of a random legal move: MAX_BLUNDER at MIN_ELO, 0 from floor up."""
+    if elo >= floor:
+        return 0.0
+    share = (floor - elo) / (floor - MIN_ELO)
+    return MAX_BLUNDER * min(max(share, 0.0), 1.0)
+
+
+def random_move(board: chess.Board, rng: random.Random) -> chess.Move:
+    return rng.choice(sorted(board.legal_moves, key=chess.Move.uci))
+
+
 def pick_weak_move(engine: Engine, board: chess.Board, elo: int, rng: random.Random) -> chess.Move:
+    if rng.random() < blunder_chance(elo, STOCKFISH_MIN_ELO):
+        return random_move(board, rng)
     settings = EngineSettings(depth=WEAK_DEPTH, multipv=WEAK_CANDIDATES)
     result = engine.evaluate(board, settings, options={"UCI_LimitStrength": False})
     white = board.turn == chess.WHITE
@@ -63,6 +82,9 @@ def pick_move(
 ) -> chess.Move:
     """A legal move for the side to move, played at roughly the given Elo."""
     rng = rng or random.Random()
+    if elo >= MAX_ELO:
+        limit = chess.engine.Limit(time=bot_move_time())
+        return engine.play(board, limit, {"UCI_LimitStrength": False})
     if elo >= STOCKFISH_MIN_ELO and engine.supports("UCI_LimitStrength", "UCI_Elo"):
         options = {"UCI_LimitStrength": True, "UCI_Elo": min(elo, STOCKFISH_MAX_ELO)}
         return engine.play(board, chess.engine.Limit(time=bot_move_time()), options)

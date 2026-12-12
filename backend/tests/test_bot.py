@@ -3,7 +3,7 @@ import random
 import chess
 import pytest
 
-from analysis.bot import STOCKFISH_MIN_ELO, pick_move, temperature
+from analysis.bot import MAX_ELO, STOCKFISH_MIN_ELO, blunder_chance, pick_move, temperature
 from analysis.engine import Engine
 from tests.test_analysis_api import FAKE_ENGINE, START_FEN
 
@@ -19,6 +19,12 @@ def engine():
 
 def test_temperature_falls_with_elo():
     assert temperature(100) > temperature(800) > temperature(STOCKFISH_MIN_ELO - 1) > 0
+
+
+def test_blunders_only_below_the_floor():
+    assert blunder_chance(100, STOCKFISH_MIN_ELO) == 0.5
+    assert 0 < blunder_chance(800, STOCKFISH_MIN_ELO) < 0.5
+    assert blunder_chance(STOCKFISH_MIN_ELO, STOCKFISH_MIN_ELO) == 0.0
 
 
 def test_weak_bot_plays_several_moves_but_mostly_the_good_one(engine):
@@ -46,3 +52,16 @@ def test_strong_bot_uses_the_engine_move(engine):
     move = pick_move(engine, board, 2000)
 
     assert move.uci() == "a2a3"  # fake engine: first move in UCI order
+
+
+def test_top_level_plays_without_strength_limit(engine, monkeypatch):
+    seen = {}
+    real_play = engine.play
+
+    def play(board, limit, options=None):
+        seen.update(options or {})
+        return real_play(board, limit, options)
+
+    monkeypatch.setattr(engine, "play", play)
+    pick_move(engine, chess.Board(START_FEN), MAX_ELO)
+    assert seen == {"UCI_LimitStrength": False}
