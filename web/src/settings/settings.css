@@ -301,6 +301,13 @@
   font-size: 0.9rem;
 }
 
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 .import-error {
   color: var(--loss);
 }
