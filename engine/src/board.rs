@@ -365,6 +365,19 @@ impl Board {
         next
     }
 
+    /// Passes the turn without moving (for null-move pruning in the search; not a legal
+    /// chess move). Clears en passant and the half-move clock, so repetition detection
+    /// never looks back across a null move.
+    pub fn make_null_move(&self) -> Board {
+        let mut next = *self;
+        next.hash ^= zobrist::state_key(self);
+        next.en_passant = None;
+        next.halfmove_clock = 0;
+        next.side_to_move = self.side_to_move.opponent();
+        next.hash ^= zobrist::state_key(&next);
+        next
+    }
+
     /// Zobrist hash: equal for equal positions (pieces, side to move, castling rights,
     /// en-passant square), whatever the move counters say.
     pub fn hash(&self) -> u64 {

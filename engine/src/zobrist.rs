@@ -121,6 +121,24 @@ mod tests {
     }
 
     #[test]
+    fn null_move_keeps_the_hash_consistent() {
+        let board = Board::from_fen("rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3")
+            .unwrap();
+        let passed = board.make_null_move();
+        assert_eq!(passed.hash(), compute(&passed));
+        assert_ne!(passed.side_to_move(), board.side_to_move());
+        assert_eq!(passed.en_passant(), None);
+        // Passing twice gives the same position, minus the en-passant square.
+        let twice = passed.make_null_move();
+        assert_eq!(twice.hash(), compute(&twice));
+        let startpos = Board::startpos();
+        assert_eq!(
+            startpos.make_null_move().make_null_move().hash(),
+            startpos.hash()
+        );
+    }
+
+    #[test]
     fn transpositions_share_a_hash() {
         let play = |moves: &[&str]| {
             moves.iter().fold(Board::startpos(), |board, text| {

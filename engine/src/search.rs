@@ -5,9 +5,18 @@
 //!   are always from the side to move, so the opponent's best is the negative of ours.
 //! - **Quiescence search:** at depth 0, keep playing captures (and promotions) until the
 //!   position is quiet, so the evaluation is never taken in the middle of an exchange.
-//! - **Move ordering:** captures first, most valuable victim by least valuable attacker
-//!   (MVV-LVA), and at the root the best move of the previous iteration. Good ordering
+//! - **Move ordering:** the move from the transposition table first, then captures, most
+//!   valuable victim by least valuable attacker (MVV-LVA), then two "killer" quiet moves
+//!   per ply (they caused a cutoff in a sibling position) and the other quiet moves by
+//!   their history score (how often and how deep they caused cutoffs). Good ordering
 //!   makes alpha-beta cut off much earlier.
+//! - **Principal variation search:** after the first move, the others are only tested
+//!   with a null window ("is it better than alpha?") and searched fully when they are.
+//! - **Null-move pruning:** if passing the turn still keeps the score above beta in a
+//!   shallower search, the position is good enough: cut off. Not in check and not with
+//!   only pawns left (zugzwang, where passing would be better than any move).
+//! - **Late move reductions:** quiet moves late in the ordering are searched one ply
+//!   shallower first, and again at full depth if they turn out good.
 //! - **Iterative deepening:** search depth 1, 2, 3, ... until the time or depth limit; the
 //!   best move of the last finished depth is played. A depth cut short is thrown away.
 //!   With a clock, no new depth starts after half the budget: it would rarely finish.
@@ -31,6 +40,11 @@ use crate::types::{Color, PieceKind};
 /// Score of being mated right now; mate in n plies scores `MATE - n` for the winner.
 pub const MATE: i32 = 30_000;
 const MAX_DEPTH: u32 = 64;
+/// Killer moves are kept per ply up to here (null moves and quiescence never get deeper
+/// in practice; deeper plies simply have none).
+const MAX_PLY: usize = 128;
+/// Quiet moves get their history score capped below the killers.
+const HISTORY_MAX: i32 = 7_000;
 /// Answer a little before the clock runs out (process and pipe latency).
 const MOVE_OVERHEAD: Duration = Duration::from_millis(30);
 
@@ -151,6 +165,10 @@ struct Searcher<'a> {
     aborted: bool,
     /// Hashes of the game so far and of the current line, the parent position last.
     path: Vec<u64>,
+    /// Two quiet moves per ply that caused a cutoff, newest first.
+    killers: Vec<[Option<Move>; 2]>,
+    /// Cutoff score per (side, from square, to square) for quiet moves.
+    history: Vec<[[i32; 64]; 64]>,
 }
 
 impl Searcher<'_> {
@@ -209,15 +227,58 @@ impl Searcher<'_> {
         }
 
         let mut moves = legal_moves(board);
+        let in_check = board.in_check();
         if moves.is_empty() {
             // Checkmate (prefer the quickest mate) or stalemate.
-            return if board.in_check() { -MATE + ply } else { 0 };
+            return if in_check { -MATE + ply } else { 0 };
         }
-        order_moves(board, &mut moves, table_move);
+
+        // Null move: let the opponent move twice. If we still stay above beta, a real move
+        // would too (except in zugzwang), so the search can stop here.
+        if !in_check && depth >= 3 && ply > 0 && beta < MATE - 1000 && has_pieces(board) {
+            let reduction = if depth > 6 { 3 } else { 2 };
+            self.path.push(key);
+            let score = -self.negamax(
+                &board.make_null_move(),
+                depth - 1 - reduction,
+                ply + 1,
+                -beta,
+                -beta + 1,
+            );
+            self.path.pop();
+            if self.aborted {
+                return 0;
+            }
+            if score >= beta {
+                return beta;
+            }
+        }
+
+        let killers = self.killers_at(ply);
+        let history = &self.history[board.side_to_move().index()];
+        order_moves_with(board, &mut moves, table_move, killers, Some(history));
         let mut best_move = None;
         self.path.push(key);
-        for mv in moves {
-            let score = -self.negamax(&board.make_move(mv), depth - 1, ply + 1, -beta, -alpha);
+        for (i, mv) in moves.into_iter().enumerate() {
+            let child = board.make_move(mv);
+            let quiet = !is_noisy(board, mv);
+            let score = if i == 0 {
+                -self.negamax(&child, depth - 1, ply + 1, -beta, -alpha)
+            } else {
+                // Late quiet moves: one ply less first. Then a null window around alpha;
+                // only a move that beats alpha is searched again, fully.
+                let late = depth >= 3 && i >= 3 && quiet && !in_check && !child.in_check();
+                let reduction = u32::from(late && !killers.contains(&Some(mv)));
+                let mut score =
+                    -self.negamax(&child, depth - 1 - reduction, ply + 1, -alpha - 1, -alpha);
+                if score > alpha && reduction > 0 {
+                    score = -self.negamax(&child, depth - 1, ply + 1, -alpha - 1, -alpha);
+                }
+                if score > alpha && score < beta {
+                    score = -self.negamax(&child, depth - 1, ply + 1, -beta, -alpha);
+                }
+                score
+            };
             if self.aborted {
                 self.path.pop();
                 return 0;
@@ -225,6 +286,9 @@ impl Searcher<'_> {
             if score >= beta {
                 // The opponent will avoid this line: cut off, remember the refutation.
                 self.path.pop();
+                if quiet {
+                    self.remember_cutoff(board, mv, depth, ply);
+                }
                 self.store(key, depth, beta, Bound::Lower, Some(mv), ply);
                 return beta;
             }
@@ -241,6 +305,22 @@ impl Searcher<'_> {
         };
         self.store(key, depth, alpha, bound, best_move.or(table_move), ply);
         alpha
+    }
+
+    fn killers_at(&self, ply: i32) -> [Option<Move>; 2] {
+        self.killers.get(ply as usize).copied().unwrap_or([None; 2])
+    }
+
+    /// A quiet move refuted the opponent's move: try it early in sibling positions (killer)
+    /// and, weighted by depth, everywhere (history).
+    fn remember_cutoff(&mut self, board: &Board, mv: Move, depth: u32, ply: i32) {
+        if let Some(slot) = self.killers.get_mut(ply as usize)
+            && slot[0] != Some(mv)
+        {
+            *slot = [Some(mv), slot[0]];
+        }
+        let entry = &mut self.history[board.side_to_move().index()][mv.from.index()][mv.to.index()];
+        *entry = (*entry + (depth * depth) as i32).min(HISTORY_MAX);
     }
 
     fn store(
@@ -305,9 +385,33 @@ fn is_noisy(board: &Board, mv: Move) -> bool {
             .contains(mv.to)
 }
 
-/// Sort key, higher first: the move from the table (or the previous depth), then captures
-/// by MVV-LVA and promotions, then quiet moves.
+/// Whether the side to move has a piece besides king and pawns (null move is unsafe in
+/// pawn endings, where zugzwang is common).
+fn has_pieces(board: &Board) -> bool {
+    let us = board.side_to_move();
+    [
+        PieceKind::Knight,
+        PieceKind::Bishop,
+        PieceKind::Rook,
+        PieceKind::Queen,
+    ]
+    .iter()
+    .any(|&kind| board.pieces_of(us, kind).count() > 0)
+}
+
 fn order_moves(board: &Board, moves: &mut [Move], first: Option<Move>) {
+    order_moves_with(board, moves, first, [None; 2], None);
+}
+
+/// Sort key, higher first: the move from the table (or the previous depth), then captures
+/// by MVV-LVA and promotions, then the killers, then quiet moves by history score.
+fn order_moves_with(
+    board: &Board,
+    moves: &mut [Move],
+    first: Option<Move>,
+    killers: [Option<Move>; 2],
+    history: Option<&[[i32; 64]; 64]>,
+) {
     let key = |mv: &Move| -> i32 {
         if Some(*mv) == first {
             return i32::MAX;
@@ -323,6 +427,14 @@ fn order_moves(board: &Board, moves: &mut [Move], first: Option<Move>) {
         if let Some(victim) = victim {
             let attacker = board.piece_at(mv.from).map_or(0, |p| piece_value(p.kind));
             key += 20_000 + piece_value(victim) * 10 - attacker / 10;
+        } else if mv.promotion.is_none() {
+            key = if Some(*mv) == killers[0] {
+                9_000
+            } else if Some(*mv) == killers[1] {
+                8_000
+            } else {
+                history.map_or(0, |h| h[mv.from.index()][mv.to.index()])
+            };
         }
         key
     };
@@ -359,6 +471,8 @@ pub fn search(
         nodes: 0,
         aborted: false,
         path,
+        killers: vec![[None; 2]; MAX_PLY],
+        history: vec![[[0; 64]; 64]; 2],
     };
     let max_depth = limits.depth.unwrap_or(MAX_DEPTH).max(1);
     for depth in 1..=max_depth {
