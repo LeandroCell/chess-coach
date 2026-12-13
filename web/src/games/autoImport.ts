@@ -5,7 +5,9 @@ import type { ImportJob } from '../api/schema.gen.ts'
  * Automatic import of finished Chess.com games.
  *
  * The backend only adds games it has not stored yet, and `since` limits the run to
- * the current month, so starting an import every few minutes is cheap. Only finished
+ * the current month, so starting an import every few minutes is cheap. With `all`, every
+ * month since the account started is fetched (for the first import, or when the current
+ * month has no games yet); months already cached are not downloaded again. Only finished
  * games exist in the Chess.com archives; nothing here touches running games.
  */
 
@@ -20,17 +22,20 @@ export function archiveMonth(date: Date): string {
 const isFinished = (job: ImportJob) => job.status === 'done' || job.status === 'failed'
 
 /**
- * Starts an import for the current month and waits until it is finished.
- * Returns the number of new games; throws with the backend's message on failure.
+ * Starts an import for the current month (or, with `all`, for every month) and waits
+ * until it is finished. Returns the number of new games; throws with the backend's
+ * message on failure.
  */
 export async function importRecentGames(
   client: ApiClient,
   username: string,
-  options: { now?: Date; pollMs?: number; maxPolls?: number } = {},
+  options: { now?: Date; pollMs?: number; maxPolls?: number; all?: boolean } = {},
 ): Promise<number> {
-  const { now = new Date(), pollMs = 1500, maxPolls = 80 } = options
+  const { now = new Date(), pollMs = 1500, all = false } = options
+  // A whole history takes one Chess.com request per month, one after another.
+  const maxPolls = options.maxPolls ?? (all ? 800 : 80)
   const started = await client.POST('/api/imports', {
-    body: { username, since: archiveMonth(now) },
+    body: all ? { username } : { username, since: archiveMonth(now) },
   })
   if (!started.data) throw new Error(errorMessage(started.error))
 

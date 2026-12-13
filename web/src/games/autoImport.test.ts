@@ -17,7 +17,7 @@ const job = (over: Partial<ImportJob>): ImportJob => ({
 })
 
 /** Fake backend: POST answers with `start`, each GET with the next job in `polls`. */
-async function run(start: ImportJob, polls: ImportJob[]) {
+async function run(start: ImportJob, polls: ImportJob[], all = false) {
   const requests: { method: string; path: string; body?: unknown }[] = []
   const fetch = async (request: Request) => {
     const isPost = request.method === 'POST'
@@ -32,6 +32,7 @@ async function run(start: ImportJob, polls: ImportJob[]) {
   const result = await importRecentGames(client, 'me', {
     now: new Date('2026-12-10T08:00:00Z'),
     pollMs: 0,
+    all,
   })
   return { result, requests }
 }
@@ -56,6 +57,12 @@ describe('importRecentGames', () => {
       body: { username: 'me', since: '2026-12' },
     })
     expect(requests.slice(1).map((r) => r.path)).toEqual(['/api/imports/7', '/api/imports/7'])
+  })
+
+  it('imports every month with all', async () => {
+    const { result, requests } = await run(job({ status: 'done', gamesImported: 40 }), [], true)
+    expect(result).toBe(40)
+    expect(requests[0].body).toEqual({ username: 'me' })
   })
 
   it('returns 0 when nothing new arrived', async () => {

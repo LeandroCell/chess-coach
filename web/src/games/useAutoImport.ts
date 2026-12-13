@@ -14,6 +14,8 @@ export interface AutoImportState {
   lastCheck: { at: Date; newGames: number; error?: string } | null
   /** Check right away, e.g. from the settings page. */
   checkNow: () => void
+  /** Import every month of the account, not only the current one. */
+  importAll: () => void
 }
 
 /**
@@ -35,14 +37,14 @@ export function useAutoImport(
   const available = apiMode === 'api' && !!username
 
   const check = useCallback(
-    async (force: boolean) => {
+    async (force: boolean, all = false) => {
       if (!available || !username || busy.current) return
       if (!force && Date.now() - lastRun.current < AUTO_IMPORT_MIN_GAP_MS) return
       busy.current = true
       lastRun.current = Date.now()
       setRunning(true)
       try {
-        const count = await importRecentGames(api, username)
+        const count = await importRecentGames(api, username, { all })
         setLastCheck({ at: new Date(), newGames: count })
         if (count > 0) {
           setNewGames(count)
@@ -77,5 +79,6 @@ export function useAutoImport(
 
   const dismiss = useCallback(() => setNewGames(0), [])
   const checkNow = useCallback(() => void check(true), [check])
-  return { revision, newGames, dismiss, available, running, lastCheck, checkNow }
+  const importAll = useCallback(() => void check(true, true), [check])
+  return { revision, newGames, dismiss, available, running, lastCheck, checkNow, importAll }
 }

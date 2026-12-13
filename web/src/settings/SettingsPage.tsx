@@ -350,9 +350,18 @@ function ImportStatus({ imports }: { imports: AutoImportState }) {
   return (
     <div className="import-status">
       <span className={lastCheck?.error ? 'import-error' : 'muted'}>{text}</span>
-      <button onClick={imports.checkNow} disabled={!available || running}>
-        Jetzt prüfen
-      </button>
+      <span className="import-actions">
+        <button onClick={imports.checkNow} disabled={!available || running}>
+          Jetzt prüfen
+        </button>
+        <button
+          onClick={imports.importAll}
+          disabled={!available || running}
+          title="Holt alle Monate seit Beginn des Accounts; schon vorhandene Partien werden übersprungen"
+        >
+          Alle Partien holen
+        </button>
+      </span>
     </div>
   )
 }
