@@ -5,7 +5,7 @@
 >
 > Kennungen: **A** = Leandro (`backend/`), **B** = Justin (`web/`), **AB** = gemeinsam, **E** = Engine (Besitzer offen).
 
-**Aktuelle Phase: 3** (Backend ist bis Phase 4 fertig; A arbeitet als Nächstes an Phase 5)
+**Aktuelle Phase: 7 (Entwurf, noch mit Justin abzustimmen).** Phase 0–6 und der Engine-Strang bis zur ersten Messung sind erledigt.
 
 ---
 
@@ -113,6 +113,37 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Eigene Engine als UCI-Gegner im Backend konfigurierbar (`OWN_ENGINE_PATH`, Gegner „Eigene Engine“; Stärke über Suchtiefe, die Stufen sind nicht kalibriert) (#119)
 - [x] B: Eigene Engine im Bot-Menü auswählbar (mit #119 erledigt, von Leandro)
 
+## Phase 7 – Training mit rotem Faden (Entwurf)
+
+> Vorschlag von Leandro, Stand 2026-12-13. Ziel: Aus vielen einzelnen Trainingsfunktionen wird ein Weg, dem man Tag für Tag folgen kann, und die Texte werden so knapp und konkret, dass man sie gern liest. Reihenfolge und Umfang bitte gemeinsam festlegen; Fragen am Ende des Abschnitts.
+
+**Puzzle-Pfad** (Justins Idee, ähnlich wie bei Chess.com)
+- [ ] AB: Vertrag v3, Teil 1: Pfad mit Stationen (Thema, Ratingband, Anzahl Aufgaben, Zustand gesperrt/offen/geschafft, Sterne), Fortschritt pro Station
+- [ ] A: Pfad aus den Lichess-Themen zusammenstellen (zuerst Grundmotive wie Gabel, Fesselung, Spieß, Abzug, Matt in 1/2, dann gemischt), Ratingband passend zum eigenen Puzzle-Rating, Fortschritt speichern, nächste Station freischalten
+- [ ] A: Stationen mit eigenen Fehlern mischen: übersehene Motive aus den eigenen Partien bekommen Zusatzstationen
+- [ ] B: Pfad-Ansicht: Karte mit Stationen, gesperrt/offen/geschafft, Sterne; Station starten führt ins Puzzle-Training mit festem Thema
+
+**Bessere Texte in der Analyse** (Justin: zu lang, zu schwammig; erster Schritt in #123: höchstens zwei kurze Sätze)
+- [ ] A: Konkretere Fakten für den Prompt: hängende Figuren, was der beste Zug droht oder gewinnt, damit das Modell nicht drumherum redet
+- [ ] A: Kleiner fester Satz Beispielstellungen (10–20) mit Skript, das die Erklärungen erzeugt, damit Prompt-Änderungen vorher und nachher verglichen werden können (lokal mit Ollama, ohne Kosten)
+- [ ] B: Erklärung kompakter anzeigen (z. B. erst ein Satz, mehr auf Klick); Rückmeldung „hilfreich / nicht hilfreich“, damit wir sehen, welche Texte schlecht sind
+- [ ] AB: Vertrag v3, Teil 2: Feld für die Rückmeldung (falls B die Rückmeldung baut)
+
+**Fortschritt sichtbar machen**
+- [ ] AB: Vertrag v3, Teil 3: Wochenbericht
+- [ ] A: Wochenbericht: Genauigkeit, Patzer pro Partie, Puzzle-Rating und gelöste Aufgaben im Vergleich zur Vorwoche; das am häufigsten übersehene Motiv der Woche
+- [ ] B: Wochenbericht im Reiter „Heute“ oder als eigene Karte
+
+**Aufräumen**
+- [ ] B: Schmale Fenster und Panels einmal durchgehen (die Coach-Box war abgeschnitten, #123)
+- [ ] AB: Veraltete Branches löschen (z. B. `b/roadmap-ticks-2`, Inhalt ist schon auf `main`)
+
+Offene Fragen an Justin:
+1. Puzzle-Pfad zuerst, oder Wochenbericht zuerst?
+2. Pfad: feste Reihenfolge der Themen für alle, oder nach den eigenen Schwächen sortiert?
+3. Sterne pro Station: nach Fehlversuchen, nach Zeit oder gar nicht?
+4. Soll die Rückmeldung zu Erklärungen gebaut werden, oder reicht der Vergleich mit dem Beispielsatz?
+
 ---
 
 ## Engine-Strang (unabhängig, Besitzer: Leandro)
@@ -126,3 +157,7 @@ Kann parallel laufen, sobald ein Besitzer feststeht (`docs/decisions.md`). Empfo
 - [x] E: Alpha-Beta mit Quiescence-Suche, einfache Bewertung (Material + Feldtabellen)
 - [x] E: Iterative Deepening, Zeitmanagement, Zugsortierung, Transposition Table (#117, #118)
 - [x] E: Matches gegen gedrosseltes Stockfish, Elo-Schätzung dokumentieren (Workflow `engine-match`, #120; Ergebnisse in `engine/CLAUDE.md`)
+- [ ] E: Schnellere Zuggenerierung (Fesselungen und Schachgebote direkt erkennen statt jeden Zug auszuprobieren), mit Perft-Zeitmessung
+- [ ] E: Mehr Tiefe pro Zeit: Killer-Züge, Null-Move-Pruning, Late Move Reductions; jede Änderung mit `engine-match` messen
+- [ ] E: Bessere Bewertung: Bauernstruktur (Doppel-, Frei-, isolierte Bauern), Beweglichkeit, Königssicherheit
+- [ ] E: Danach Bot-Stufen der eigenen Engine neu messen (`STRENGTH` in `backend/analysis/own_engine.py`)
