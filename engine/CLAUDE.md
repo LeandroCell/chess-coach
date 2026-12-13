@@ -59,8 +59,9 @@ Workflow `engine-match`, Stockfish 19 mit `UCI_LimitStrength`, 10 s + 0,1 s pro 
 | Datum | Stand | gegen 1320 | gegen 1600 | gegen 1900 | Schätzung |
 |---|---|---|---|---|---|
 | 2026-12-12 | #118 (TT, Wiederholungen) | 20/20 | 13/20 (+12 =2 −6) | 6,5/20 (+4 =5 −11) | ≈ 1770 |
+| 2026-12-13 | #126 (Killer/History, PVS, Null-Move, LMR) | – | 12,5/20 (+10 =5 −5) | 9/20 (+7 =4 −9), gegen 2200: 6/20 | ≈ 1855 (Vergleichslauf alter Stand am selben Tag: ≈ 1770) |
 
-Keine Abstürze, illegalen Züge oder Zeitüberschreitungen in 60 Partien. Neue Zeilen nach jeder Suchänderung ergänzen.
+Keine Abstürze, illegalen Züge oder Zeitüberschreitungen. Bei je 60 Partien liegt der Messfehler um ±70; ein Unterschied zählt erst, wenn er auf allen Stufen in dieselbe Richtung zeigt. Neue Zeilen nach jeder Suchänderung ergänzen.
 
 Mit begrenzter Suchtiefe (`own_depth`, je 60 Partien gegen 1320/1600/1900, 2026-12-12): Tiefe 1 ≈ 1230, 2 ≈ 1510, 3 ≈ 1520, 4 ≈ 1740, 5 ≈ 1705, 6 ≈ 1645. Ab Tiefe 4 liegt alles im Rauschen der vollen Stärke, weil die Engine bei dieser Bedenkzeit kaum tiefer kommt. Daraus leiten sich die Bot-Stufen im Backend ab (`backend/analysis/own_engine.py`, `STRENGTH`).
 
