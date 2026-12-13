@@ -15,6 +15,7 @@ from explain.providers import (
     configured_provider,
 )
 from explain.service import (
+    SYSTEM,
     CheckFailed,
     NotExplainable,
     explain_move,
@@ -90,6 +91,16 @@ def test_answer_with_invented_moves_is_retried_then_rejected(session, game):
     stubborn = FakeProvider(["Besser war Qh5.", "Besser war Qh5!"])
     with pytest.raises(CheckFailed):
         explain_move(session, game, 8, stubborn)
+
+
+def test_long_answers_are_cut_to_two_sentences(session, game):
+    provider = FakeProvider(["Nd4 lässt viel zu. Besser war Nf6. Das entwickelt. Und mehr."])
+    assert explain_move(session, game, 6, provider).text == "Nd4 lässt viel zu. Besser war Nf6."
+
+
+def test_the_prompt_asks_for_short_concrete_answers():
+    assert "Höchstens zwei kurze Sätze" in SYSTEM
+    assert "keine Prozentzahlen" in SYSTEM
 
 
 def test_move_without_analysis_cannot_be_explained(session, game):
@@ -393,7 +404,7 @@ def test_split_sentences_keeps_move_numbers_together():
     )
 
 
-def test_streamed_sentences_are_checked_and_stored(session, game):
+def test_streamed_sentences_are_checked_stored_and_cut_after_two(session, game):
     provider = StreamingProvider(
         [], pieces=["Nd4 lässt ", "viel zu. Besser war ", "Nf6. Das ", "entwickelt."]
     )
@@ -402,15 +413,14 @@ def test_streamed_sentences_are_checked_and_stored(session, game):
     assert events[:-1] == [
         ("sentence", "Nd4 lässt viel zu."),
         ("sentence", "Besser war Nf6."),
-        ("sentence", "Das entwickelt."),
     ]
     kind, result = events[-1]
     assert kind == "done" and not result.cached
-    assert result.text == "Nd4 lässt viel zu. Besser war Nf6. Das entwickelt."
+    assert result.text == "Nd4 lässt viel zu. Besser war Nf6."
     session.commit()
 
     cached = list(explain_move_stream(session, game, 6, provider))
-    assert [kind for kind, _ in cached] == ["sentence", "sentence", "sentence", "done"]
+    assert [kind for kind, _ in cached] == ["sentence", "sentence", "done"]
     assert cached[-1][1].cached
 
 
