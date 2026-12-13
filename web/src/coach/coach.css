@@ -1,6 +1,8 @@
 /* --- Setup before a game --- */
 .coach-setup {
   display: grid;
+  /* minmax(0, …): the column never grows past the panel, long content wraps instead. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: 1rem;
 }
@@ -29,6 +31,8 @@
 /* Chat bubble with a small tail towards the avatar. */
 .coach-bubble {
   position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 0.5rem 0.7rem;
   border-radius: 4px 12px 12px 12px;
@@ -117,12 +121,16 @@
   border-color: var(--accent);
 }
 
+/* Four engines do not fit in one row of a narrow panel: the pill wraps. */
 .coach-setup .segmented {
+  flex-wrap: wrap;
   justify-content: stretch;
+  border-radius: 1.1rem;
 }
 
 .coach-setup .segmented button {
-  flex: 1;
+  flex: 1 1 auto;
+  white-space: nowrap;
 }
 
 .coach-start,

@@ -19,16 +19,24 @@ from explain.providers import Provider, ProviderUnavailable, stream_answer
 
 ATTEMPTS = 2
 
-SYSTEM = """Du bist ein freundlicher Schachtrainer und erklärst einem Vereinsspieler einen Zug \
-aus seiner eigenen Partie. Du bekommst Fakten, die die Engine Stockfish berechnet hat.
+# Answers of at most this many sentences are kept; anything beyond is cut off.
+MAX_SENTENCES = 2
+
+SYSTEM = """Du bist ein Schachtrainer und sagst einem Vereinsspieler kurz, was an einem Zug \
+aus seiner eigenen Partie los war. Du bekommst Fakten, die die Engine Stockfish berechnet hat.
 
 Regeln:
 - Verwende ausschließlich diese Fakten. Rechne nicht selbst und erfinde keine Varianten.
 - Nenne nur Züge, die in den Fakten stehen, genau in der angegebenen Schreibweise \
 (englische Notation wie Nf3, exd5, O-O). Welche Figur zieht und was sie schlägt, steht in \
 Klammern dahinter; übernimm das, statt die Notation selbst zu deuten.
-- Schreibe auf Deutsch, zwei bis vier Sätze, ohne Überschrift, ohne Aufzählung.
-- Erkläre, warum der gespielte Zug gut oder schlecht war und was der bessere Plan gewesen wäre."""
+- Höchstens zwei kurze Sätze, zusammen unter 35 Wörtern. Deutsch, per du, ohne \
+Überschrift, ohne Aufzählung.
+- Sofort zur Sache: Was passiert konkret (Figur hängt, Taktik übersehen, Material weg)? \
+Und was war besser und warum, in einem Halbsatz?
+- Keine Einleitung wie „Dieser Zug ist“ oder „Mit diesem Zug“, keine Prozentzahlen, \
+keine Gewinnchancen, kein Lob als Füllwort, keine allgemeinen Ratschläge.
+- War der Zug gut oder der beste, reicht ein Satz, der sagt, was er erreicht."""
 
 
 class NotExplainable(ValueError):
@@ -73,7 +81,7 @@ def explain_move(session: Session, game: Game, ply: int, provider: Provider) -> 
         text = provider.complete(SYSTEM, prompt)
         problems = check(text, facts)
         if problems is None:
-            return store(session, game, ply, provider, text)
+            return store(session, game, ply, provider, shorten(text))
         prompt += problems
     raise CheckFailed("the explanation named moves outside the engine lines or wrong pieces")
 
@@ -100,6 +108,11 @@ def check(text: str, facts: MoveFacts) -> str | None:
             f"Welche Figur zieht, steht in Klammern hinter dem Zug."
         )
     return hint
+
+
+def shorten(text: str) -> str:
+    """The first MAX_SENTENCES sentences: models do not always keep to the length."""
+    return " ".join(split_all(text)[:MAX_SENTENCES])
 
 
 def store(session: Session, game: Game, ply: int, provider: Provider, text: str) -> Result:
@@ -163,7 +176,10 @@ def explain_move_stream(
                     break
                 sent.append(sentence)
                 yield "sentence", sentence
-            if problems is not None:
+                if len(sent) == MAX_SENTENCES:
+                    break
+            if problems is not None or len(sent) == MAX_SENTENCES:
+                buffer = ""  # the rest of the answer is not used
                 break
         if problems is None and buffer.strip():
             problems = check(buffer.strip(), facts)
@@ -186,6 +202,7 @@ def explain_move_stream(
             text = provider.complete(SYSTEM, prompt)
             hint = check(text, facts)
             if hint is None:
+                text = shorten(text)
                 yield from (("sentence", sentence) for sentence in split_all(text))
                 yield "done", store(session, game, ply, provider, text)
                 return
