@@ -17,10 +17,10 @@
 | Eigene Puzzles und Wiederholung | Aus eigenen Fehlern und Patzern analysierter Partien, nur wenn der beste Zug eindeutig ist (mindestens 10 Prozentpunkte Gewinnchance vor der zweitbesten Linie, Stellung nicht schon verloren). Lösung = ein Zug. Wiederholung nach Leitner: gelöst → nächster Kasten (1, 3, 7, 14, 30, 60 Tage), verfehlt → zurück auf 1 Tag. Eigene Puzzles ändern das Puzzle-Rating nicht | 2026-12-10 |
 | Sprachmodell der Erklärungsschicht | Umschaltbar per `CHESS_COACH_EXPLAIN_PROVIDER` in `backend/.env`: Claude-API (Standardmodell `claude-opus-5-5`, Zugang über `ant auth login` oder `ANTHROPIC_API_KEY`) oder lokal über Ollama. Leer = aus. Bei Claude gehen nur die Zugfakten einer Stellung an Anthropic (Abweichung von „nur lokal“, bewusst gewählt). Erklärungen werden gespeichert und nur einmal bezahlt | 2026-12-10 |
 | Engine-Besitzer | Leandro setzt `engine/` um (Branches `e/…`), Justin reviewt | 2026-12-10 |
+| Werkzeug für Engine-Matches | Eigenes Skript `scripts/engine-match.py` (python-chess) im Workflow `engine-match`, nur von Hand gestartet, statt `cutechess-cli` oder `fastchess`: nichts zusätzlich zu bauen oder zu installieren, läuft in der CI (auf Leandros Laptop lässt sich die Engine nicht bauen), Ergebnis als Tabelle in der Job-Zusammenfassung. Gegner Stockfish mit `UCI_LimitStrength`/`UCI_Elo`, Elo-Schätzung auf dessen Skala. Messwerte in `engine/CLAUDE.md` (PR #120–#122) | 2026-12-12 |
 
 ## Offen
 
 | Thema | Wann nötig |
 |---|---|
 | Ungefähre Spielstärke beider für die Maia-Stufen (lässt sich nach dem Import aus den Chess.com-Ratings ablesen; das Puzzle-Startrating ist entschieden) | Phase 4 |
-| Werkzeug für Engine-Matches (`cutechess-cli` oder `fastchess`) | Engine-Strang |
