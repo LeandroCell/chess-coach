@@ -5,7 +5,7 @@
 >
 > Kennungen: **A** = Leandro (`backend/`), **B** = Justin (`web/`), **AB** = gemeinsam, **E** = Engine (Besitzer offen).
 
-**Aktuelle Phase: 7 (Entwurf, noch mit Justin abzustimmen).** Phase 0–6 und der Engine-Strang bis zur ersten Messung sind erledigt.
+**Aktuelle Phase: 7.** Phase 0–6 und der Engine-Strang bis zur ersten Messung sind erledigt.
 
 ---
 
@@ -113,36 +113,49 @@ Zusätzlich erledigt (nicht geplant):
 - [x] A: Eigene Engine als UCI-Gegner im Backend konfigurierbar (`OWN_ENGINE_PATH`, Gegner „Eigene Engine“; Stärke über Suchtiefe, die Stufen sind nicht kalibriert) (#119)
 - [x] B: Eigene Engine im Bot-Menü auswählbar (mit #119 erledigt, von Leandro)
 
-## Phase 7 – Training mit rotem Faden (Entwurf)
+## Phase 7 – Training mit rotem Faden
 
-> Vorschlag von Leandro, Stand 2026-12-13. Ziel: Aus vielen einzelnen Trainingsfunktionen wird ein Weg, dem man Tag für Tag folgen kann, und die Texte werden so knapp und konkret, dass man sie gern liest. Reihenfolge und Umfang bitte gemeinsam festlegen; Fragen am Ende des Abschnitts.
+> Ziel: Aus vielen einzelnen Trainingsfunktionen wird ein Weg, dem man Tag für Tag folgen kann, und die Texte in der Analyse werden kurz, konkret und kosten keine Rechenleistung. Entwurf vom 2026-12-13, Entscheidungen vom 2026-12-14 (unten).
 
-**Puzzle-Pfad** (Justins Idee, ähnlich wie bei Chess.com)
+**Reihenfolge:** 1. Puzzle-Pfad → 2. Wochenbericht → 3. Themen im Pfad sortieren → 4. Sterne pro Station. Die Texte in der Analyse laufen nebenher, weil die jetzigen nicht taugen.
+
+**1. Puzzle-Pfad** (Justins Idee, ähnlich wie bei Chess.com)
 - [ ] AB: Vertrag v3, Teil 1: Pfad mit Stationen (Thema, Ratingband, Anzahl Aufgaben, Zustand gesperrt/offen/geschafft, Sterne), Fortschritt pro Station
-- [ ] A: Pfad aus den Lichess-Themen zusammenstellen (zuerst Grundmotive wie Gabel, Fesselung, Spieß, Abzug, Matt in 1/2, dann gemischt), Ratingband passend zum eigenen Puzzle-Rating, Fortschritt speichern, nächste Station freischalten
-- [ ] A: Stationen mit eigenen Fehlern mischen: übersehene Motive aus den eigenen Partien bekommen Zusatzstationen
-- [ ] B: Pfad-Ansicht: Karte mit Stationen, gesperrt/offen/geschafft, Sterne; Station starten führt ins Puzzle-Training mit festem Thema
+- [ ] A: Pfad aus den Lichess-Themen zusammenstellen (Grundmotive wie Gabel, Fesselung, Spieß, Abzug, Matt in 1/2, dann gemischt), Ratingband passend zum eigenen Puzzle-Rating, Fortschritt speichern, nächste Station freischalten
+- [ ] B: Pfad-Ansicht: Karte mit Stationen, gesperrt/offen/geschafft; Station starten führt ins Puzzle-Training mit festem Thema
 
-**Bessere Texte in der Analyse** (Justin: zu lang, zu schwammig; erster Schritt in #123: höchstens zwei kurze Sätze)
-- [ ] A: Konkretere Fakten für den Prompt: hängende Figuren, was der beste Zug droht oder gewinnt, damit das Modell nicht drumherum redet
-- [ ] A: Kleiner fester Satz Beispielstellungen (10–20) mit Skript, das die Erklärungen erzeugt, damit Prompt-Änderungen vorher und nachher verglichen werden können (lokal mit Ollama, ohne Kosten)
-- [ ] B: Erklärung kompakter anzeigen (z. B. erst ein Satz, mehr auf Klick); Rückmeldung „hilfreich / nicht hilfreich“, damit wir sehen, welche Texte schlecht sind
-- [ ] AB: Vertrag v3, Teil 2: Feld für die Rückmeldung (falls B die Rückmeldung baut)
-
-**Fortschritt sichtbar machen**
-- [ ] AB: Vertrag v3, Teil 3: Wochenbericht
+**2. Wochenbericht**
+- [ ] AB: Vertrag v3, Teil 2: Wochenbericht
 - [ ] A: Wochenbericht: Genauigkeit, Patzer pro Partie, Puzzle-Rating und gelöste Aufgaben im Vergleich zur Vorwoche; das am häufigsten übersehene Motiv der Woche
 - [ ] B: Wochenbericht im Reiter „Heute“ oder als eigene Karte
+
+**3. Themen im Pfad sortieren**
+- [ ] AB: Entscheiden: feste Reihenfolge für alle oder nach den eigenen Schwächen (übersehene Motive aus den eigenen Partien) – noch offen, wird nach dem Wochenbericht festgelegt
+- [ ] A: Sortierung umsetzen
+
+**4. Sterne pro Station** (entschieden: nach Fehlversuchen)
+- [ ] A: Sterne pro Station aus den Fehlversuchen (z. B. 3 Sterne ohne Fehlversuch, 2 bis zu einem pro Aufgabe, sonst 1; Grenzen beim Bau festlegen)
+- [ ] B: Sterne in der Pfad-Ansicht
+
+**Texte in der Analyse ohne Sprachmodell als Standard**
+
+Stand 2026-12-14: Auch nach #123 (höchstens zwei Sätze) taugen die Texte des Sprachmodells nichts, und mit Ollama ziehen sie zu viel Grafikleistung. Ein Grund: Die Wiedergabe fragt das Modell automatisch für jeden Zug, auf dem man länger als 0,35 s stehen bleibt (`web/src/explain/llmExplanation.ts`). Für ein Hobbyprojekt ist das zu teuer.
+
+Plan:
+- [ ] B: Standard sind die eigenen Regeltexte aus `web/src/explain/explain.ts` (aus den Stockfish-Linien und den Regeln abgelesen: Material, Matt, Schach, Entwicklung). Kein automatisches Fragen beim Durchklicken mehr.
+- [ ] A+B: Regeltexte schärfen statt Modell: hängende Figur, Taktikmotiv aus den Analyse-Tags (Gabel, Fesselung …), was der beste Zug gewinnt oder droht, jeweils in einem kurzen Satz nach festen Mustern. Dafür liefert das Backend die nötigen Fakten mit (Vertrag v3, Teil 3, falls neue Felder nötig).
+- [ ] B: Sprachmodell nur noch auf Knopfdruck („Ausführlicher erklären“), in den Einstellungen standardmäßig aus.
+- [ ] AB: Entscheiden, ob das Sprachmodell überhaupt bleibt (dann eher Claude statt Ollama: kostet pro Erklärung ein wenig Geld, aber keine Grafikleistung) oder ganz entfällt.
 
 **Aufräumen**
 - [ ] B: Schmale Fenster und Panels einmal durchgehen (die Coach-Box war abgeschnitten, #123)
 - [ ] AB: Veraltete Branches löschen (z. B. `b/roadmap-ticks-2`, Inhalt ist schon auf `main`)
 
-Offene Fragen an Justin:
-1. Puzzle-Pfad zuerst, oder Wochenbericht zuerst?
-2. Pfad: feste Reihenfolge der Themen für alle, oder nach den eigenen Schwächen sortiert?
-3. Sterne pro Station: nach Fehlversuchen, nach Zeit oder gar nicht?
-4. Soll die Rückmeldung zu Erklärungen gebaut werden, oder reicht der Vergleich mit dem Beispielsatz?
+Entschieden am 2026-12-14 (Leandro, für beide):
+1. Puzzle-Pfad zuerst, dann Wochenbericht.
+2. Feste Reihenfolge der Themen oder nach Schwächen: nach dem Wochenbericht entscheiden.
+3. Sterne pro Station nach Fehlversuchen.
+4. Keine Rückmeldung „hilfreich / nicht hilfreich“ und kein Vergleich mit Beispielstellungen: Statt das Sprachmodell zu verbessern, werden die Texte ohne Modell erzeugt (siehe oben).
 
 ---
 
