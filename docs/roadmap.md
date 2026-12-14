@@ -145,7 +145,7 @@ Plan:
 - [ ] B: Standard sind die eigenen Regeltexte aus `web/src/explain/explain.ts` (aus den Stockfish-Linien und den Regeln abgelesen: Material, Matt, Schach, Entwicklung). Kein automatisches Fragen beim Durchklicken mehr.
 - [ ] A+B: Regeltexte schärfen statt Modell: hängende Figur, Taktikmotiv aus den Analyse-Tags (Gabel, Fesselung …), was der beste Zug gewinnt oder droht, jeweils in einem kurzen Satz nach festen Mustern. Dafür liefert das Backend die nötigen Fakten mit (Vertrag v3, Teil 3, falls neue Felder nötig).
 - [ ] B: Sprachmodell nur noch auf Knopfdruck („Ausführlicher erklären“), in den Einstellungen standardmäßig aus.
-- [ ] AB: Entscheiden, ob das Sprachmodell überhaupt bleibt (dann eher Claude statt Ollama: kostet pro Erklärung ein wenig Geld, aber keine Grafikleistung) oder ganz entfällt.
+- [x] AB: Sprachmodell bleibt, aber als Claude Haiku statt Ollama (2026-12-14): keine Grafikleistung, geschätzt ~0,03 Cent pro Erklärung, eine komplett durchgeklickte Partie ~2–3 Cent. Backend-Standard ist jetzt `claude-haiku-5-5`; nötig ist ein Zugang (`ant auth login` oder `ANTHROPIC_API_KEY` in `backend/.env`) und `CHESS_COACH_EXPLAIN_PROVIDER=claude`.
 
 **Aufräumen**
 - [ ] B: Schmale Fenster und Panels einmal durchgehen (die Coach-Box war abgeschnitten, #123)
@@ -155,7 +155,7 @@ Entschieden am 2026-12-14 (Leandro, für beide):
 1. Puzzle-Pfad zuerst, dann Wochenbericht.
 2. Feste Reihenfolge der Themen oder nach Schwächen: nach dem Wochenbericht entscheiden.
 3. Sterne pro Station nach Fehlversuchen.
-4. Keine Rückmeldung „hilfreich / nicht hilfreich“ und kein Vergleich mit Beispielstellungen: Statt das Sprachmodell zu verbessern, werden die Texte ohne Modell erzeugt (siehe oben).
+4. Keine Rückmeldung „hilfreich / nicht hilfreich“ und kein Vergleich mit Beispielstellungen: Standard sind Regeltexte, dazu Claude Haiku auf Knopfdruck (siehe oben).
 
 ---
 
