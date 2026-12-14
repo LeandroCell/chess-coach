@@ -117,6 +117,8 @@ def test_provider_comes_from_the_environment(monkeypatch):
     monkeypatch.setenv("CHESS_COACH_OLLAMA_MODEL", "qwen3")
     assert configured_provider().model == "qwen3"
     monkeypatch.setenv("CHESS_COACH_EXPLAIN_PROVIDER", "claude")
+    assert configured_provider().model == "claude-haiku-5-5"
+    monkeypatch.setenv("CHESS_COACH_CLAUDE_MODEL", "claude-opus-5-5")
     assert configured_provider().model == "claude-opus-5-5"
 
 
@@ -151,12 +153,29 @@ def claude_message(text: str, stop_reason: str = "end_turn") -> dict:
         "id": "msg_test",
         "type": "message",
         "role": "assistant",
-        "model": "claude-opus-5-5",
+        "model": "claude-haiku-5-5",
         "content": [{"type": "text", "text": text}],
         "stop_reason": stop_reason,
         "stop_sequence": None,
         "usage": {"input_tokens": 10, "output_tokens": 5},
     }
+
+
+def test_claude_provider_uses_haiku_without_fallbacks():
+    seen = {}
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen["body"] = json.loads(request.content)
+        seen["beta"] = request.headers.get("anthropic-beta")
+        return httpx2.Response(200, json=claude_message("Erklärung."))
+
+    provider = ClaudeProvider(client=claude_client(handler))
+
+    assert provider.complete("system", "prompt") == "Erklärung."
+    assert seen["body"]["model"] == "claude-haiku-5-5"
+    assert seen["body"]["output_config"] == {"effort": "low"}
+    assert "fallbacks" not in seen["body"]
+    assert not seen["beta"]
 
 
 def test_claude_provider_sends_effort_and_fallbacks():
@@ -167,7 +186,7 @@ def test_claude_provider_sends_effort_and_fallbacks():
         seen["beta"] = request.headers.get("anthropic-beta")
         return httpx2.Response(200, json=claude_message("Erklärung."))
 
-    provider = ClaudeProvider(client=claude_client(handler))
+    provider = ClaudeProvider(model="claude-opus-5-5", client=claude_client(handler))
 
     assert provider.complete("system", "prompt") == "Erklärung."
     assert seen["body"]["model"] == "claude-opus-5-5"

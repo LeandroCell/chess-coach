@@ -30,7 +30,9 @@ import httpx2
 
 log = logging.getLogger(__name__)
 
-CLAUDE_MODEL = "claude-opus-5-5"
+# The smallest model: two short sentences from given facts cost well under a cent each
+# (Opus about 1 cent). Another model with CHESS_COACH_CLAUDE_MODEL.
+CLAUDE_MODEL = "claude-haiku-5-5"
 OLLAMA_URL = "http://localhost:11434"
 OLLAMA_KEEP_ALIVE = "30m"
 OLLAMA_START_SECONDS = 30.0
@@ -57,17 +59,21 @@ class ClaudeProvider:
     def complete(self, system: str, prompt: str) -> str:
         client = self.client or anthropic.Anthropic(timeout=TIMEOUT_SECONDS)
         try:
-            response = client.beta.messages.create(
-                model=self.model,
-                max_tokens=16000,
-                system=system,
-                messages=[{"role": "user", "content": prompt}],
+            request = {
+                "model": self.model,
+                "max_tokens": 16000,
+                "system": system,
+                "messages": [{"role": "user", "content": prompt}],
                 # A short explanation from given facts: little thinking needed.
-                output_config={"effort": "low"},
+                "output_config": {"effort": "low"},
+            }
+            if has_server_fallback(self.model):
                 # If the model declines, the API retries on a fallback model in the same call.
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-            )
+                response = client.beta.messages.create(
+                    **request, betas=["server-side-fallback-2026-07-01"], fallbacks="default"
+                )
+            else:
+                response = client.messages.create(**request)
         except anthropic.AuthenticationError as error:
             raise ProviderUnavailable(
                 "Claude: no valid credentials (ANTHROPIC_API_KEY in backend/.env)"
@@ -84,6 +90,11 @@ class ClaudeProvider:
         if not text.strip():
             raise ProviderUnavailable("Claude returned no text")
         return text.strip()
+
+
+def has_server_fallback(model: str) -> bool:
+    """Haiku has no server-side fallback on a refusal; the larger models do."""
+    return not model.startswith("claude-haiku")
 
 
 def find_ollama() -> str | None:
