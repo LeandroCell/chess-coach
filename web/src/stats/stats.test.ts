@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GameSummary } from '../api/schema.gen.ts'
 import { achievements, myGames } from './achievements.ts'
-import { openingStats, winRate } from './openingStats.ts'
+import { bookLineFor, openingStats, winRate } from './openingStats.ts'
 
 let id = 0
 /** A finished game of "me" against "opp"; `won` from me's side, null = draw. */
@@ -110,5 +110,42 @@ describe('achievements', () => {
   it('reports the last goal once every level is reached', () => {
     const quick = Array.from({ length: 25 }, () => game('Scotch Game', true, { plyCount: 30 }))
     expect(byId(quick)['quick-win']).toMatchObject({ level: 4, next: null })
+  })
+})
+
+describe('bookLineFor', () => {
+  const move = (san: string, book = true) => ({ uci: '', san, book })
+  const withLine = (name: string, line: ReturnType<typeof move>[]) => {
+    const g = game(name, true)
+    return { ...g, opening: { ...g.opening, line } }
+  }
+  const games = [
+    withLine('Italian Game', [move('e4'), move('e5'), move('Nf3'), move('Nc6', false)]),
+    withLine('Italian Game: Two Knights Defense', [
+      move('e4'),
+      move('e5'),
+      move('Nf3'),
+      move('Nc6'),
+      move('Bc4'),
+      move('Nf6'),
+    ]),
+    withLine('Caro-Kann Defense', []),
+  ]
+
+  it('takes the longest book line of the family, without engine moves', () => {
+    expect(bookLineFor(games, 'Italian Game', null)).toEqual([
+      'e4',
+      'e5',
+      'Nf3',
+      'Nc6',
+      'Bc4',
+      'Nf6',
+    ])
+    expect(bookLineFor(games.slice(0, 1), 'Italian Game', null)).toEqual(['e4', 'e5', 'Nf3'])
+  })
+
+  it('is empty without a matched line', () => {
+    expect(bookLineFor(games, 'Caro-Kann Defense', null)).toEqual([])
+    expect(bookLineFor(games, 'Sicilian Defense', null)).toEqual([])
   })
 })
