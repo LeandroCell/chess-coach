@@ -92,6 +92,15 @@ uv run uvicorn api.main:app --reload
 
 → läuft auf http://localhost:8000 (`/api/health` zum Testen)
 
+**Optional unter Windows: Backend automatisch starten.** Startet das Backend bei jeder Anmeldung ohne Fenster und startet es neu, wenn es abstürzt (Aufgabenplanung, keine Adminrechte). Nützlich für die Vercel-Seite, die das Backend auf dem eigenen Rechner braucht. Vor jedem Start laufen neue Migrationen. Log: `%LOCALAPPDATA%\chess-coach\backend.log`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-backend-autostart.ps1     # einrichten
+powershell -ExecutionPolicy Bypass -File scripts\uninstall-backend-autostart.ps1   # entfernen
+```
+
+Nach Änderungen am Backend-Code: `uninstall` und wieder `install`, oder den Prozess auf Port 8000 beenden – er startet nach 10 s neu.
+
 **3. Web starten**
 
 ```bash
