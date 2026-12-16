@@ -326,6 +326,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/games/{gameId}/moves/{ply}/explanation/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Explain a move sentence by sentence as the model writes it (issue #93) */
+        post: operations["streamMoveExplanation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explain/warmup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Load the language model in the background, e.g. when a game review opens */
+        post: operations["warmUpExplanations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -364,6 +398,12 @@ export interface components {
             username: string;
             rating: number | null;
         };
+        OpeningMove: {
+            uci: string;
+            san: string;
+            /** @description true: part of the named line of the Lichess opening list; false: continuation from Stockfish's main line (computer theory, not master practice) */
+            book: boolean;
+        };
         /** @description From the Lichess opening list when the game matches a named line (the deepest one, transpositions included); otherwise the rough name from Chess.com and an empty line. */
         Opening: {
             eco: string | null;
@@ -372,8 +412,8 @@ export interface components {
             family: string | null;
             /** @description Name after the colon, null if there is none */
             variation: string | null;
-            /** @description Moves of the named line from the start position (book moves); empty without a match */
-            line: components["schemas"]["MoveRef"][];
+            /** @description Theory line from the start position, at most 20 plies: first the moves of the named line (book true), then Stockfish's main line (book false) once it has been computed for this opening. Empty without a match */
+            line: components["schemas"]["OpeningMove"][];
         };
         ImportRequest: {
             /** @description Chess.com username */
@@ -895,6 +935,14 @@ export interface components {
             /** @description true if the stored explanation was returned */
             cached: boolean;
         };
+        /** @description Answer to the warm-up request: the model loads in the background (issue #93). */
+        ExplainWarmup: {
+            /** @description null: no language model configured */
+            provider: ("claude" | "ollama") | null;
+            model: string | null;
+            /** @description true: a local model (Ollama) is being loaded now; false: nothing to load (Claude, or none configured) */
+            warming: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -910,6 +958,7 @@ export type AnalysisState = components['schemas']['AnalysisState'];
 export type Classification = components['schemas']['Classification'];
 export type Eval = components['schemas']['Eval'];
 export type Player = components['schemas']['Player'];
+export type OpeningMove = components['schemas']['OpeningMove'];
 export type Opening = components['schemas']['Opening'];
 export type ImportRequest = components['schemas']['ImportRequest'];
 export type ImportJob = components['schemas']['ImportJob'];
@@ -967,6 +1016,7 @@ export type BotEngines = components['schemas']['BotEngines'];
 export type DailyPlan = components['schemas']['DailyPlan'];
 export type DailyTask = components['schemas']['DailyTask'];
 export type MoveExplanation = components['schemas']['MoveExplanation'];
+export type ExplainWarmup = components['schemas']['ExplainWarmup'];
 export type $defs = Record<string, never>;
 export interface operations {
     getHealth: {
@@ -1676,6 +1726,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    streamMoveExplanation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameId: string;
+                /** @description 1-based half-move index */
+                ply: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /**
+             * @description Server-Sent Events (read with fetch, EventSource cannot POST):
+             *
+             *     - `event: sentence`, data `{"text": "..."}`: the next sentence; already checked against the
+             *       engine lines, like the whole answer of explainMove.
+             *     - `event: reset`, data `{}`: drop the sentences shown so far; a corrected answer follows.
+             *     - `event: done`, data `MoveExplanation`: the full text, stored like explainMove.
+             *     - `event: error`, data `Error`: the model failed or kept naming wrong moves; nothing stored.
+             *
+             *     A stored explanation comes at once as sentences plus done (cached true). Errors before
+             *     the stream starts are answered like explainMove (404, 409, 503).
+             */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Game or move not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Analysis not finished; see /analysis/status */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description No language model configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    warmUpExplanations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainWarmup"];
                 };
             };
         };
