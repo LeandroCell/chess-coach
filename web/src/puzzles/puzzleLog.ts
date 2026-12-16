@@ -1,6 +1,6 @@
 // Local record of finished puzzles, for the puzzle statistics and achievements.
-// The backend only keeps the current rating; until it offers a history
-// (see the issue linked in web/CLAUDE.md) this browser keeps its own log.
+// The statistics come from the backend's history (puzzleHistory.ts); this
+// browser's own log is only the fallback when the backend cannot be reached.
 
 export interface PuzzleRecord {
   id: string
@@ -15,7 +15,8 @@ export interface PuzzleRecord {
   clean: boolean
   misses: number
   hints: number
-  seconds: number
+  /** null for backend entries from before this was recorded. */
+  seconds: number | null
   /** Own puzzle rating after this puzzle, if the backend sent an update. */
   ratingAfter: number | null
 }
@@ -36,7 +37,7 @@ function valid(r: unknown): r is PuzzleRecord {
     typeof x.clean === 'boolean' &&
     typeof x.misses === 'number' &&
     typeof x.hints === 'number' &&
-    typeof x.seconds === 'number' &&
+    (x.seconds === null || typeof x.seconds === 'number') &&
     (x.ratingAfter === null || typeof x.ratingAfter === 'number')
   )
 }

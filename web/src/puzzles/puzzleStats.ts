@@ -70,7 +70,7 @@ export function puzzleOverview(log: readonly PuzzleRecord[], now = new Date()): 
     today: log.filter((r) => day(r.at) === day(now.toISOString())).length,
     activeDays: new Set(log.map((r) => day(r.at))).size,
     avgDifficulty: avgRating === null ? null : chesscomEstimate(avgRating),
-    avgSeconds: avg(solved.map((r) => r.seconds)),
+    avgSeconds: avg(solved.flatMap((r) => (r.seconds === null ? [] : [r.seconds]))),
     firstDate: log[0]?.at ?? null,
   }
 }
