@@ -92,13 +92,12 @@ export async function buildReview(
   )
 }
 
-/** Opening words of the review: counts, the main pattern and its rule. */
-/** What the review card of one mistake says, as one text for the voice. */
+/** What the review card of one mistake says, as one text for the voice (the rule of thumb is only shown). */
 export function reviewSpeech(item: ReviewItem): string {
-  return [`${item.lesson.title}.`, item.text, `Merksatz: ${item.lesson.rule}`]
-    .filter(Boolean)
-    .join(' ')
+  return [`${item.lesson.title}.`, item.text].filter(Boolean).join(' ')
 }
+
+/** Opening words of the review: counts and the main pattern (its rule is on the cards). */
 
 export function reviewSummary(all: readonly CoachMistake[], items: readonly ReviewItem[]): string {
   if (all.length === 0)
@@ -112,8 +111,6 @@ export function reviewSummary(all: readonly CoachMistake[], items: readonly Revi
     .filter(([n]) => (n as number) > 0)
     .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`)
   const main = recurringLessons(items.map((i) => i.lesson))[0]
-  const theme = main
-    ? ` Dein Hauptthema heute: ${main.lesson.title}, ${main.count}-mal. Merk dir: ${main.lesson.rule}`
-    : ''
+  const theme = main ? ` Dein Hauptthema heute: ${main.lesson.title}, ${main.count}-mal.` : ''
   return `Nachbesprechung: ${parts.join(', ')}. Hier sind die wichtigsten Stellen.${theme}`
 }

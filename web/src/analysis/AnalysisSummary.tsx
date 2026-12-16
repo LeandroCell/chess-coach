@@ -49,7 +49,8 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
     const line = text && own && mistake ? pick(COMMENTARY[mistake], () => (ply * 0.618) % 1) : null
     return { template: text, prefix: line }
   }, [analysis, ply, notation, myColor])
-  const llm = useLlmExplanation(game.id, ply, !!template)
+  // The language model only explains mistakes; good moves keep the own text.
+  const llm = useLlmExplanation(game.id, ply, !!template && !!mistakeAt(analysis, ply))
   const body = llm.kind === 'ok' ? llm.text : template
   const explanation = body ? (prefix ? `${prefix} ${body}` : body) : null
   const waiting = llm.kind === 'loading'
@@ -61,12 +62,10 @@ export function AnalysisSummary({ game, analysis, ply, myColor }: AnalysisSummar
           BAD.has(kind) ? `, besser war ${formatSan(move.bestMove.san, notation)}` : ''
         }.`
       : null
-  const spoken =
-    [verdict, explanation, lesson && explanation ? `Merksatz: ${lesson.rule}` : null]
-      .filter(Boolean)
-      .join(' ') || null
-  /** Read aloud by itself only when there is something to learn, not on every book move. */
-  const autoSpeak = !!explanation || kind === 'brilliant' || kind === 'great'
+  // The rule of thumb is only shown, not read aloud.
+  const spoken = [verdict, explanation].filter(Boolean).join(' ') || null
+  /** Every move with a text is read aloud once you stay on it (SPEAK_DELAY_MS). */
+  const autoSpeak = !!explanation
 
   // Read the explanation aloud once you stay on a mistake for a moment. Synthesis is
   // heavy, so skipping quickly through the game must not start it on every move.
