@@ -21,6 +21,7 @@ import {
   type OpeningSort,
   type OpeningSortKey,
   type Record3,
+  bookLineFor,
 } from './openingStats.ts'
 import { overview, records, type Overview } from './records.ts'
 import { useAllGames } from './useAllGames.ts'
@@ -455,7 +456,11 @@ function OpeningTable({ games, me }: { games: readonly GameSummary[]; me: string
                   {expanded && (
                     <tr className="theory-row">
                       <td colSpan={5}>
-                        <TheoryPanel family={row.family} variation={variation} />
+                        <TheoryPanel
+                          family={row.family}
+                          variation={variation}
+                          bookLine={bookLineFor(games, row.family, variation)}
+                        />
                       </td>
                     </tr>
                   )}
@@ -514,8 +519,31 @@ function WinRate({ record }: { record: Record3 }) {
   return <span className={`win-rate rate-${tone}`}>{rate} %</span>
 }
 
+/** A line in move-number notation, e.g. "1.e4 e5 2.Nf3". */
+function MainLine({ line }: { line: readonly string[] }) {
+  return (
+    <p className="theory-line" aria-label="Hauptlinie">
+      {line.map((san, i) => (
+        <span key={i}>
+          {i % 2 === 0 && <span className="theory-num">{i / 2 + 1}.</span>}
+          {san}{' '}
+        </span>
+      ))}
+    </p>
+  )
+}
+
 /** Opening theory for the open row: idea, main line, plans, rule of thumb. */
-function TheoryPanel({ family, variation }: { family: string; variation: string | null }) {
+function TheoryPanel({
+  family,
+  variation,
+  bookLine,
+}: {
+  family: string
+  variation: string | null
+  /** Book moves the backend matched in the games (Lichess opening list). */
+  bookLine: readonly string[]
+}) {
   const t = theoryFor(family, variation)
   const [mode, setMode] = useState<'play' | 'train'>('play')
   const known = catalogFor(family, variation)
@@ -539,15 +567,33 @@ function TheoryPanel({ family, variation }: { family: string; variation: string 
     </div>
   )
   if (!t) {
+    // No hand-written theory: the line from the Lichess opening list, if the backend matched one.
+    const title = variation ?? family
     return (
       <div className="theory">
-        <p className="theory-idea">
-          Zu dieser Eröffnung gibt es noch keine Erklärung. Im Trainer kannst du jede bekannte
-          Eröffnung und Variante üben; dass das Backend jede Partie genau erkennt, steht in Issue
-          #73.
-        </p>
+        {bookLine.length > 0 && (
+          <div className="theory-main">
+            <h4>{title}</h4>
+            <p className="theory-idea">
+              Zu dieser Eröffnung gibt es noch keine eigene Erklärung. Die Buchzüge stammen aus der
+              Lichess-Eröffnungsliste, danach spielt Stockfish weiter.
+            </p>
+            <MainLine line={bookLine} />
+          </div>
+        )}
+        {bookLine.length === 0 && (
+          <p className="theory-idea">
+            Zu dieser Eröffnung gibt es noch keine Erklärung. Im Trainer kannst du jede bekannte
+            Eröffnung und Variante üben.
+          </p>
+        )}
         <div className="theory-full">
-          <OpeningTrainer initial={known} />
+          {bookLine.length > 0 && modes}
+          {bookLine.length > 0 && mode === 'play' ? (
+            <OpeningPlayer line={bookLine} title={title} />
+          ) : (
+            <OpeningTrainer initial={known} />
+          )}
         </div>
       </div>
     )
@@ -558,14 +604,7 @@ function TheoryPanel({ family, variation }: { family: string; variation: string 
         <h4>{variation && t.variationIdea ? variation : family}</h4>
         <p className="theory-idea">{t.variationIdea ?? t.idea}</p>
         {t.variationIdea && <p className="theory-family">{t.idea}</p>}
-        <p className="theory-line" aria-label="Hauptlinie">
-          {t.line.map((san, i) => (
-            <span key={i}>
-              {i % 2 === 0 && <span className="theory-num">{i / 2 + 1}.</span>}
-              {san}{' '}
-            </span>
-          ))}
-        </p>
+        <MainLine line={t.line} />
       </div>
       <dl className="theory-plans">
         <div>

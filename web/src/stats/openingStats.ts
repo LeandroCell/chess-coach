@@ -124,3 +124,23 @@ export function sortOpenings(rows: readonly OpeningStats[], sort: OpeningSort): 
 export function nextSort(current: OpeningSort | null, key: OpeningSortKey): OpeningSort {
   return current?.key === key && current.dir === 'asc' ? { key, dir: 'desc' } : { key, dir: 'asc' }
 }
+
+/**
+ * Book moves (SAN) the backend matched for this opening (Lichess opening list,
+ * `Opening.line` with `book: true`): the longest line among the games of this
+ * family, or of this variation if one is given. Empty if none matched.
+ */
+export function bookLineFor(
+  games: readonly GameSummary[],
+  family: string,
+  variation: string | null,
+): string[] {
+  let best: string[] = []
+  for (const game of games) {
+    const d = openingDetail(game.opening.name)
+    if (d.family !== family || (variation && d.variation !== variation)) continue
+    const line = game.opening.line.filter((m) => m.book).map((m) => m.san)
+    if (line.length > best.length) best = line
+  }
+  return best
+}
