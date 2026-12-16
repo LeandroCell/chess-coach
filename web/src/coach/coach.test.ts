@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyMove, coachSays, ROASTS, strengthLabel } from './coach.ts'
+import { classifyMove, coachEloFor, coachSays, ROASTS, strengthLabel } from './coach.ts'
 
 describe('strengthLabel', () => {
   it.each([
@@ -39,5 +39,16 @@ describe('roasts', () => {
     const text = coachSays.mistake('blunder', 'Ba6', 'Nf3', () => 0)
     expect(text.startsWith(ROASTS.blunder[0])).toBe(true)
     expect(text).toContain('Ba6 ist ein Blunder, Nf3 hätte gehalten.')
+  })
+})
+
+describe('coachEloFor', () => {
+  it('plays 100 above your rating, rounded to 50', () => {
+    expect(coachEloFor(324)).toBe(400)
+    expect(coachEloFor(1480)).toBe(1600)
+  })
+  it('stays between 100 and 3000, 400 without a rating', () => {
+    expect(coachEloFor(2990)).toBe(3000)
+    expect(coachEloFor(null)).toBe(400)
   })
 })

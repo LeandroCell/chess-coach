@@ -22,6 +22,18 @@ const LEVELS: [maxElo: number, label: string][] = [
   [Infinity, 'Volle Stärke'],
 ]
 
+/** Coach strength when no rating is known yet. */
+export const COACH_DEFAULT_ELO = 400
+
+/**
+ * The coach plays a little stronger than you: your current Chess.com rating plus
+ * 100, rounded to 50, between 100 and 3000. Without a rating: COACH_DEFAULT_ELO.
+ */
+export function coachEloFor(rating: number | null | undefined): number {
+  if (!rating) return COACH_DEFAULT_ELO
+  return Math.min(3000, Math.max(100, Math.round((rating + 100) / 50) * 50))
+}
+
 export const strengthLabel = (elo: number) => LEVELS.find(([max]) => elo <= max)![1]
 
 /**
@@ -105,15 +117,20 @@ export const coachSays = {
       random,
     ),
   reviewLoading: 'Okay, Partie vorbei. Gib mir kurz, ich schau mir deine Fehler genau an.',
-  greet: (elo: number, color: 'white' | 'black', random?: Random) =>
-    `${pick(
-      [
-        `Na, bereit für eine Lektion? Ich spiele heute mit etwa ${elo} Elo, ${strengthLabel(elo)}.`,
-        `Servus! ${elo} Elo, ${strengthLabel(elo)}. Reicht trotzdem locker gegen dich.`,
-        `Ah, frisches Opfer. Ich bin heute auf ${elo} Elo eingestellt, ${strengthLabel(elo)}.`,
-      ],
-      random,
-    )} Du hast ${color === 'white' ? 'Weiß, fang an' : 'Schwarz, ich fang an'}. Wenn du hängst: Tipp drücken, ich lach auch nur ein bisschen.`,
+  /** First line in the chat (the bot's own or the coach's), then who starts. */
+  greet: (line: string, color: 'white' | 'black') =>
+    `${line} Du hast ${color === 'white' ? 'Weiß, fang an' : 'Schwarz, ich fang an'}.`,
+  /** The coach's own first line: it plays a bit stronger than you. */
+  coachHello: (elo: number, rating: number | null, random?: Random) =>
+    rating
+      ? pick(
+          [
+            `Du stehst bei ${rating}, ich spiele mit ${elo}. Ein bisschen besser als du, so lernt man.`,
+            `${rating} Elo, nicht schlecht. Ich nehm ${elo}, damit es wehtut, aber nicht zu sehr.`,
+          ],
+          random,
+        )
+      : `Ich kenne deine Wertung noch nicht, also spiele ich mit ${elo}. Wenn du hängst: Tipp drücken.`,
   best: (san: string, random?: Random) =>
     pick(
       [
