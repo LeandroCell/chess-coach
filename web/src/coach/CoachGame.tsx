@@ -33,9 +33,10 @@ import { SpeakButton } from '../explain/SpeakButton.tsx'
 import { prepareVoice, speak, stopSpeaking } from '../explain/speech.ts'
 import { VoiceStatus } from '../explain/VoiceStatus.tsx'
 import { fetchBotMove } from './botMove.ts'
-import { ENGINE_CHOICES, engineNote, useBotEngines } from './botEngines.ts'
+import { engineNote, useBotEngines } from './botEngines.ts'
 import { BOTS, botFor } from './bots.ts'
-import { classifyMove, coachSays, strengthLabel } from './coach.ts'
+import { classifyMove, coachEloFor, coachSays, strengthLabel } from './coach.ts'
+import { useMyRating } from './useMyRating.ts'
 import './coach.css'
 import { CoachReview } from './CoachReview.tsx'
 import {
@@ -73,12 +74,24 @@ const SMALL_TALK_CHANCE = 0.2
  * Play against the coach: Stockfish via the backend picks its moves (weakened by the
  * chosen Elo), comments on yours and gives hints on request.
  */
-export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
+/**
+ * A game on the free board. `coach`: the coach plays a bit stronger than your
+ * rating. `bots`: you pick one of the bots (bots.ts), which sets the strength.
+ */
+export function CoachGame({
+  variant,
+  modeSwitch,
+}: {
+  variant: 'coach' | 'bots'
+  modeSwitch: ReactNode
+}) {
   const { settings, update } = useSettings()
   const [userColor, setUserColor] = useState<Side | null>(null)
-  // Strength comes from the chosen bot; old stored values snap to the nearest bot.
-  const [elo, setElo] = useState(() => botFor(settings.coachElo).elo)
-  const bot = botFor(elo)
+  const rating = useMyRating()
+  // Bots: the chosen one; old stored values snap to the nearest bot.
+  const [botElo, setBotElo] = useState(() => botFor(settings.coachElo).elo)
+  const bot = botFor(botElo)
+  const elo = variant === 'bots' ? bot.elo : coachEloFor(rating)
   const [moves, setMoves] = useState<PlayedMove[]>([])
   const [messages, setMessages] = useState<Message[]>([])
   const [thinking, setThinking] = useState(false)
@@ -163,7 +176,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
       const position = replay(played)
       if (position.moves().length === 0) return setThinking(false)
       // The backend plays at the chosen strength with the chosen engine (Maia or Stockfish).
-      const uci = (await fetchBotMove(position.fen(), elo, settings.coachEngine)).move.uci
+      const uci = (await fetchBotMove(position.fen(), elo)).move.uci
       await new Promise((r) => setTimeout(r, BOT_DELAY_MS))
       if (game !== gameRef.current) return
       const next = playMove(
@@ -229,7 +242,7 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
         : settings.coachColor
     gameRef.current++
     setPremoveReset((n) => n + 1)
-    update({ coachElo: elo })
+    if (variant === 'bots') update({ coachElo: bot.elo })
     if (settings.speech) prepareVoice()
     colorRef.current = color
     mistakesRef.current = []
@@ -240,7 +253,10 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
     setResigned(false)
     setReview({ kind: 'none' })
     setViewing(null)
-    const greeting = coachSays.greet(bot.greeting, color)
+    const greeting = coachSays.greet(
+      variant === 'bots' ? bot.greeting : coachSays.coachHello(elo, rating),
+      color,
+    )
     setMessages([{ id: ++countRef.current, text: greeting }])
     if (settings.speech) speak(greeting)
     if (color === 'black') void botMove([])
@@ -382,7 +398,9 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
         side === userColor
           ? 'Du'
           : userColor
-            ? `${bot.face} ${bot.name} (${elo})`
+            ? variant === 'bots'
+              ? `${bot.face} ${bot.name} (${elo})`
+              : `Coach (${elo})`
             : side === 'white'
               ? 'Weiß'
               : 'Schwarz'
@@ -472,7 +490,13 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
         <header className="panel-header">{modeSwitch}</header>
 
         {userColor === null ? (
-          <CoachSetup elo={elo} onElo={setElo} onStart={start} />
+          <CoachSetup
+            variant={variant}
+            elo={elo}
+            rating={rating}
+            onBot={setBotElo}
+            onStart={start}
+          />
         ) : (
           <>
             {opening && (
@@ -549,77 +573,84 @@ export function CoachGame({ modeSwitch }: { modeSwitch: ReactNode }) {
 }
 
 function CoachSetup({
+  variant,
   elo,
-  onElo,
+  rating,
+  onBot,
   onStart,
 }: {
+  variant: 'coach' | 'bots'
   elo: number
-  onElo: (elo: number) => void
+  rating: number | null
+  onBot: (elo: number) => void
   onStart: () => void
 }) {
   const { settings, update } = useSettings()
   const engines = useBotEngines()
   const bot = botFor(elo)
-  const note = engineNote(engines, settings.coachEngine, elo)
+  // The engine is not chosen: 'auto' plays the most human-like one for this strength.
+  const note = engineNote(engines, 'auto', elo)
   return (
     <div className="coach-setup">
-      <div className="bot-profile">
-        <span className="bot-face" aria-hidden>
-          {bot.face}
-        </span>
-        <div>
-          <p className="bot-name">
-            <strong>{bot.name}</strong> <span className="bot-elo">{bot.elo}</span>
-            <span className="coach-level">{strengthLabel(bot.elo)}</span>
-          </p>
-          <p className="bot-tagline">{bot.tagline}</p>
-          <p className="bot-story">{bot.story}</p>
+      {variant === 'coach' ? (
+        <div className="bot-profile">
+          <span className="bot-face" aria-hidden>
+            ♞
+          </span>
+          <div>
+            <p className="bot-name">
+              <strong>Coach</strong> <span className="bot-elo">{elo}</span>
+              <span className="coach-level">{strengthLabel(elo)}</span>
+            </p>
+            <p className="bot-story">
+              {rating
+                ? `Spielt etwas stärker als du (du: ${rating}). `
+                : 'Spielt mit 400, bis deine Wertung bekannt ist. '}
+              Während der Partie gibt es nur Sprüche, danach die ehrliche Nachbesprechung. Wenn du
+              hängst, drück auf Tipp.
+            </p>
+          </div>
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="bot-profile">
+            <span className="bot-face" aria-hidden>
+              {bot.face}
+            </span>
+            <div>
+              <p className="bot-name">
+                <strong>{bot.name}</strong> <span className="bot-elo">{bot.elo}</span>
+                <span className="coach-level">{strengthLabel(bot.elo)}</span>
+              </p>
+              <p className="bot-tagline">{bot.tagline}</p>
+              <p className="bot-story">{bot.story}</p>
+            </div>
+          </div>
 
-      <div className="coach-field">
-        <span className="coach-field-head">Gegner wählen</span>
-        <div className="bot-grid" role="radiogroup" aria-label="Bot">
-          {BOTS.map((b) => (
-            <button
-              key={b.elo}
-              role="radio"
-              aria-checked={b.elo === bot.elo}
-              className={`bot-tile${b.elo === bot.elo ? ' active' : ''}`}
-              title={`${b.name}, ${b.elo}: ${b.tagline}`}
-              onClick={() => onElo(b.elo)}
-            >
-              <span className="bot-tile-face" aria-hidden>
-                {b.face}
-              </span>
-              <span className="bot-tile-name">{b.name}</span>
-              <span className="bot-tile-elo">{b.elo}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="coach-field">
-        <span className="coach-field-head">Engine</span>
-        <div className="segmented">
-          {ENGINE_CHOICES.map(({ id, label, title }) => {
-            const info = engines?.find((e) => e.engine === id)
-            return (
-              <button
-                key={id}
-                className={settings.coachEngine === id ? 'active' : undefined}
-                aria-pressed={settings.coachEngine === id}
-                disabled={info !== undefined && !info.available}
-                title={info?.detail ?? title}
-                onClick={() => update({ coachEngine: id })}
-              >
-                {label}
-              </button>
-            )
-          })}
-        </div>
-        {note && <p className="coach-note">{note}</p>}
-      </div>
+          <div className="coach-field">
+            <span className="coach-field-head">Gegner wählen</span>
+            <div className="bot-grid" role="radiogroup" aria-label="Bot">
+              {BOTS.map((b) => (
+                <button
+                  key={b.elo}
+                  role="radio"
+                  aria-checked={b.elo === bot.elo}
+                  className={`bot-tile${b.elo === bot.elo ? ' active' : ''}`}
+                  title={`${b.name}, ${b.elo}: ${b.tagline}`}
+                  onClick={() => onBot(b.elo)}
+                >
+                  <span className="bot-tile-face" aria-hidden>
+                    {b.face}
+                  </span>
+                  <span className="bot-tile-name">{b.name}</span>
+                  <span className="bot-tile-elo">{b.elo}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+      {note && <p className="coach-note">{note}</p>}
 
       <div className="coach-field">
         <span className="coach-field-head">Du spielst</span>

@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { PlayBoard } from '../board/PlayBoard.tsx'
 import { CoachGame } from './CoachGame.tsx'
 
-type Mode = 'coach' | 'free'
+type Mode = 'coach' | 'bots' | 'free'
 
-/** "Freies Brett": play the coach, or move both sides yourself. */
+/** "Freies Brett": play the coach, one of the bots, or move both sides yourself. */
 export function BoardTab() {
   const [mode, setMode] = useState<Mode>('coach')
   const modeSwitch = (
@@ -12,7 +12,8 @@ export function BoardTab() {
       <div className="segmented" role="group" aria-label="Spielart">
         {(
           [
-            ['coach', 'Gegen den Coach'],
+            ['coach', 'Coach'],
+            ['bots', 'Bots'],
             ['free', 'Freies Spiel'],
           ] as const
         ).map(([id, label]) => (
@@ -28,9 +29,7 @@ export function BoardTab() {
       </div>
     </div>
   )
-  return mode === 'coach' ? (
-    <CoachGame modeSwitch={modeSwitch} />
-  ) : (
-    <PlayBoard modeSwitch={modeSwitch} />
-  )
+  if (mode === 'free') return <PlayBoard modeSwitch={modeSwitch} />
+  // key: switching between coach and bots starts fresh.
+  return <CoachGame key={mode} variant={mode} modeSwitch={modeSwitch} />
 }
