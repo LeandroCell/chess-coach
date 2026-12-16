@@ -33,7 +33,7 @@ import { Sparkline } from './Sparkline.tsx'
 import { theoryFor } from './openingTheory.ts'
 import { RatingSection } from './RatingSection.tsx'
 import { MODES, playedModes, ratingSeries } from './ratings.ts'
-import { loadLog } from '../puzzles/puzzleLog.ts'
+import { usePuzzleLog } from '../puzzles/puzzleHistory.ts'
 import { PuzzleStats } from '../puzzles/PuzzleStats.tsx'
 import { puzzleAchievements } from '../puzzles/puzzleStats.ts'
 import './stats.css'
@@ -91,8 +91,8 @@ function Stats({
   actions: InsightActions
 }) {
   const mine = useMemo(() => myGames(games, me), [games, me])
-  // Read once per visit; the puzzle page writes it.
-  const puzzleLog = useMemo(() => loadLog(), [])
+  // From the backend's puzzle history, else this browser's own log.
+  const puzzleLog = usePuzzleLog()
   const list = useMemo(
     () => [...achievements({ games: mine, profile }), ...puzzleAchievements(puzzleLog)],
     [mine, profile, puzzleLog],

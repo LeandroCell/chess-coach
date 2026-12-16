@@ -288,7 +288,7 @@ function PuzzleChart({ log }: { log: readonly PuzzleRecord[] }) {
             {tip.misses > 0 ? ` · ${tip.misses}× daneben` : ''}
             {tip.hints > 0 ? ` · ${tip.hints} Hinweis${tip.hints > 1 ? 'e' : ''}` : ''}
           </span>
-          <small>{duration(tip.seconds)}</small>
+          {tip.seconds !== null && <small>{duration(tip.seconds)}</small>}
         </div>
       )}
       <div className="chart-explain">
