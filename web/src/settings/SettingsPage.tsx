@@ -105,6 +105,11 @@ export function SettingsPage({ imports }: { imports: AutoImportState }) {
             onChange={(winCelebration) => update({ winCelebration })}
           />
           <Toggle
+            label="KI-Erklärung auf Knopfdruck bei Fehlern (Sprachmodell im Backend, mit Claude ein paar Cent)"
+            checked={settings.llmExplain}
+            onChange={(llmExplain) => update({ llmExplain })}
+          />
+          <Toggle
             label="Sprachausgabe: der Coach liest Erklärungen vor"
             checked={settings.speech}
             onChange={(speech) => update({ speech })}

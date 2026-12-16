@@ -119,6 +119,8 @@ export interface Settings {
   coachEngine: 'auto' | 'stockfish' | 'maia' | 'own'
   /** Coach reads its comments and explanations aloud (browser speech, offline). */
   speech: boolean
+  /** Button "Ausführlicher erklären" asks the backend's language model (costs a little with Claude). */
+  llmExplain: boolean
   /** Which German voice reads aloud (voices.ts). */
   coachVoice: VoiceId
   /** Loudness of the voice: 1 = normalised to full scale, above that compressed louder. */
@@ -149,6 +151,7 @@ export const DEFAULT_SETTINGS: Settings = {
   coachColor: 'white',
   coachEngine: 'auto',
   speech: true,
+  llmExplain: false,
   coachVoice: DEFAULT_VOICE,
   speechVolume: 1.5,
 }
@@ -189,6 +192,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   coachColor: oneOf(['white', 'black', 'random']),
   coachEngine: oneOf(['auto', 'stockfish', 'maia', 'own']),
   speech: isBool,
+  llmExplain: isBool,
   coachVoice: oneOf(ids(VOICES)),
   speechVolume: inRange(0, 3),
 }

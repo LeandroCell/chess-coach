@@ -368,7 +368,14 @@
   color: var(--muted);
 }
 
-/* Rule of thumb under the explanation. */
+/* "Ausführlicher erklären": asks the language model about this move. */
+.model-explain-button {
+  align-self: flex-start;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+/* Source line under a model explanation. */
 .analysis-source {
   margin: -0.35rem 0 0;
   color: var(--muted);

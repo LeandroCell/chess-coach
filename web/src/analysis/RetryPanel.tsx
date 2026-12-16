@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import type { GameAnalysis } from '../api/schema.gen.ts'
 import { explainAnalysedMove } from '../explain/fromAnalysis.ts'
-import { modelLabel, useLlmExplanation } from '../explain/llmExplanation.ts'
+import { ModelExplanation } from '../explain/ModelExplanation.tsx'
 import { SpeakButton } from '../explain/SpeakButton.tsx'
 import { speak } from '../explain/speech.ts'
 import { QUALITY_INFO } from './moveQuality.ts'
@@ -32,16 +32,15 @@ export function RetryPanel({
   const fmt = (san: string) => formatSan(san, settings.notation)
   const { spot, index, phase, feedback, hint } = retry
   const done = phase === 'solved' || phase === 'revealed'
-  // Once found or shown: why the game move was worse, by the language model if there is one.
+  // Once found or shown: why the game move was worse (the language model only on request).
   const ply = spot?.ply ?? 0
-  const llm = useLlmExplanation(gameId, ply, done)
   const template = useMemo(
     () => (analysis && ply ? explainAnalysedMove(analysis, ply, { format: fmt, own: true }) : null),
     // fmt only changes with the notation setting
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [analysis, ply, settings.notation],
   )
-  const why = !done ? null : llm.kind === 'ok' ? llm.text : llm.kind === 'loading' ? null : template
+  const why = done ? template : null
   useEffect(() => {
     if (why && settings.speech) speak(why)
   }, [why, settings.speech])
@@ -82,21 +81,15 @@ export function RetryPanel({
         {phase === 'checking' ? 'Stockfish prüft …' : (feedback?.text ?? 'Zieh auf dem Brett.')}
       </p>
 
-      {done && (why || llm.kind === 'loading') && (
+      {done && why && (
         <div className="retry-why">
-          {why ? (
-            <p className="analysis-explain">
-              <span>{why}</span>
-              <SpeakButton text={why} />
-            </p>
-          ) : null}
-          <p className="analysis-source" aria-live="polite">
-            {llm.kind === 'ok'
-              ? modelLabel(llm)
-              : llm.kind === 'loading'
-                ? 'KI-Erklärung wird geschrieben …'
-                : null}
+          <p className="analysis-explain">
+            <span>{why}</span>
+            <SpeakButton text={why} />
           </p>
+          {settings.llmExplain && (
+            <ModelExplanation key={`${gameId}:${ply}`} gameId={gameId} ply={ply} />
+          )}
         </div>
       )}
 
