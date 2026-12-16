@@ -105,15 +105,9 @@ export const coachSays = {
       random,
     ),
   reviewLoading: 'Okay, Partie vorbei. Gib mir kurz, ich schau mir deine Fehler genau an.',
-  greet: (elo: number, color: 'white' | 'black', random?: Random) =>
-    `${pick(
-      [
-        `Na, bereit für eine Lektion? Ich spiele heute mit etwa ${elo} Elo, ${strengthLabel(elo)}.`,
-        `Servus! ${elo} Elo, ${strengthLabel(elo)}. Reicht trotzdem locker gegen dich.`,
-        `Ah, frisches Opfer. Ich bin heute auf ${elo} Elo eingestellt, ${strengthLabel(elo)}.`,
-      ],
-      random,
-    )} Du hast ${color === 'white' ? 'Weiß, fang an' : 'Schwarz, ich fang an'}. Wenn du hängst: Tipp drücken, ich lach auch nur ein bisschen.`,
+  /** The bot's own first line, then who starts. */
+  greet: (botGreeting: string, color: 'white' | 'black') =>
+    `${botGreeting} Du hast ${color === 'white' ? 'Weiß, fang an' : 'Schwarz, ich fang an'}.`,
   best: (san: string, random?: Random) =>
     pick(
       [
