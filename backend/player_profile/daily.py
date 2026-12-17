@@ -43,7 +43,9 @@ def _lichess_attempts_since(session: Session, since: datetime, theme: str | None
         select(func.count())
         .select_from(PuzzleAttempt)
         .join(Puzzle, Puzzle.id == PuzzleAttempt.puzzle_id)
-        .where(PuzzleAttempt.finished_at >= since, Puzzle.source == "lichess")
+        # `source + ""` keeps SQLite off the (source, rating) index: with millions of Lichess
+        # puzzles it would walk all of them instead of today's few attempts (24 s vs. 1 ms).
+        .where(PuzzleAttempt.finished_at >= since, (Puzzle.source + "") == "lichess")
     )
     has_theme = exists().where(
         PuzzleTheme.puzzle_id == PuzzleAttempt.puzzle_id, PuzzleTheme.theme == theme

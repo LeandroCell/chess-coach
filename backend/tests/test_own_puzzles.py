@@ -151,3 +151,30 @@ def test_local_day_starts_at_local_midnight():
 
     local = start.replace(tzinfo=UTC).astimezone()
     assert local.date() == today and (local.hour, local.minute) == (0, 0)
+
+
+def test_daily_counts_attempts_without_walking_all_lichess_puzzles(session):
+    """With millions of Lichess puzzles, counting today's attempts must start from the
+    attempts. Walking the (source, rating) index took 24 s and locked the database."""
+    from sqlalchemy import event
+
+    from player_profile.daily import _lichess_attempts_since
+
+    statements = []
+    engine = session.get_bind()
+
+    def capture(conn, cursor, statement, parameters, context, executemany):
+        if "puzzle_attempts" in statement:
+            statements.append((statement, parameters))
+
+    event.listen(engine, "before_cursor_execute", capture)
+    try:
+        _lichess_attempts_since(session, datetime(2026, 1, 1), None)
+    finally:
+        event.remove(engine, "before_cursor_execute", capture)
+
+    statement, parameters = statements[-1]
+    raw = session.connection().connection.dbapi_connection
+    plan = raw.execute("EXPLAIN QUERY PLAN " + statement, parameters).fetchall()
+    details = " | ".join(row[-1] for row in plan)
+    assert "ix_puzzles_source_rating" not in details, details
