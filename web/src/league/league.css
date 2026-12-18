@@ -1,0 +1,1154 @@
+/* Puzzle leagues. --league is the colour of the league shown (tokens in index.css). */
+[data-league='pawn'] {
+  --league: var(--league-pawn);
+}
+[data-league='knight'] {
+  --league: var(--league-knight);
+}
+[data-league='bishop'] {
+  --league: var(--league-bishop);
+}
+[data-league='rook'] {
+  --league: var(--league-rook);
+}
+[data-league='queen'] {
+  --league: var(--league-queen);
+}
+[data-league='king'] {
+  --league: var(--league-king);
+}
+[data-league='legend'] {
+  --league: var(--league-legend);
+}
+
+[data-cup='1'] {
+  --cup: var(--gold);
+}
+[data-cup='2'] {
+  --cup: var(--silver);
+}
+[data-cup='3'] {
+  --cup: var(--bronze);
+}
+
+.league {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.league h2,
+.league-run h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+
+.league h3 {
+  margin: 1.2rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.league p {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* --- Ladder: every league one step higher --- */
+.league-ladder {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.league-ladder button {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.league-ladder img {
+  width: min(80px, 78%);
+  margin-bottom: -4px;
+  transition: transform 0.18s;
+}
+
+.league-ladder li button:not(:disabled):hover {
+  background: none;
+}
+
+.league-ladder button:hover img {
+  transform: translateY(-5px);
+}
+
+.league-ladder [data-open='false'] img {
+  opacity: 0.4;
+}
+
+.league-ladder [data-current='true'] img {
+  width: min(104px, 96%);
+}
+
+.league-step {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(64px + var(--step) * 16px);
+  padding: 0.6rem 0.7rem;
+  background: color-mix(in srgb, var(--league) 30%, var(--panel-bg));
+  border-top: 5px solid var(--league);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.league-ladder li:first-child .league-step {
+  border-bottom-left-radius: var(--radius-lg);
+}
+
+.league-ladder li:last-child .league-step {
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+.league-step strong {
+  font-size: 0.95rem;
+}
+
+.league-ladder [data-open='false'] .league-step {
+  background: var(--panel-bg);
+  border-top-color: color-mix(in srgb, var(--league) 45%, var(--panel-bg));
+  color: var(--muted);
+}
+
+.league-ladder [aria-pressed='true'] .league-step {
+  background: var(--league);
+  color: #fff;
+}
+
+/* --- Stations of the chosen league --- */
+.league-detail,
+.league-week,
+.league-records {
+  padding: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+}
+
+.league-detail {
+  overflow: hidden;
+}
+
+/* The stage: full league colour, the next boss looms on the right. */
+.league-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 270px;
+  margin: -1.2rem -1.2rem 1.2rem;
+  padding: 1.5rem 1.8rem;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 78% 55%,
+      color-mix(in srgb, var(--league) 55%, var(--side-white)) 0,
+      transparent 42%
+    ),
+    repeating-conic-gradient(
+        color-mix(in srgb, var(--league) 78%, var(--side-black)) 0 25%,
+        color-mix(in srgb, var(--league) 70%, var(--side-black)) 0 50%
+      )
+      0 0 / 110px 110px;
+  color: white;
+}
+
+.league-hero > div {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  gap: 0.7rem;
+  max-width: 62%;
+}
+
+.league-hero h2 {
+  font-size: clamp(1.9rem, 5vw, 3.1rem);
+  font-weight: 850;
+  line-height: 1;
+}
+
+.league .league-hero p {
+  margin: 0;
+  color: rgb(255 255 255 / 88%);
+}
+
+.league-hero > img {
+  position: absolute;
+  right: 2%;
+  bottom: -34px;
+  width: 330px;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 45%));
+}
+
+.league-hero[data-locked='true'] > img {
+  filter: brightness(0) opacity(0.55);
+}
+
+.league-hero blockquote {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.league-hero cite {
+  display: block;
+  font-size: 0.88rem;
+  font-style: normal;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.league-hero .league-play {
+  background: white;
+  color: color-mix(in srgb, var(--league) 70%, black);
+}
+
+.league-play {
+  display: grid;
+  padding: 0.7rem 1.6rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--league);
+  color: #fff;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+
+.league-play:hover {
+  filter: brightness(1.1);
+}
+
+.league-play small {
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.league-stations {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.league-stations button {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.15rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.7rem 0.3rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.league-stations button:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.league-stations button:disabled {
+  opacity: 1;
+  color: var(--muted);
+  cursor: default;
+}
+
+.league-stations button:disabled img {
+  opacity: 0.45;
+}
+
+.league-stations [data-state='open'] {
+  border-color: var(--league);
+}
+
+.league-tile-face {
+  position: relative;
+}
+
+.league-crown {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  width: 26px;
+  transform: rotate(18deg);
+}
+
+.league-crown path {
+  fill: var(--gold);
+  stroke: var(--gold-lo);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.league-stations img {
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  border-radius: 50%;
+  /* Light in both themes, because the bosses are black pieces. */
+  background: color-mix(in srgb, var(--league) 55%, var(--side-white));
+}
+
+.league-stations strong {
+  font-size: 0.88rem;
+}
+
+.league-stars {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.league-stars path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.league-stars [data-on='true'] path {
+  fill: var(--gold);
+  stroke: var(--gold-lo);
+}
+
+/* --- Weekly table and records --- */
+.league-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+
+.league-week ol {
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.league-week li {
+  display: grid;
+  grid-template-columns: 2rem 2rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius-sm);
+}
+
+.league-week li[data-me='true'] {
+  background: color-mix(in srgb, var(--accent) 28%, var(--row));
+  font-weight: 750;
+}
+
+.league-place {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+li[data-cup] .league-place {
+  background: var(--cup);
+  color: var(--side-black);
+}
+
+.league-face {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.league-face img {
+  display: block;
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+.league-points,
+.league-facts dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.league .league-week-goal {
+  margin: 0.8rem 0.7rem 0;
+  color: var(--text);
+  font-weight: 650;
+}
+
+.league-facts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+}
+
+.league-facts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.league-facts dt {
+  color: var(--muted);
+}
+
+.league-facts dd {
+  margin: 0;
+  font-weight: 750;
+}
+
+.league-cups {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.league-cups li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.7rem;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.league-cups svg {
+  grid-row: span 2;
+  fill: var(--cup);
+}
+
+.league-cups span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* --- Playing: the board leads, the march stays small beside it --- */
+.league-run-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.league-run-head span {
+  flex: 1;
+  color: var(--muted);
+}
+
+.league-back {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.league-back:hover {
+  background: var(--hover);
+}
+
+.league-run-layout {
+  display: grid;
+  /* The board is as big as fits the window with the header and the line below it. */
+  grid-template-columns: minmax(0, max(360px, min(780px, 100dvh - 265px))) 260px;
+  justify-content: center;
+  gap: 1.2rem;
+}
+
+.league-puzzle {
+  min-width: 0;
+}
+
+.league-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3rem;
+  margin-top: 0.7rem;
+  padding: 0.3rem 0.4rem 0.3rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-bg);
+}
+
+.league-task p {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.league-task-solved {
+  background: color-mix(in srgb, var(--win) 30%, var(--panel-bg));
+}
+
+.league-task-wrong {
+  background: color-mix(in srgb, var(--loss) 30%, var(--panel-bg));
+}
+
+.league-task button {
+  flex: none;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--row);
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.league-task button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.league-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.league-march {
+  display: block;
+  width: 100%;
+  height: 210px;
+  border-radius: var(--radius-lg);
+}
+
+.league-enemies {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  margin: 0;
+  padding: 0.3rem;
+  border-radius: var(--radius-sm);
+  /* Light in both themes, because the enemies are black pieces. */
+  background: color-mix(in srgb, var(--league) 55%, var(--side-white));
+  list-style: none;
+}
+
+.league-enemies img {
+  display: block;
+  width: 100%;
+}
+
+.league-enemies [data-state='beaten'] {
+  opacity: 0.2;
+}
+
+.league-enemies [data-state='next'] {
+  border-radius: 5px;
+  background: var(--side-white);
+}
+
+.league-result {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+
+.league-result strong {
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.league-result p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.league-result > img {
+  width: 84px;
+}
+
+/* --- Arena: board and page take the colour of the league --- */
+.league-run {
+  --board-light: color-mix(in srgb, var(--league) 14%, var(--side-white));
+  --board-dark: color-mix(in srgb, var(--league) 84%, var(--side-black));
+  /* Glow and shards may reach the edge of the page, but not widen it. */
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  overflow-x: clip;
+}
+
+.league-run::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse at 40% 45%,
+    color-mix(in srgb, var(--league) 42%, var(--bg)),
+    color-mix(in srgb, var(--league) 8%, var(--bg)) 75%
+  );
+  pointer-events: none;
+}
+
+/* The boss fight darkens the arena, so only the board is lit. */
+.league-run[data-boss='true']::before {
+  background: radial-gradient(
+    ellipse at 40% 45%,
+    color-mix(in srgb, var(--loss) 55%, var(--bg)),
+    var(--bg) 70%
+  );
+}
+
+.league-stage {
+  position: relative;
+  min-width: 0;
+}
+
+/* Covers the board only, not the line below it. */
+.league-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  transition: box-shadow 0.4s;
+}
+
+.league-stage[data-heat='1']::before {
+  box-shadow: 0 0 22px 3px var(--league);
+}
+
+.league-stage[data-heat='2']::before {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 34px 7px var(--gold);
+}
+
+.league-stage[data-heat='3']::before {
+  box-shadow:
+    0 0 0 3px var(--gold-hi),
+    0 0 28px 8px var(--gold),
+    0 0 70px 18px var(--loss);
+}
+
+.league-stage[data-heat='4']::before {
+  box-shadow:
+    0 0 0 3px white,
+    0 0 30px 12px var(--gold-hi),
+    0 0 90px 34px var(--gold),
+    0 0 150px 50px var(--loss);
+}
+
+/* As far over the edge as FX_MARGIN in boardFx.ts. */
+.league-fx {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: -15%;
+  width: 130%;
+  aspect-ratio: 1;
+  /* Percent of the width, like the left side. */
+  margin-top: -15%;
+  pointer-events: none;
+}
+
+/* The mated king bursts (boardFx.ts), so its picture goes. */
+[data-fallen='white'] piece.king.white,
+[data-fallen='black'] piece.king.black {
+  opacity: 0;
+}
+
+.league-boss {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.8rem 0.5rem 0.5rem;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--league) 30%, var(--side-white));
+  color: var(--side-black);
+}
+
+.league-boss img {
+  width: 76px;
+  transition: transform 0.2s;
+}
+
+.league-boss strong {
+  font-size: 1.05rem;
+}
+
+.league-boss p {
+  margin: 0.1rem 0 0;
+  min-height: 2.5em;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.league-boss[data-mood='gloat'] img {
+  transform: scale(1.14) rotate(-7deg);
+}
+
+.league-boss[data-down='true'] img {
+  opacity: 0.55;
+  transform: rotate(82deg) translateX(8px);
+}
+
+.league-ko {
+  position: relative;
+  overflow: hidden;
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--row);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.league-ko span {
+  position: relative;
+  z-index: 1;
+}
+
+.league-ko i {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--gold) 55%, transparent);
+  transform-origin: left;
+  animation: league-drain linear forwards;
+}
+
+@keyframes league-drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* --- Duel and storm --- */
+.league-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+
+.league-mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.1rem;
+  padding: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.league-mode {
+  cursor: pointer;
+}
+
+button.league-mode:hover {
+  border-color: var(--league);
+  background: var(--hover);
+}
+
+.league-mode > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.league-mode strong {
+  font-size: 1.3rem;
+}
+
+.league-mode span span {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.league-mode em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.league-mode-mark {
+  flex: none;
+  min-width: 92px;
+  font-size: 4.6rem;
+  line-height: 1;
+  text-align: center;
+}
+
+[data-mode='storm'] .league-mode-mark {
+  padding-top: 0.15em;
+  color: var(--league);
+  font-size: 3rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+}
+
+.league-mode-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.league-mode-actions .league-play {
+  padding: 0.5rem 1.1rem;
+  font-size: 1rem;
+}
+
+.league-back:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.league-blank {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.8rem;
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 4px;
+  background: repeating-conic-gradient(
+      color-mix(in srgb, var(--league) 80%, var(--side-black)) 0 25%,
+      color-mix(in srgb, var(--league) 70%, var(--side-black)) 0 50%
+    )
+    0 0 / 25% 25%;
+  color: white;
+  text-align: center;
+}
+
+.league-blank strong {
+  font-size: clamp(6rem, 22vw, 12rem);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  animation: league-pop 0.25s ease-out;
+}
+
+.league-verdict strong {
+  font-size: clamp(4.5rem, 15vw, 8rem);
+}
+
+.league-blank p {
+  margin: 0;
+}
+
+.league-verdict .league-play {
+  background: white;
+  color: color-mix(in srgb, var(--league) 70%, black);
+}
+
+.league-verdict .league-back {
+  color: var(--text);
+}
+
+@keyframes league-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.league-racer {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr auto;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  padding: 0.8rem;
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+}
+
+.league-racer-face {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.league-racer-face img {
+  display: block;
+  width: 3.2rem;
+}
+
+.league-racer strong {
+  font-size: 1.15rem;
+}
+
+.league-racer b {
+  font-size: 2.3rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.league-pips {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+}
+
+.league-pips i {
+  flex: 1;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--row);
+  transition: background 0.15s;
+}
+
+.league-pips [data-on='true'] {
+  background: var(--win);
+}
+
+[data-bot='true'] .league-pips [data-on='true'] {
+  background: var(--loss);
+}
+
+.league-combo .league-pips [data-on='true'] {
+  background: var(--gold);
+}
+
+.league-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.league-clock {
+  padding: 0.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--panel-bg);
+  font-size: 4.2rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+.league-clock[data-low='true'] {
+  background: var(--loss);
+  color: white;
+}
+
+.league-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+}
+
+.league-score b {
+  font-size: 3.6rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.league-combo p {
+  margin: 0.4rem 0 0;
+  font-weight: 650;
+}
+
+/* --- Promotion to the next league: only between puzzles --- */
+.league-ascension {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--league) 75%, var(--side-black));
+  color: white;
+  text-align: center;
+  animation: league-fade 0.3s;
+}
+
+.league-ascension > :not(.league-rays) {
+  position: relative;
+}
+
+.league-rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 250vmax;
+  aspect-ratio: 1;
+  margin: -125vmax;
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--league) 80%, var(--side-white)) 0 10deg,
+    transparent 0 20deg
+  );
+  mask: radial-gradient(circle, black, transparent 45%);
+  animation: league-spin 60s linear infinite;
+}
+
+.league-metamorph {
+  display: grid;
+  width: min(330px, 70vw);
+}
+
+.league-metamorph img {
+  grid-area: 1 / 1;
+  width: 100%;
+}
+
+.league-metamorph img:first-child {
+  opacity: 0;
+  animation: league-old 0.9s ease-in;
+}
+
+.league-metamorph img:last-child {
+  animation: league-new 0.6s 0.8s backwards cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.league-ascension h2 {
+  margin: 0;
+  font-size: clamp(3.5rem, 13vw, 7.5rem);
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  animation: league-pop 0.35s 0.9s backwards ease-out;
+}
+
+.league-ascension p {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.league-ascension .league-play {
+  background: white;
+  color: color-mix(in srgb, var(--league) 70%, black);
+}
+
+@keyframes league-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes league-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes league-old {
+  from {
+    opacity: 1;
+    transform: scale(0.7);
+  }
+  80% {
+    opacity: 1;
+    filter: brightness(3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+    filter: brightness(4);
+  }
+}
+
+@keyframes league-new {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .league-rays,
+  .league-metamorph img,
+  .league-ascension h2,
+  .league-blank strong {
+    animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .league-mode {
+    gap: 0.8rem;
+  }
+
+  .league-mode .league-mode-mark {
+    min-width: 60px;
+    font-size: 2.6rem;
+  }
+
+  [data-mode='storm'] .league-mode-mark {
+    font-size: 1.9rem;
+  }
+
+  .league-hero > div {
+    max-width: none;
+  }
+
+  .league-hero > img {
+    right: -40px;
+    width: 220px;
+    opacity: 0.35;
+  }
+
+  .league-modes,
+  .league-lower,
+  .league-run-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .league-stations {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+
+  .league-ladder img,
+  .league-ladder [data-current='true'] img {
+    width: 100%;
+  }
+
+  /* Too narrow for names: the steps carry only colour, the panel below says the rest. */
+  .league-step {
+    height: calc(24px + var(--step) * 9px);
+    padding: 0;
+  }
+
+  .league-step > * {
+    display: none;
+  }
+
+  .league-march {
+    height: 150px;
+  }
+}

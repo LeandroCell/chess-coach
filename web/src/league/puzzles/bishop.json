@@ -1,0 +1,367 @@
+[
+  [
+    "lichess-0FckT",
+    "r1bq1rk1/1p1pbppp/p1n5/8/4Pp2/1NN2P2/PPPQ2PP/2KR1B1R w - - 0 12",
+    "d2f4 e7g5 f4g5 d8g5",
+    956
+  ],
+  [
+    "lichess-08Tdr",
+    "q4rk1/p5pp/np1b4/2p5/8/4Q3/PPP1NP1P/2KR2R1 w - - 0 17",
+    "e2c3 d6f4 c1b1 f4e3",
+    1004
+  ],
+  [
+    "lichess-0Cnkb",
+    "1r3r1k/4RPp1/4N3/3p4/2p3p1/6P1/5P1P/3n2K1 b - - 4 36",
+    "c4c3 e6f8 b8f8 e7e8 h8h7 e8f8",
+    1023
+  ],
+  [
+    "lichess-0Jz3d",
+    "r2qkb1r/pbpp1ppp/1p3n2/8/2BQP3/8/PPP2PPP/RNB2RK1 w kq - 2 8",
+    "f2f3 f8c5 d4c5 b6c5",
+    1057
+  ],
+  [
+    "lichess-01s5n",
+    "3r4/p4ppk/2q4p/2NpPb2/1P1Q4/2P2P2/P6P/3R3K w - - 11 41",
+    "c3c4 d5c4 d4d8 c6f3",
+    1102
+  ],
+  [
+    "lichess-02QrB",
+    "2r3k1/p5p1/6p1/b2r1p2/P4P2/1R1BP3/4K3/1R6 b - - 1 36",
+    "c8d8 d3c4 g8f8 c4d5",
+    1126
+  ],
+  [
+    "lichess-0CPh5",
+    "1r2k1nr/pp3ppp/2N1b3/8/4p3/B1q5/P3QPPP/1R3K1R w k - 1 18",
+    "c6b8 e6c4 e2c4 c3c4",
+    1139
+  ],
+  ["lichess-0CZSt", "1k6/7R/1ppn4/8/3K4/3B4/PPP3PP/3r4 w - - 1 26", "h7h6 d6f5 d4e5 f5h6", 1156],
+  [
+    "lichess-0IQHl",
+    "2k5/1p1r2pp/2p1p1n1/6q1/4Q3/5BP1/2R3K1/1R6 w - - 2 31",
+    "e4e6 g6f4 g2h2 f4e6",
+    1179
+  ],
+  ["lichess-0OljW", "5k2/b1R5/8/r4BP1/1r6/4P1KN/5P2/8 w - - 4 46", "f5g4 a7b8 g3f3 b8c7", 1184],
+  [
+    "lichess-0UtZS",
+    "2k2n2/1p2bppp/p1p5/2P1p3/1P2P3/P4P2/5KPP/2BN4 w - - 2 22",
+    "f2e3 e7g5 e3d3 g5c1",
+    950
+  ],
+  ["lichess-0A0Ss", "1R6/7k/6p1/5p1p/P1K2R2/8/8/3r4 w - - 1 53", "c4b3 d1b1 b3c4 b1b8", 980],
+  [
+    "lichess-025y9",
+    "5rk1/6pp/pqp1p3/4P3/2K5/2P3P1/PP2Q2P/3R4 w - - 3 28",
+    "b2b4 b6b5 c4b3 b5e2",
+    995
+  ],
+  [
+    "lichess-0BWtu",
+    "6r1/5p1p/4b3/p3R2k/1p1B1K2/1P6/P5P1/8 b - - 3 39",
+    "h5g6 e5g5 g6h6 g5g8",
+    1028
+  ],
+  ["lichess-0HR3m", "6k1/8/4R3/8/2P3p1/4Kr2/6rP/7R w - - 2 33", "e3e4 g2e2 e4d4 e2e6", 1073],
+  [
+    "lichess-0Okvz",
+    "8/1p2rpk1/p1b3p1/P2pP1Pp/1P1R3P/3K4/3R4/8 w - - 4 41",
+    "d2e2 c6b5 d3d2 b5e2 d2e2 e7e5",
+    1112
+  ],
+  [
+    "lichess-0UYcN",
+    "2k3rr/1bp5/1p2q2p/1PnpPp2/3Q1B2/R1N5/2P3PP/R5K1 b - - 3 25",
+    "g8g4 a3a8 b7a8 a1a8 c8b7 a8h8",
+    1112
+  ],
+  [
+    "lichess-02Ps5",
+    "2k3r1/p4prp/8/2p5/8/NPPp1P2/PB1P1K1P/4R3 w - - 6 23",
+    "a3c4 g7g2 f2e3 g8e8 e3d3 e8e1",
+    1134
+  ],
+  [
+    "lichess-05ILS",
+    "8/P4RR1/4p3/7p/3Pkn1K/r6P/8/8 w - - 1 45",
+    "g7g8 a3h3 h4g5 h3g3 g5f6 g3g8",
+    1161
+  ],
+  [
+    "lichess-00ICz",
+    "2k2rr1/1p1q3p/1p2p3/1NbpQ3/P1p2P2/6P1/6KP/R4R2 b - - 0 31",
+    "f8f5 b5a7 c8d8 e5b8 d8e7 b8g8",
+    1181
+  ],
+  [
+    "lichess-01BDz",
+    "6k1/pp6/6p1/5pN1/b1r5/7P/3R2P1/7K b - - 1 37",
+    "c4c7 d2d8 g8g7 g5e6 g7f6 e6c7",
+    961
+  ],
+  [
+    "lichess-0AyNV",
+    "2r3k1/1R3pp1/4p2p/8/8/1P5P/3nBPK1/8 b - - 1 27",
+    "c8c2 b7b8 g8h7 e2d3 g7g6 d3c2",
+    972
+  ],
+  ["lichess-0M9gx", "R7/8/p1r1k2p/4pp2/4p3/B6P/5PPK/8 w - - 5 36", "h2g3 c6c3 g3h2 c3a3", 998],
+  [
+    "lichess-00ZSZ",
+    "3r4/6pp/pNnNpk2/1p6/3pR3/8/PPP2PPK/8 w - - 4 32",
+    "e4f4 f6e5 d6f7 e5f4 f7d8 c6d8",
+    1039
+  ],
+  [
+    "lichess-0D37q",
+    "3r1k1N/ppp3pp/4Bq1n/2b1n2Q/8/2P5/P4PPP/RNB1R1K1 w - - 5 15",
+    "c1h6 f6f2 g1h1 f2e1",
+    1085
+  ],
+  [
+    "lichess-03mN1",
+    "5rk1/5pp1/2N4p/2Q5/8/1r1P3P/2R2PPK/1q6 b - - 0 34",
+    "b3d3 c6e7 g8h7 c5f5 g7g6 f5d3",
+    1105
+  ],
+  [
+    "lichess-0GGJt",
+    "r4rk1/p4ppp/1p6/3p2q1/4n3/2P5/PP3PPP/RN1Q1RK1 w - - 1 18",
+    "f2f3 g5e3 g1h1 e4f2 f1f2 e3f2",
+    1133
+  ],
+  [
+    "lichess-0BvxI",
+    "2bq2k1/p4p1p/1p4pb/4QpN1/P6P/2Pr1B2/1P4P1/4R1K1 b - - 2 29",
+    "h6g7 e5e8 d8e8 e1e8 g7f8 e8c8",
+    1145
+  ],
+  [
+    "lichess-0Lunw",
+    "8/pp4k1/q2p2p1/3P3p/6n1/2P3PQ/P6P/5R1K w - - 1 28",
+    "h3g2 g4e3 f1f7 g7f7",
+    1162
+  ],
+  [
+    "lichess-05bV8",
+    "2k1r3/pp1r4/2p2p1p/3pP2q/3P4/3B2R1/P2QKP2/R7 w - - 2 28",
+    "f2f3 h5h2 e2d1 h2g3",
+    1188
+  ],
+  ["lichess-0Qmtr", "8/4k3/4p3/pB3p2/Pb2q3/6QK/8/8 b - - 7 43", "b4d6 g3g7 e7d8 g7d7", 950],
+  [
+    "lichess-05iFh",
+    "r5k1/p1R2pp1/1p1p2np/1P6/3qPP2/3B2P1/Q6P/7K b - - 2 25",
+    "d4d3 a2f7 g8h8 f7g7",
+    974
+  ],
+  [
+    "lichess-0Q9cz",
+    "6k1/1p5p/4p3/3p2B1/3P2P1/5q1P/3Qbb1K/5B2 w - - 0 35",
+    "d2e2 f3g3 h2h1 g3g1",
+    1004
+  ],
+  [
+    "lichess-0MLyB",
+    "2k4r/p1r2pp1/7p/1Qp5/2P2BnP/3P2Pq/PP3P2/RN2R1K1 w - - 4 22",
+    "f4c7 h3h2 g1f1 h2f2",
+    1024
+  ],
+  [
+    "lichess-0H31a",
+    "2kr3r/ppp4p/4bN2/8/Q1Pn4/8/1P2PP1P/R4K1R w - - 0 20",
+    "a4a7 e6h3 f1e1 d4c2",
+    1052
+  ],
+  [
+    "lichess-0Q119",
+    "2r1r1k1/pp3ppp/2b5/8/3QB2q/2P2P2/PP4PP/R3R1K1 w - - 0 25",
+    "e4c6 e8e1 a1e1 h4e1",
+    1094
+  ],
+  [
+    "lichess-0PLv4",
+    "4n1k1/5pP1/4p3/3p2Q1/3P2N1/5P2/1qr4r/3RR2K w - - 1 40",
+    "g4h2 c2h2 h1g1 b2f2",
+    1131
+  ],
+  [
+    "lichess-0RWkA",
+    "r4rk1/ppp2pp1/3p3p/8/7q/P3PP1b/1PP1B2P/RN1QR1K1 w - - 0 17",
+    "e2d3 h4g5 g1f2 g5g2",
+    1144
+  ],
+  [
+    "lichess-009oc",
+    "5Q2/pbp3np/1p1pB1pk/1P6/P3q2P/6K1/8/8 b - - 1 32",
+    "e4e6 f8f4 g6g5 f4g5",
+    1167
+  ],
+  [
+    "lichess-0R0wR",
+    "4k3/p1R1np2/3np2p/Pq1pN2Q/2RP4/4P2P/6rr/5K2 b - - 7 35",
+    "d6c4 h5f7 e8d8 f7e7",
+    1179
+  ],
+  [
+    "lichess-0MfEk",
+    "4rr1k/1p4p1/p6p/3R4/P7/1P3P1P/1q4P1/2RQ3K w - - 2 28",
+    "d1c2 e8e1 c1e1 b2c2",
+    977
+  ],
+  ["lichess-0OkiS", "8/8/3k1K2/1p1Np2n/2p1P3/P1P5/8/8 w - - 14 58", "f6f5 h5g3 f5g4 g3e4", 1026],
+  ["lichess-02Wbe", "8/8/2k5/PR2K1p1/8/5P2/r7/8 w - - 5 57", "b5d5 a2e2 e5d4 e2d2 d4e3 d2d5", 1049],
+  [
+    "lichess-0PY8d",
+    "r3r1k1/5p1p/6p1/3q4/1Q1b4/1P4P1/P4P1P/R2R2K1 w - - 0 27",
+    "b4d4 e8e1 d1e1 d5d4",
+    1094
+  ],
+  [
+    "lichess-0Hbyj",
+    "6k1/5pq1/2p1p1p1/2Pp4/5Q2/7R/5PPK/1r6 b - - 11 40",
+    "b1e1 f4b8 g7f8 h3h8 g8h8 b8f8",
+    1111
+  ],
+  [
+    "lichess-0GzSg",
+    "B7/5pp1/4p1p1/p3k3/P2n4/6P1/3R1PKP/1r6 b - - 4 34",
+    "b1a1 f2f4 e5f6 d2d4",
+    1128
+  ],
+  [
+    "lichess-0PryK",
+    "3r4/8/p1pkQp2/6q1/4p1B1/2Pb2P1/1P3P1P/6K1 b - - 5 40",
+    "d6c7 e6e7 c7b6 e7d8",
+    1142
+  ],
+  [
+    "lichess-0NHZg",
+    "r1b1qr2/ppQ2k2/2p1pn2/5pR1/6p1/1P1R4/P2PPPB1/4K1N1 b - - 1 19",
+    "e8e7 g5g7 f7g7 c7e7",
+    1163
+  ],
+  [
+    "lichess-08FPd",
+    "Qn6/p5b1/3pp1k1/7p/3PN3/4B3/PPPNK1p1/q7 w - - 0 29",
+    "d2f3 a1f1 e2d2 f1f3",
+    1169
+  ],
+  [
+    "lichess-0M9nq",
+    "3N4/p4Qp1/1kp1pp2/1p1n4/3P4/2P3P1/Pq3PK1/8 b - - 2 28",
+    "b2c3 f7b7 b6a5 d8c6 c3c6 b7c6",
+    1199
+  ],
+  [
+    "lichess-0GWmf",
+    "2bk1r2/2q1b3/p2p4/npp4B/4PB2/2PP3P/PP1N2P1/R4RK1 b - - 2 23",
+    "e7h4 f4g5 h4g5 f1f8",
+    962
+  ],
+  [
+    "lichess-0UCxq",
+    "k1rq3r/pp5p/2pb2p1/8/1P6/2PpQ3/P4PPP/R1B1R1K1 w - - 0 23",
+    "e3d3 d6h2 g1h2 d8d3",
+    994
+  ],
+  [
+    "lichess-0L1eT",
+    "8/3r1b2/1R5p/p4p2/P1Pk3P/1P3BP1/3KPP2/8 w - - 3 49",
+    "e2e3 d4c5 d2c3 c5b6",
+    1030
+  ],
+  [
+    "lichess-0H59u",
+    "3R4/pp3pkp/3N2p1/4pq2/8/6P1/PP3P1P/6K1 b - - 2 31",
+    "f5f6 d6e8 g7f8 e8f6",
+    1061
+  ],
+  [
+    "lichess-0RolW",
+    "2r3k1/3N1ppp/q3p3/b1Pp4/3P1P2/Q3P3/5KPP/2n2R2 w - - 0 28",
+    "f1c1 a5e1 c1e1 a6a3",
+    1083
+  ],
+  [
+    "lichess-0Paef",
+    "3b4/5Qpk/5n1p/1pp1Nq2/8/1P3PBP/P5PK/8 w - - 0 30",
+    "e5c6 f6g4 h3g4 f5f7",
+    1110
+  ],
+  [
+    "lichess-0QjQl",
+    "2r2k1r/p3bpp1/3qp2p/1bppN3/5Q2/2P5/PPB2PPP/R4RK1 b - - 12 21",
+    "e7f6 e5g6 f7g6 f4d6",
+    1135
+  ],
+  [
+    "lichess-0Q5pi",
+    "B2r2k1/p2q1p1p/4p1p1/P1p1b3/2Pn1QP1/7P/1P3P2/3RR1K1 w - - 0 34",
+    "e1e5 d4e2 e5e2 d7d1 g1g2 d1e2",
+    1160
+  ],
+  [
+    "lichess-0TpfE",
+    "r5k1/1p2bppb/4p3/q1p1N1P1/3p3P/1P1PP3/1KP1Q1B1/r2R3R w - - 0 23",
+    "d1a1 a5c3 b2b1 a8a1",
+    1165
+  ],
+  [
+    "lichess-081VD",
+    "1r6/p1p1k3/1b2p1rp/4P1q1/3p2B1/1QP4P/PP3PP1/R3K2R w KQ - 2 22",
+    "c3d4 b6a5 e1f1 b8b3",
+    1195
+  ],
+  [
+    "lichess-068DQ",
+    "3rr1k1/3q3p/bp1R2p1/5N2/4P2K/P4PQ1/6P1/8 b - - 1 39",
+    "d7f7 f5h6 g8f8 h6f7",
+    1062
+  ],
+  ["lichess-01ktp", "8/5p2/Q4k1p/1p5q/3pp3/2r5/6R1/6K1 b - - 1 41", "f6e5 a6b5 e5d6 b5h5", 1084],
+  ["lichess-0843c", "8/8/8/6N1/8/4kp1R/5r2/6K1 w - - 0 55", "h3h2 f2h2 g1h2 f3f2 h2g2 e3e2", 1102],
+  [
+    "lichess-0PQMW",
+    "rn2k2r/pp2bpp1/2p1pnbp/q7/3PP3/P1N1BNPP/1P2QPB1/R3K2R w KQkq - 1 14",
+    "b2b4 e7b4 a3b4 a5a1",
+    1106
+  ],
+  [
+    "lichess-0Quii",
+    "rn2r1k1/5pbn/3p1q2/2pPpPp1/1pP3Pp/pP3P1P/P1Q1BR1N/R1B3K1 w - - 1 24",
+    "e2d3 e5e4 f3e4 f6a1",
+    1128
+  ],
+  [
+    "lichess-0TTKK",
+    "8/p3kpQp/4r3/1p1p1q2/8/5p2/PP1N1K1P/7R w - - 2 33",
+    "d2f3 f5c2 f2g3 e6g6",
+    1136
+  ],
+  [
+    "lichess-099qG",
+    "1r3rk1/ppp3pp/6p1/3Q4/8/2P1PPq1/PP4P1/2KR3R b - - 0 19",
+    "g8h8 h1h7 h8h7 d1h1 g3h2 h1h2",
+    1159
+  ],
+  [
+    "lichess-08GZm",
+    "3r4/1k5p/p3Pqp1/3p4/PppN1r2/6P1/3Q1P1P/3R2K1 b - - 0 42",
+    "c4c3 d2f4 f6f4 g3f4",
+    1171
+  ],
+  ["lichess-07mtU", "8/3k4/1p3p2/3PpN2/4P3/pn1K1P2/6PP/8 w - - 0 39", "d3c3 a3a2 c3b3 a2a1q", 1176],
+  [
+    "lichess-0GxNJ",
+    "5rk1/1b1p2p1/4ppp1/p7/1p3KPQ/P3R3/2P4P/8 w - - 0 41",
+    "e3h3 g6g5 f4e3 g5h4",
+    1196
+  ]
+]
