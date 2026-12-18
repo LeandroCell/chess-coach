@@ -1,14 +1,17 @@
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Square } from 'chess.js'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { ChessBoard } from '../board/ChessBoard.tsx'
 import { legalDests, needsPromotion, toSide } from '../board/game.ts'
 import { PromotionPicker } from '../board/PromotionPicker.tsx'
+import type { BoardFx } from './boardFx.ts'
+import { play } from './march/sound.ts'
 import { positionAfter } from '../puzzles/puzzle.ts'
 import type { LeaguePuzzle } from './puzzles.ts'
 import type { Effort } from './report.ts'
 
 const TRIGGER_MS = 450
+const QUICK_TRIGGER_MS = 250
 const REPLY_MS = 300
 /** How long a wrong move stays on the board before it is taken back. */
 const WRONG_MS = 800
@@ -19,8 +22,12 @@ interface Props {
   puzzle: LeaguePuzzle
   /** A wrong move, with the player's moves so far. */
   onMiss: (moves: string[], effort: Effort) => void
-  onHint: () => void
-  onSolved: (moves: string[], effort: Effort) => void
+  onSolved: (moves: string[], effort: Effort, mate: boolean) => void
+  fx: RefObject<BoardFx | null>
+  /** Called for every hint; without it there are none. */
+  onHint?: () => void
+  /** Against the clock: a wrong move ends the puzzle and shows the right one. */
+  quick?: boolean
   /** Shown next to "Richtig!". */
   reward: string | null
 }
@@ -44,12 +51,22 @@ const effortOf = ({
  * here against the solution that comes with the league, so it goes on without waiting;
  * like in the backend, any other checkmate counts too.
  */
-export function LeagueBoard({ puzzle, onMiss, onHint, onSolved, reward }: Props) {
+export function LeagueBoard({
+  puzzle,
+  onMiss,
+  onSolved,
+  fx,
+  onHint,
+  quick = false,
+  reward,
+}: Props) {
   const [line, setLine] = useState<string[]>([])
   const [phase, setPhase] = useState<Phase>('waiting')
   /** 0 = none, 1 = the piece, 2 = the move. */
   const [hint, setHint] = useState<0 | 1 | 2>(0)
   const [pending, setPending] = useState<{ from: Square; to: Square } | null>(null)
+  /** Solved by mate: the king is in pieces. */
+  const [fallen, setFallen] = useState(false)
   const counts = useRef({ misses: 0, hintsUsed: 0, started: 0 })
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
@@ -60,12 +77,12 @@ export function LeagueBoard({ puzzle, onMiss, onHint, onSolved, reward }: Props)
   useEffect(() => {
     const list = timers.current
     counts.current.started = Date.now()
-    later(TRIGGER_MS, () => {
+    later(quick ? QUICK_TRIGGER_MS : TRIGGER_MS, () => {
       setLine([puzzle.moves[0]])
       setPhase('solving')
     })
     return () => list.forEach(clearTimeout)
-  }, [puzzle, later])
+  }, [puzzle, later, quick])
 
   const chess = positionAfter(puzzle.fen, line)
   const turn = toSide(chess.turn())
@@ -76,19 +93,33 @@ export function LeagueBoard({ puzzle, onMiss, onHint, onSolved, reward }: Props)
     if (phase !== 'solving') return
     const next = [...line, uci]
     const mate = positionAfter(puzzle.fen, next).isCheckmate()
+    const target = squares(uci)[1]
     setLine(next)
     setHint(0)
     if (uci !== puzzle.moves[line.length] && !mate) {
       counts.current.misses++
       setPhase('wrong')
+      fx.current?.wrong(target, me)
       onMiss(ownMoves(next), effortOf(counts.current))
-      later(WRONG_MS, () => {
-        setLine(line)
-        setPhase('solving')
-      })
-    } else if (mate || next.length >= puzzle.moves.length) {
+      if (!quick)
+        later(WRONG_MS, () => {
+          setLine(line)
+          setPhase('solving')
+        })
+      return
+    }
+    const taken = chess.get(target)
+    fx.current?.hit(target, me, taken && { type: taken.type, color: toSide(taken.color) })
+    if (taken) play('capture')
+    if (mate) {
+      const king = chess.findPiece({ type: 'k', color: chess.turn() === 'w' ? 'b' : 'w' })[0]
+      fx.current?.hit(king, me, { type: 'k', color: me === 'white' ? 'black' : 'white' }, 2.4)
+      play('mate')
+    }
+    if (mate || next.length >= puzzle.moves.length) {
       setPhase('solved')
-      onSolved(ownMoves(next), effortOf(counts.current))
+      setFallen(mate)
+      onSolved(ownMoves(next), effortOf(counts.current), mate)
     } else {
       setPhase('waiting')
       later(REPLY_MS, () => {
@@ -107,13 +138,17 @@ export function LeagueBoard({ puzzle, onMiss, onHint, onSolved, reward }: Props)
     if (phase !== 'solving' || hint === 2) return
     counts.current.hintsUsed++
     setHint(hint === 0 ? 1 : 2)
-    onHint()
+    onHint?.()
   }
 
   const shapes: DrawShape[] = []
   if (phase === 'wrong' && last) {
     const [orig, dest] = squares(last)
     shapes.push({ orig, dest, brush: 'red' })
+    if (quick) {
+      const [from, to] = squares(puzzle.moves[line.length - 1])
+      shapes.push({ orig: from, dest: to, brush: 'green' })
+    }
   } else if (hint > 0 && phase === 'solving') {
     const [orig, dest] = squares(puzzle.moves[line.length])
     shapes.push(hint === 1 ? { orig, brush: 'green' } : { orig, dest, brush: 'green' })
@@ -121,14 +156,18 @@ export function LeagueBoard({ puzzle, onMiss, onHint, onSolved, reward }: Props)
 
   let text = `${me === 'white' ? 'Weiß' : 'Schwarz'} am Zug. Finde den besten Zug.`
   if (phase === 'solved') text = `Richtig! ${reward ?? ''}`
-  else if (phase === 'wrong') text = 'Das ist es nicht. Versuch es noch mal.'
+  else if (phase === 'wrong')
+    text = quick ? 'Daneben. Grün war richtig.' : 'Das ist es nicht. Versuch es noch mal.'
   else if (hint === 1) text = 'Diese Figur zieht.'
   else if (hint === 2) text = 'Das ist der Zug.'
   else if (line.length > 1) text = 'Richtig, weiter!'
 
   return (
     <div className="league-puzzle">
-      <div className="play-board puzzle-board">
+      <div
+        className="play-board puzzle-board"
+        data-fallen={fallen ? (me === 'white' ? 'black' : 'white') : undefined}
+      >
         <ChessBoard
           key={pending ? 'promoting' : 'board'}
           fen={chess.fen()}
@@ -156,9 +195,11 @@ export function LeagueBoard({ puzzle, onMiss, onHint, onSolved, reward }: Props)
       </div>
       <div className={`league-task league-task-${phase}`}>
         <p aria-live="polite">{text}</p>
-        <button onClick={askHint} disabled={phase !== 'solving' || hint === 2}>
-          {hint === 0 ? 'Tipp' : 'Zug zeigen'}
-        </button>
+        {onHint && (
+          <button onClick={askHint} disabled={phase !== 'solving' || hint === 2}>
+            {hint === 0 ? 'Tipp' : 'Zug zeigen'}
+          </button>
+        )}
       </div>
     </div>
   )

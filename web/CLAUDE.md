@@ -137,7 +137,11 @@ Bei Lichess-Puzzles ist der **erste Zug der Lösung der Gegnerzug**, der die Auf
 - Reiter „Liga“ (`src/league/`): sieben Ligen nach Figuren (Bauer bis König, dann Legende), jede mit 7 Stationen zu je 10 Puzzles; das zehnte ist der Endgegner. Wer alle Stationen schafft, steigt auf. Beim ersten Besuch bestimmt das Puzzle-Rating die Startliga.
 - Das Puzzle steht im Vordergrund: großes Brett (`LeagueBoard.tsx`), der Marsch (`march/`, Canvas) läuft klein daneben, und das nächste Puzzle wartet nie auf eine Animation.
 - Die 490 Puzzles liegen fest in `src/league/puzzles/*.json` (Lichess, CC0), ausgewählt mit `node scripts/gen-league-puzzles.mjs <chess-coach.db>`; nicht von Hand ändern. Züge werden im Browser gegen die mitgelieferte Lösung geprüft, jedes andere Matt zählt auch.
-- Versuche gehen zusätzlich an `POST /api/puzzles/{id}/attempt` (`report.ts`), damit Rating und Verlauf stimmen. Ohne Backend läuft die Liga weiter.
+- Gefühl auf dem Brett: `BoardStage.tsx` legt den Schein (wächst mit der Serie) hinter und `boardFx.ts` (Canvas, fängt keine Klicks) die Treffer über das Brett. Geschlagene Figuren und der mattgesetzte König zerspringen. Nichts davon hält das Spiel auf. Brett und Seite nehmen die Farbe der Liga an (`--league`).
+- Bosse (`bosses.ts`): einer pro Station mit Name und Sprüchen, selbst ausgedacht. Ein Gegner braucht immer nur einen Treffer. Wer den Boss sofort und in `koSeconds` löst, gewinnt per K.O. und bekommt eine Krone.
+- Duell (`DuelRun.tsx`) und Puzzle-Sturm (`StormRun.tsx`), Regeln in `arena.ts`: Rennen gegen einen Bot bis zehn (Zeiten berechnet) bzw. drei Minuten mit Zeitbonus für Serien. Eigene 1050 Puzzles in `src/league/arena/*.json` (`node scripts/gen-arena-puzzles.mjs <chess-coach.db>`). Beides geht bewusst nicht ans Backend, weil Puzzles auf Zeit das Rating verfälschen; Punkte gibt es nur für die Wochentabelle.
+- Aufstieg (`Ascension.tsx`): Vollbild, nur wenn kein Puzzle läuft.
+- Versuche in den Stationen gehen zusätzlich an `POST /api/puzzles/{id}/attempt` (`report.ts`), damit Rating und Verlauf stimmen. Ohne Backend läuft die Liga weiter.
 - Fortschritt in `localStorage` (`chess-coach.league.v1`, `progress.ts`): Sterne (3 ohne Fehler und Tipps, 2 bis zehn, sonst 1), Punkte, Serien, Pokale. Wochentabelle (`weekly.ts`, Montag bis Sonntag) gegen neun Bots aus `bots.ts`, deren Punkte berechnet sind; das steht so auch in der Oberfläche.
 
 ## Heute (Dashboard)

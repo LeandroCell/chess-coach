@@ -1,23 +1,32 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { api } from '../api/client.ts'
+import { BOTS } from '../coach/bots.ts'
 import { chesscomEstimate } from '../puzzles/puzzle.ts'
+import { duelLeague, DUELS, stormStart } from './arena.ts'
+import { bossOf } from './bosses.ts'
+import { DuelRun } from './DuelRun.tsx'
 import { LeagueRun } from './LeagueRun.tsx'
 import { LEAGUES, PUZZLES_PER_STATION, STATIONS_PER_LEAGUE } from './leagues.ts'
 import { pieceUrl } from './pieceArt.ts'
 import {
+  crowns,
   currentStation,
   dayStreak,
+  finishDuel,
+  finishStorm,
   isOpen,
   leagueDone,
   leagueSolved,
   leagueStars,
   loadProgress,
+  nextDuel,
   place,
   saveProgress,
   type Progress,
 } from './progress.ts'
-import { loadLeaguePuzzles, type LeaguePuzzle } from './puzzles.ts'
+import { loadArenaPuzzles, loadLeaguePuzzles, type LeaguePuzzle } from './puzzles.ts'
 import { Stars } from './Stars.tsx'
+import { StormRun } from './StormRun.tsx'
 import { daysLeft, myPlace, standings } from './weekly.ts'
 import './league.css'
 
@@ -34,13 +43,12 @@ function strength(league: number): string {
     : `etwa ${from} bis ${chesscomEstimate(ratingMax)} Elo`
 }
 
-interface Run {
-  league: number
-  station: number
-  puzzles: LeaguePuzzle[]
-}
+type Run =
+  | { kind: 'station'; league: number; station: number; puzzles: LeaguePuzzle[] }
+  | { kind: 'duel'; duel: number; puzzles: LeaguePuzzle[]; round: number }
+  | { kind: 'storm'; league: number; puzzles: LeaguePuzzle[]; round: number }
 
-/** The puzzle leagues: ladder, stations of the chosen league, weekly table and cups. */
+/** The puzzle leagues: ladder, stage of the chosen league, duel, storm, table and records. */
 export function LeaguePage() {
   const [progress, setProgress] = useState<Progress>(() => loadProgress(new Date()))
   const [chosen, setChosen] = useState<number | null>(null)
@@ -68,91 +76,236 @@ export function LeaguePage() {
 
   const league = chosen ?? progress.unlocked
 
-  async function start(station: number) {
+  async function open(load: () => Promise<Run>) {
     setError(false)
     try {
-      setRun({ league, station, puzzles: await loadLeaguePuzzles(league) })
+      setRun(await load())
+      window.scrollTo(0, 0)
     } catch {
       setError(true)
     }
   }
 
-  if (run)
+  const playStation = (station: number) =>
+    void open(async () => ({
+      kind: 'station',
+      league,
+      station,
+      puzzles: await loadLeaguePuzzles(league),
+    }))
+
+  const playDuel = (duel: number) =>
+    void open(async () => ({
+      kind: 'duel',
+      duel,
+      puzzles: await loadArenaPuzzles(duelLeague(duel)),
+      round: Date.now(),
+    }))
+
+  const playStorm = () =>
+    void open(async () => {
+      const from = stormStart(progress.unlocked)
+      const leagues = LEAGUES.map((_, i) => i).filter((i) => i >= from)
+      const puzzles = (await Promise.all(leagues.map(loadArenaPuzzles))).flat()
+      return { kind: 'storm', league: from, puzzles, round: Date.now() }
+    })
+
+  function exit() {
+    setRun(null)
+    setChosen(null)
+  }
+
+  if (run?.kind === 'station')
     return (
       <LeagueRun
-        {...run}
+        league={run.league}
+        station={run.station}
+        puzzles={run.puzzles}
         progress={progress}
         onProgress={setProgress}
-        onExit={() => {
-          setRun(null)
-          setChosen(null)
-        }}
+        onExit={exit}
       />
     )
 
-  const { id, name, stations } = LEAGUES[league]
-  const next = currentStation(progress, league)
-  const solved = leagueSolved(progress, league)
+  if (run?.kind === 'duel')
+    return (
+      <DuelRun
+        key={run.round}
+        duel={run.duel}
+        puzzles={run.puzzles}
+        onFinish={(solved) => {
+          const done = finishDuel(progress, run.duel, solved, new Date())
+          setProgress(done.progress)
+          return done.points
+        }}
+        onNext={run.duel < DUELS - 1 ? () => playDuel(run.duel + 1) : null}
+        onAgain={() => playDuel(run.duel)}
+        onExit={exit}
+      />
+    )
+
+  if (run?.kind === 'storm')
+    return (
+      <StormRun
+        key={run.round}
+        league={run.league}
+        puzzles={run.puzzles}
+        best={progress.storm}
+        onFinish={(score) => {
+          const done = finishStorm(progress, score, new Date())
+          setProgress(done.progress)
+          return done
+        }}
+        onAgain={playStorm}
+        onExit={exit}
+      />
+    )
 
   return (
-    <section className="league" data-league={id}>
+    <section className="league" data-league={LEAGUES[league].id}>
       <Ladder progress={progress} chosen={league} onChoose={setChosen} />
-
-      <section className="league-detail">
-        <header>
-          <div>
-            <h2>{name}</h2>
-            <p>
-              Puzzles für {strength(league)}. {solved} von {TOTAL} gelöst,{' '}
-              {leagueStars(progress, league)} von {3 * STATIONS_PER_LEAGUE} Sternen.
-            </p>
-          </div>
-          {league > progress.unlocked ? (
-            <p>Gesperrt. Schaff zuerst die {LEAGUES[league - 1].name}.</p>
-          ) : next === null ? (
-            <p>Geschafft. Für mehr Sterne kannst du jede Station wiederholen.</p>
-          ) : (
-            <button className="league-play" onClick={() => void start(next)}>
-              {solved === 0 ? 'Losspielen' : 'Weiterspielen'}
-              <small>
-                Station {next + 1}: {stations[next].label}
-              </small>
-            </button>
-          )}
-        </header>
-        {error && (
-          <p className="stats-error">Die Puzzles ließen sich nicht laden. Versuch es noch mal.</p>
-        )}
-        <ol className="league-stations">
-          {stations.map((station, i) => {
-            const { stars, solved } = progress.stations[league][i]
-            const open = isOpen(progress, league, i)
-            return (
-              <li key={i}>
-                <button
-                  disabled={!open}
-                  data-state={stars ? 'done' : open ? 'open' : 'locked'}
-                  onClick={() => void start(i)}
-                >
-                  <img alt="" src={pieceUrl(`b${station.boss}`)} />
-                  <strong>{station.label}</strong>
-                  {stars ? (
-                    <Stars count={stars} />
-                  ) : (
-                    <span>{open ? `${solved} von ${PUZZLES_PER_STATION}` : 'Gesperrt'}</span>
-                  )}
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
-
+      {error && (
+        <p className="stats-error">Die Puzzles ließen sich nicht laden. Versuch es noch mal.</p>
+      )}
+      <Stage progress={progress} league={league} onPlay={playStation} />
+      <div className="league-modes">
+        <DuelCard progress={progress} onPlay={playDuel} />
+        <button className="league-mode" data-mode="storm" onClick={playStorm}>
+          <b className="league-mode-mark">3:00</b>
+          <span>
+            <strong>Puzzle-Sturm</strong>
+            <span>So viele Puzzles wie möglich in drei Minuten. Jedes wird etwas schwerer.</span>
+            <em>{progress.storm ? `Dein Rekord: ${progress.storm}` : 'Noch kein Rekord'}</em>
+          </span>
+        </button>
+      </div>
       <div className="league-lower">
         <WeeklyTable progress={progress} />
         <Records progress={progress} />
       </div>
     </section>
+  )
+}
+
+interface StageProps {
+  progress: Progress
+  league: number
+  onPlay: (station: number) => void
+}
+
+/** The chosen league: its next boss, the button to play and the seven stations. */
+function Stage({ progress, league, onPlay }: StageProps) {
+  const { name, stations } = LEAGUES[league]
+  const locked = league > progress.unlocked
+  const next = currentStation(progress, league)
+  // Locked or finished: the king of the league is on stage.
+  const shown = locked || next === null ? STATIONS_PER_LEAGUE - 1 : next
+  const boss = bossOf(league, shown)
+  return (
+    <section className="league-detail">
+      <div className="league-hero" data-locked={locked}>
+        <div>
+          <h2>{name}</h2>
+          <p>
+            Puzzles für {strength(league)}. {leagueSolved(progress, league)} von {TOTAL} gelöst,{' '}
+            {leagueStars(progress, league)} von {3 * STATIONS_PER_LEAGUE} Sternen.
+          </p>
+          <blockquote>
+            „{!locked && next === null ? boss.last : boss.intro}“<cite>{boss.name}</cite>
+          </blockquote>
+          {locked ? (
+            <p>Gesperrt. Schaff zuerst die {LEAGUES[league - 1].name}.</p>
+          ) : next === null ? (
+            <p>Geschafft. Hol dir die fehlenden Sterne und Kronen.</p>
+          ) : (
+            <button className="league-play" onClick={() => onPlay(next)}>
+              {leagueSolved(progress, league) === 0 ? 'Losspielen' : 'Weiterspielen'}
+              <small>
+                Station {next + 1}: {stations[next].label}
+              </small>
+            </button>
+          )}
+        </div>
+        <img alt="" src={pieceUrl(`b${stations[shown].boss}`)} />
+      </div>
+      <ol className="league-stations">
+        {stations.map((station, i) => {
+          const { stars, solved, crown } = progress.stations[league][i]
+          const open = isOpen(progress, league, i)
+          return (
+            <li key={i}>
+              <button
+                disabled={!open}
+                data-state={stars ? 'done' : open ? 'open' : 'locked'}
+                title={`Boss: ${bossOf(league, i).name}`}
+                onClick={() => onPlay(i)}
+              >
+                <span className="league-tile-face">
+                  <img alt="" src={pieceUrl(`b${station.boss}`)} />
+                  {crown && <Crown />}
+                </span>
+                <strong>{station.label}</strong>
+                {stars ? (
+                  <Stars count={stars} />
+                ) : (
+                  <span>{open ? `${solved} von ${PUZZLES_PER_STATION}` : 'Gesperrt'}</span>
+                )}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+const Crown = () => (
+  <svg className="league-crown" viewBox="0 0 24 20" role="img" aria-label="Krone">
+    <path d="M2 4l5 5 5-8 5 8 5-5-2 14H4z" />
+  </svg>
+)
+
+function DuelCard({ progress, onPlay }: { progress: Progress; onPlay: (duel: number) => void }) {
+  const latest = nextDuel(progress)
+  const [picked, setPicked] = useState<number | null>(null)
+  const duel = picked ?? latest
+  const bot = BOTS[duel]
+  const beaten = progress.duels.includes(duel)
+  return (
+    <div className="league-mode" data-mode="duel">
+      <span className="league-mode-mark" aria-hidden>
+        {bot.face}
+      </span>
+      <span>
+        <strong>Duell gegen {bot.name}</strong>
+        <span>{bot.tagline}. Wer zuerst zehn Puzzles löst, gewinnt.</span>
+        <em>
+          {beaten ? 'Schon besiegt' : `Gegner ${duel + 1} von ${DUELS}`}, {progress.duels.length}{' '}
+          besiegt
+        </em>
+        <span className="league-mode-actions">
+          <button className="league-play" onClick={() => onPlay(duel)}>
+            Herausfordern
+          </button>
+          <button
+            className="league-back"
+            aria-label="Vorheriger Gegner"
+            disabled={duel === 0}
+            onClick={() => setPicked(duel - 1)}
+          >
+            ◀
+          </button>
+          <button
+            className="league-back"
+            aria-label="Nächster Gegner"
+            disabled={duel >= latest}
+            onClick={() => setPicked(duel + 1)}
+          >
+            ▶
+          </button>
+        </span>
+      </span>
+    </div>
   )
 }
 
@@ -242,6 +395,22 @@ function Records({ progress }: { progress: Progress }) {
         <div>
           <dt>Beste Serie ohne Fehler</dt>
           <dd>{progress.bestRun}</dd>
+        </div>
+        <div>
+          <dt>Kronen (Boss per K.O.)</dt>
+          <dd>
+            {crowns(progress)} von {LEAGUES.length * STATIONS_PER_LEAGUE}
+          </dd>
+        </div>
+        <div>
+          <dt>Bots im Duell besiegt</dt>
+          <dd>
+            {progress.duels.length} von {DUELS}
+          </dd>
+        </div>
+        <div>
+          <dt>Rekord im Sturm</dt>
+          <dd>{progress.storm}</dd>
         </div>
         <div>
           <dt>Punkte insgesamt</dt>

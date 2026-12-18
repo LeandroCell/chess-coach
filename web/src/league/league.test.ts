@@ -1,13 +1,18 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
+import { botTimeline, comboBonus, DUEL_GOAL, duelLeague, DUELS, pickNear } from './arena.ts'
+import { bossOf } from './bosses.ts'
 import { LEAGUES, PUZZLES_PER_STATION, STATIONS_PER_LEAGUE, leagueForRating } from './leagues.ts'
 import {
   currentStation,
   dayStreak,
+  finishDuel,
+  finishStorm,
   isOpen,
   leagueSolved,
   miss,
   newProgress,
+  nextDuel,
   parseProgress,
   place,
   rollWeek,
@@ -15,7 +20,7 @@ import {
   starsFor,
   type Progress,
 } from './progress.ts'
-import { loadLeaguePuzzles } from './puzzles.ts'
+import { loadArenaPuzzles, loadLeaguePuzzles } from './puzzles.ts'
 import { daysLeft, myPlace, standings, weekEnd, weekId } from './weekly.ts'
 
 const FRIDAY = new Date(2026, 11, 18, 15, 0)
@@ -134,6 +139,83 @@ describe('progress', () => {
       ...newProgress(FRIDAY),
       unlocked: 6,
     })
+  })
+})
+
+describe('bosses', () => {
+  it('have a name of their own each', () => {
+    const names = LEAGUES.flatMap((l, i) => l.stations.map((_, s) => bossOf(i, s).name))
+    expect(new Set(names).size).toBe(49)
+  })
+
+  it('give a crown only for a fast and clean win', () => {
+    const { p } = play(newProgress(FRIDAY), 0, 9)
+    const fast = solve(p, 0, 0, true, FRIDAY, 40)
+    expect(fast.ko).toBe(true)
+    expect(fast.progress.stations[0][0].crown).toBe(true)
+    expect(solve(p, 0, 0, true, FRIDAY, 41).ko).toBe(false)
+    expect(solve(p, 0, 0, false, FRIDAY, 5).ko).toBe(false)
+    expect(solve(newProgress(FRIDAY), 0, 0, true, FRIDAY, 5).ko).toBe(false)
+  })
+})
+
+describe('duel and storm', () => {
+  it('have playable puzzles that are not in the leagues', async () => {
+    for (const i of LEAGUES.keys()) {
+      const ids = new Set((await loadLeaguePuzzles(i)).map((p) => p.id))
+      const pool = await loadArenaPuzzles(i)
+      expect(pool).toHaveLength(150)
+      for (const p of pool) {
+        expect(ids.has(p.id)).toBe(false)
+        const chess = new Chess(p.fen)
+        for (const m of p.moves)
+          chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] })
+      }
+    }
+  })
+
+  it('let every bot finish in a time a human can beat', () => {
+    for (let duel = 0; duel < DUELS; duel++) {
+      const times = botTimeline(duel, () => 0.5)
+      expect(times).toHaveLength(DUEL_GOAL)
+      expect(times).toEqual([...times].sort((a, b) => a - b))
+      expect(times[9]).toBeGreaterThan(120_000)
+      expect(duelLeague(duel)).toBeLessThan(LEAGUES.length)
+    }
+  })
+
+  it('open the next bot after a win', () => {
+    const p = newProgress(FRIDAY)
+    expect(nextDuel(p)).toBe(0)
+    expect(nextDuel({ ...p, unlocked: 2 })).toBe(8)
+    const won = finishDuel(p, 0, 10, FRIDAY)
+    expect(won.points).toBe(40)
+    expect(nextDuel(won.progress)).toBe(1)
+    expect(finishDuel(won.progress, 0, 10, FRIDAY).points).toBe(20)
+    const lost = finishDuel(p, 0, 7, FRIDAY)
+    expect(lost.points).toBe(7)
+    expect(nextDuel(lost.progress)).toBe(0)
+    expect(parseProgress(JSON.stringify(won.progress), FRIDAY)).toEqual(won.progress)
+  })
+
+  it('keep the best storm and give time for a run', () => {
+    const first = finishStorm(newProgress(FRIDAY), 12, FRIDAY)
+    expect(first).toMatchObject({ points: 24, record: true, progress: { storm: 12 } })
+    expect(finishStorm(first.progress, 9, FRIDAY)).toMatchObject({
+      record: false,
+      progress: { storm: 12 },
+    })
+    expect([0, 4, 5, 10, 15, 20, 25].map(comboBonus)).toEqual([
+      0, 0, 3000, 5000, 7000, 10000, 10000,
+    ])
+  })
+
+  it('pick an unused puzzle close to the rating', async () => {
+    const pool = await loadArenaPuzzles(0)
+    const p = pickNear(pool, new Set(), 400, () => 0)!
+    expect(p.rating).toBeLessThan(450)
+    expect(pickNear(pool, new Set([p.id]), 400, () => 0)!.id).not.toBe(p.id)
+    expect(pickNear(pool, new Set(pool.map((x) => x.id)), 400, () => 0)).toBeUndefined()
   })
 })
 

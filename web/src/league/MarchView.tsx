@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { LEAGUES } from './leagues.ts'
 import { March } from './march/march.ts'
 
-export type MarchHandle = Pick<March, 'hit' | 'miss' | 'promote'>
+export type MarchHandle = Pick<March, 'hit' | 'miss'>
 
 interface Props {
   league: number
@@ -30,7 +30,6 @@ export function MarchView({ league, beaten, ref }: Props) {
     () => ({
       hit: (run) => march.current?.hit(run),
       miss: () => march.current?.miss(),
-      promote: () => march.current?.promote(),
     }),
     [],
   )

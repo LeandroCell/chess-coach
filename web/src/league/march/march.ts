@@ -168,11 +168,6 @@ export class March {
     this.enqueue(() => this.struck())
   }
 
-  /** The league is finished: the player's piece becomes the next one. */
-  promote(): void {
-    this.enqueue(() => this.transform())
-  }
-
   private enqueue(event: () => Promise<void>) {
     this.waiting++
     this.queue = this.queue.then(event).then(() => {
@@ -226,23 +221,6 @@ export class March {
       hero.sy = lerp(0.2, 1, t)
       hero.sx = lerp(1.7, 1, t)
     })
-  }
-
-  private async transform() {
-    const { hero } = this
-    this.ray([hero.x, hero.y, 18], [hero.x, hero.y, 0], 2, 1.4)
-    await this.tween(0.7, (t) => {
-      hero.z = 2 * t
-      hero.turn = this.calm ? 0 : t * t * 4 * PI
-    })
-    hero.image = `w${this.league.becomes}`
-    hero.turn = 0
-    await this.tween(0.3, (t) => {
-      hero.z = 2 * (1 - t * t)
-      hero.size = lerp(1.45, 2.6, t)
-    })
-    this.waves.push({ x: hero.x, y: hero.y, size: 1.2, t: 0 })
-    this.sparks(hero.x, hero.y, 1.5, 70, this.palette[5])
   }
 
   // --- attacks, one per kind of station; each ends in a single hit ---

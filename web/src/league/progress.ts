@@ -2,6 +2,7 @@
  * Progress in the puzzle leagues: pure functions over one object that is kept in this
  * browser (localStorage). The puzzle rating is separate and stays in the backend.
  */
+import { DUEL_GOAL, duelLeague, DUELS, DUELS_PER_LEAGUE } from './arena.ts'
 import { LEAGUES, PUZZLES_PER_STATION, STATIONS_PER_LEAGUE, leagueForRating } from './leagues.ts'
 import { dayId, myPlace, standings, weekEnd, weekId } from './weekly.ts'
 
@@ -12,6 +13,8 @@ export interface StationProgress {
   misses: number
   /** Best result so far; 0 = never finished. */
   stars: number
+  /** The boss was beaten by K.O.: at once and fast. */
+  crown: boolean
 }
 
 export interface Cup {
@@ -34,6 +37,10 @@ export interface Progress {
   points: number
   week: { id: string; league: number; points: number }
   cups: Cup[]
+  /** Bots beaten in a duel, as indices of BOTS. */
+  duels: number[]
+  /** Best puzzle storm. */
+  storm: number
   days: { last: string; count: number; best: number }
 }
 
@@ -42,6 +49,10 @@ export const REPEAT_POINTS = 3
 /** At most this many mistakes in a station for two stars; three need a clean one. */
 export const TWO_STARS = PUZZLES_PER_STATION
 
+/** Seconds for a K.O. against the boss of a league. */
+export const koSeconds = (league: number) => 40 + 5 * league
+export const KO_POINTS = 10
+
 export const starsFor = (misses: number) => (misses === 0 ? 3 : misses <= TWO_STARS ? 2 : 1)
 
 export function newProgress(now: Date): Progress {
@@ -49,13 +60,20 @@ export function newProgress(now: Date): Progress {
     placed: false,
     unlocked: 0,
     stations: LEAGUES.map(() =>
-      Array.from({ length: STATIONS_PER_LEAGUE }, () => ({ solved: 0, misses: 0, stars: 0 })),
+      Array.from({ length: STATIONS_PER_LEAGUE }, () => ({
+        solved: 0,
+        misses: 0,
+        stars: 0,
+        crown: false,
+      })),
     ),
     run: 0,
     bestRun: 0,
     points: 0,
     week: { id: weekId(now), league: 0, points: 0 },
     cups: [],
+    duels: [],
+    storm: 0,
     days: { last: '', count: 0, best: 0 },
   }
 }
@@ -133,6 +151,8 @@ export function miss(p: Progress, league: number, station: number): Progress {
 export interface Solved {
   progress: Progress
   points: number
+  /** The boss fell by K.O. */
+  ko: boolean
   /** Stars of this run if it finished the station, else null. */
   stars: number | null
   /** True if this finished the league for the first time. */
@@ -146,6 +166,8 @@ export function solve(
   station: number,
   clean: boolean,
   now: Date,
+  /** Time for this puzzle; only matters for the K.O. against a boss. */
+  seconds = Infinity,
 ): Solved {
   const p = rollWeek(before, now)
   const s = p.stations[league][station]
@@ -153,11 +175,13 @@ export function solve(
   const run = clean ? p.run + 1 : 0
   const boss = s.solved === PUZZLES_PER_STATION - 1
   const full = (10 + 2 * league) * (boss ? 2 : 1)
-  const points = repeat
+  const ko = boss && clean && seconds <= koSeconds(league)
+  const base = repeat
     ? REPEAT_POINTS
     : clean
       ? full + Math.min(10, Math.max(0, run - 1))
       : Math.round(full / 2)
+  const points = base + (ko && !s.crown ? KO_POINTS : 0)
   const stars = boss ? starsFor(s.misses) : null
   const stations = withStation(
     p,
@@ -165,12 +189,13 @@ export function solve(
     station,
     stars === null
       ? { ...s, solved: s.solved + 1 }
-      : { solved: 0, misses: 0, stars: Math.max(s.stars, stars) },
+      : { solved: 0, misses: 0, stars: Math.max(s.stars, stars), crown: s.crown || ko },
   )
   const after = { ...p, stations }
   const finished = !repeat && leagueDone(after, league)
   return {
     points,
+    ko,
     stars,
     leagueDone: finished,
     progress: {
@@ -180,10 +205,43 @@ export function solve(
         : p.unlocked,
       run,
       bestRun: Math.max(p.bestRun, run),
-      points: p.points + points,
-      week: { ...p.week, points: p.week.points + points },
-      days: countDay(p.days, now),
+      ...earned(p, points, now),
     },
+  }
+}
+
+const earned = (p: Progress, points: number, now: Date) => ({
+  points: p.points + points,
+  week: { ...p.week, points: p.week.points + points },
+  days: countDay(p.days, now),
+})
+
+export const crowns = (p: Progress) => p.stations.flat().filter((s) => s.crown).length
+
+// --- duel and storm ---
+
+/** The strongest bot that may be challenged: the first one of the league, then one by one. */
+export const nextDuel = (p: Progress) =>
+  Math.min(DUELS - 1, Math.max(p.unlocked * DUELS_PER_LEAGUE, Math.max(-1, ...p.duels) + 1))
+
+/** Points for a duel: solved puzzles, plus a prize for a win (bigger the first time). */
+export function finishDuel(before: Progress, duel: number, solved: number, now: Date) {
+  const p = rollWeek(before, now)
+  const won = solved >= DUEL_GOAL
+  const first = won && !p.duels.includes(duel)
+  const points = solved + (first ? 30 + 10 * duelLeague(duel) : won ? 10 : 0)
+  const duels = first ? [...p.duels, duel] : p.duels
+  return { points, progress: { ...p, duels, ...earned(p, points, now) } }
+}
+
+export function finishStorm(before: Progress, score: number, now: Date) {
+  const p = rollWeek(before, now)
+  if (score === 0) return { points: 0, record: false, progress: p }
+  const points = 2 * score
+  return {
+    points,
+    record: score > p.storm,
+    progress: { ...p, storm: Math.max(p.storm, score), ...earned(p, points, now) },
   }
 }
 
@@ -220,6 +278,7 @@ export function parseProgress(raw: string | null, now: Date): Progress {
           solved: count(s.solved, PUZZLES_PER_STATION - 1),
           misses: count(s.misses),
           stars: count(s.stars, 3),
+          crown: s.crown === true,
         }
       }),
     ),
@@ -236,6 +295,10 @@ export function parseProgress(raw: string | null, now: Date): Progress {
           ? [{ week: c.week, league: count(c.league, last), place: c.place }]
           : [],
       ),
+    duels: (Array.isArray(data.duels) ? data.duels : []).filter(
+      (d, i, all) => Number.isInteger(d) && d >= 0 && d < DUELS && all.indexOf(d) === i,
+    ),
+    storm: count(data.storm),
     days: {
       last: isDay(days.last) ? days.last : '',
       count: count(days.count),
