@@ -4,6 +4,7 @@ import { DashboardPage } from './dashboard/DashboardPage.tsx'
 import type { PuzzleStart } from './puzzles/puzzle.ts'
 import { GameList } from './games/GameList.tsx'
 import { GameReplay } from './games/GameReplay.tsx'
+import { LeaguePage } from './league/LeaguePage.tsx'
 import { PuzzlePage } from './puzzles/PuzzlePage.tsx'
 import { useAutoImport } from './games/useAutoImport.ts'
 import { AchievementsPage } from './stats/AchievementsPage.tsx'
@@ -19,6 +20,7 @@ const VIEWS: readonly { id: View; label: string }[] = [
   { id: 'games', label: 'Meine Partien' },
   { id: 'board', label: 'Freies Brett' },
   { id: 'puzzles', label: 'Puzzles' },
+  { id: 'league', label: 'Liga' },
   { id: 'achievements', label: 'Errungenschaften' },
   { id: 'settings', label: '⚙ Einstellungen' },
 ]
@@ -139,6 +141,8 @@ export default function App() {
           key={puzzleStart ? `${puzzleStart.source}:${puzzleStart.theme ?? ''}` : 'default'}
           start={puzzleStart}
         />
+      ) : view === 'league' ? (
+        <LeaguePage />
       ) : view === 'today' ? (
         <DashboardPage actions={actions} />
       ) : view === 'board' ? (

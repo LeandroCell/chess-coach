@@ -9,6 +9,7 @@ export const VIEW_PATHS = {
   games: '/partien',
   board: '/freies-brett',
   puzzles: '/puzzles',
+  league: '/liga',
   achievements: '/errungenschaften',
   settings: '/einstellungen',
 } as const
