@@ -343,23 +343,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/explain/warmup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Load the language model in the background, e.g. when a game review opens */
-        post: operations["warmUpExplanations"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -929,19 +912,11 @@ export interface components {
             /** @description German, two to four sentences */
             text: string;
             /** @enum {string} */
-            provider: "claude" | "ollama";
-            /** @description Model name as configured, e.g. claude-opus-5-5 */
+            provider: "claude";
+            /** @description Model name as configured, e.g. claude-haiku-5-5 */
             model: string;
             /** @description true if the stored explanation was returned */
             cached: boolean;
-        };
-        /** @description Answer to the warm-up request: the model loads in the background (issue #93). */
-        ExplainWarmup: {
-            /** @description null: no language model configured */
-            provider: ("claude" | "ollama") | null;
-            model: string | null;
-            /** @description true: a local model (Ollama) is being loaded now; false: nothing to load (Claude, or none configured) */
-            warming: boolean;
         };
     };
     responses: never;
@@ -1016,7 +991,6 @@ export type BotEngines = components['schemas']['BotEngines'];
 export type DailyPlan = components['schemas']['DailyPlan'];
 export type DailyTask = components['schemas']['DailyTask'];
 export type MoveExplanation = components['schemas']['MoveExplanation'];
-export type ExplainWarmup = components['schemas']['ExplainWarmup'];
 export type $defs = Record<string, never>;
 export interface operations {
     getHealth: {
@@ -1797,26 +1771,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    warmUpExplanations: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExplainWarmup"];
                 };
             };
         };

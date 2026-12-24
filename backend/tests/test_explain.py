@@ -10,7 +10,6 @@ from explain.check import unknown_moves, wrong_pieces
 from explain.facts import facts_text, move_facts
 from explain.providers import (
     ClaudeProvider,
-    OllamaProvider,
     ProviderUnavailable,
     configured_provider,
 )
@@ -33,7 +32,7 @@ GAME_ID = "chesscom-live-1"
 @dataclass
 class FakeProvider:
     answers: list[str]
-    name: str = "ollama"
+    name: str = "claude"
     model: str = "fake"
     prompts: list[str] = field(default_factory=list)
 
@@ -80,7 +79,7 @@ def test_explanation_is_stored_and_reused(session, game):
 
     assert first.text == second.text and not first.cached and second.cached
     assert len(provider.prompts) == 1
-    assert session.get(Explanation, (GAME_ID, 6, "ollama", "fake")) is not None
+    assert session.get(Explanation, (GAME_ID, 6, "claude", "fake")) is not None
 
 
 def test_answer_with_invented_moves_is_retried_then_rejected(session, game):
@@ -113,31 +112,13 @@ def test_provider_comes_from_the_environment(monkeypatch):
     monkeypatch.setenv("CHESS_COACH_EXPLAIN_PROVIDER", "")
     with pytest.raises(ProviderUnavailable):
         configured_provider()
-    monkeypatch.setenv("CHESS_COACH_EXPLAIN_PROVIDER", "ollama")
-    monkeypatch.setenv("CHESS_COACH_OLLAMA_MODEL", "qwen3")
-    assert configured_provider().model == "qwen3"
+    monkeypatch.setenv("CHESS_COACH_EXPLAIN_PROVIDER", "ollama")  # removed (issue #132)
+    with pytest.raises(ProviderUnavailable, match="unknown"):
+        configured_provider()
     monkeypatch.setenv("CHESS_COACH_EXPLAIN_PROVIDER", "claude")
     assert configured_provider().model == "claude-haiku-5-5"
     monkeypatch.setenv("CHESS_COACH_CLAUDE_MODEL", "claude-opus-5-5")
     assert configured_provider().model == "claude-opus-5-5"
-
-
-def test_ollama_provider_reads_the_chat_answer():
-    seen = {}
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        seen["url"] = str(request.url)
-        seen["body"] = json.loads(request.content)
-        return httpx2.Response(200, json={"message": {"role": "assistant", "content": " Text "}})
-
-    provider = OllamaProvider(
-        model="qwen3", http=httpx2.Client(transport=httpx2.MockTransport(handler))
-    )
-
-    assert provider.complete("system", "prompt") == "Text"
-    assert seen["url"] == "http://localhost:11434/api/chat"
-    assert seen["body"]["stream"] is False
-    assert seen["body"]["messages"][0] == {"role": "system", "content": "system"}
 
 
 def claude_client(handler) -> anthropic.Anthropic:
@@ -214,162 +195,10 @@ def test_claude_refusal_and_errors_become_unavailable():
         unauthorized.complete("s", "p")
 
 
-def test_ollama_keeps_the_model_loaded_for_a_while():
-    seen = {}
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        seen["body"] = json.loads(request.content)
-        return httpx2.Response(200, json={"message": {"content": "Text"}})
-
-    provider = OllamaProvider(
-        model="m", http=httpx2.Client(transport=httpx2.MockTransport(handler))
-    )
-    provider.complete("system", "prompt")
-    assert seen["body"]["keep_alive"] == "30m"
-    assert seen["body"]["think"] is False
-
-
-@pytest.mark.parametrize(
-    ("setting", "sent"), [("30m", "30m"), ("-1m", "-1m"), ("-1", -1), ("0", 0), (" 300 ", 300)]
-)
-def test_keep_alive_numbers_are_sent_as_numbers(setting, sent):
-    from explain.providers import keep_alive_value
-
-    assert keep_alive_value(setting) == sent
-
-
-def test_warm_up_loads_the_model_and_never_raises():
-    seen = []
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        seen.append((request.url.path, json.loads(request.content)))
-        if len(seen) == 1:
-            raise httpx2.ConnectError("connection refused", request=request)
-        return httpx2.Response(200, json={"done": True})
-
-    started = []
-    provider = OllamaProvider(
-        model="m",
-        keep_alive="-1",
-        http=httpx2.Client(transport=httpx2.MockTransport(handler)),
-        starter=lambda url: started.append(url) or True,
-    )
-    provider.warm_up()
-    assert started == ["http://localhost:11434"]
-    assert seen[-1] == ("/api/generate", {"model": "m", "keep_alive": -1})
-
-    def broken(request: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(500)
-
-    OllamaProvider(model="m", http=httpx2.Client(transport=httpx2.MockTransport(broken))).warm_up()
-
-
-def test_ollama_streams_the_answer_in_pieces():
-    lines = [
-        {"message": {"content": "Nd4 "}, "done": False},
-        {"message": {"content": "war ungenau."}, "done": False},
-        {"message": {"content": ""}, "done": True},
-    ]
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        assert json.loads(request.content)["stream"] is True
-        body = "\n".join(json.dumps(line) for line in lines) + "\n"
-        return httpx2.Response(200, content=body.encode())
-
-    provider = OllamaProvider(
-        model="m", http=httpx2.Client(transport=httpx2.MockTransport(handler))
-    )
-    assert list(provider.stream("system", "prompt")) == ["Nd4 ", "war ungenau."]
-
-
 def test_providers_without_streaming_answer_in_one_piece():
     from explain.providers import stream_answer
 
     assert list(stream_answer(FakeProvider(["Ganz."]), "s", "p")) == ["Ganz."]
-
-
-def test_ollama_is_started_when_not_running():
-    calls = {"posts": 0, "started": []}
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        calls["posts"] += 1
-        if not calls["started"]:
-            raise httpx2.ConnectError("connection refused", request=request)
-        return httpx2.Response(200, json={"message": {"content": "Text"}})
-
-    def starter(url: str) -> bool:
-        calls["started"].append(url)
-        return True
-
-    provider = OllamaProvider(
-        model="m",
-        http=httpx2.Client(transport=httpx2.MockTransport(handler)),
-        starter=starter,
-    )
-    assert provider.complete("system", "prompt") == "Text"
-    assert calls == {"posts": 2, "started": ["http://localhost:11434"]}
-
-
-def test_ollama_unavailable_when_it_cannot_be_started():
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        raise httpx2.ConnectError("connection refused", request=request)
-
-    for starter in (None, lambda url: False):
-        provider = OllamaProvider(
-            model="m",
-            http=httpx2.Client(transport=httpx2.MockTransport(handler)),
-            starter=starter,
-        )
-        with pytest.raises(ProviderUnavailable):
-            provider.complete("system", "prompt")
-
-
-def test_start_ollama_runs_serve_hidden_and_waits(monkeypatch):
-    from explain import providers
-
-    started = []
-    answers = iter([False, False, True])  # not running, still starting, up
-    monkeypatch.setenv("CHESS_COACH_OLLAMA_PATH", "C:/Ollama/ollama.exe")
-    monkeypatch.setattr(providers, "ollama_running", lambda url: next(answers))
-    monkeypatch.setattr(providers.time, "sleep", lambda seconds: None)
-    monkeypatch.setattr(
-        providers.subprocess, "Popen", lambda args, **kwargs: started.append((args, kwargs))
-    )
-
-    assert providers.start_ollama("http://localhost:11434") is True
-    assert [args for args, _ in started] == [["C:/Ollama/ollama.exe", "serve"]]
-    assert started[0][1]["stdout"] is providers.subprocess.DEVNULL
-
-
-def test_start_ollama_only_for_a_local_server(monkeypatch):
-    from explain import providers
-
-    monkeypatch.setenv("CHESS_COACH_OLLAMA_PATH", "C:/Ollama/ollama.exe")
-    monkeypatch.setattr(
-        providers.subprocess, "Popen", lambda *a, **k: pytest.fail("must not start")
-    )
-    assert providers.start_ollama("http://gpu-box:11434") is False
-
-
-def test_start_ollama_without_the_program(monkeypatch):
-    from explain import providers
-
-    monkeypatch.delenv("CHESS_COACH_OLLAMA_PATH", raising=False)
-    monkeypatch.setattr(providers, "find_ollama", lambda: None)
-    assert providers.start_ollama("http://localhost:11434") is False
-
-
-def test_ollama_autostart_and_keep_alive_from_the_environment(monkeypatch):
-    from explain import providers
-
-    monkeypatch.setenv("CHESS_COACH_EXPLAIN_PROVIDER", "ollama")
-    monkeypatch.setenv("CHESS_COACH_OLLAMA_MODEL", "m")
-    assert configured_provider().starter is providers.start_ollama
-    monkeypatch.setenv("CHESS_COACH_OLLAMA_AUTOSTART", "0")
-    monkeypatch.setenv("CHESS_COACH_OLLAMA_KEEP_ALIVE", "0")
-    provider = configured_provider()
-    assert provider.starter is None
-    assert provider.keep_alive == "0"
 
 
 @pytest.mark.parametrize(
