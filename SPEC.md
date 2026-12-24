@@ -1,6 +1,6 @@
 # Spec: Chess Coach im Web – V1
 
-Status: **Entwurf, wartet auf Freigabe durch Leandro** (2026-12-24). Justin hat der Richtung laut Leandro zugestimmt.
+Status: **Freigegeben von Leandro am 2026-12-24.** Justin hat der Richtung laut Leandro zugestimmt.
 
 ## 1. Ziel
 

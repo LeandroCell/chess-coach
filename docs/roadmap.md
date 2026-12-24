@@ -115,6 +115,8 @@ Zusätzlich erledigt (nicht geplant):
 
 ## Phase 7 – Training mit rotem Faden
 
+> **Pausiert seit 2026-12-24:** Zuerst entsteht die Web-Version für Freunde (`SPEC.md`, Aufgaben in `tasks/todo.md`).
+
 > Ziel: Aus vielen einzelnen Trainingsfunktionen wird ein Weg, dem man Tag für Tag folgen kann, und die Texte in der Analyse werden kurz, konkret und kosten keine Rechenleistung. Entwurf vom 2026-12-13, Entscheidungen vom 2026-12-14 (unten).
 
 **Reihenfolge:** 1. Puzzle-Pfad → 2. Wochenbericht → 3. Themen im Pfad sortieren → 4. Sterne pro Station. Die Texte in der Analyse laufen nebenher, weil die jetzigen nicht taugen.
