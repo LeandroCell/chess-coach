@@ -1,7 +1,7 @@
 # Bauplan: Chess Coach im Web – V1
 
 Grundlage: [`SPEC.md`](../SPEC.md) (freigegeben 2026-12-24). Aufgaben zum Abhaken: [`todo.md`](todo.md).
-Status: **Entwurf, wartet auf Freigabe durch Leandro.**
+Status: **Freigegeben von Leandro am 2026-12-24.**
 
 ## 1. Überblick
 

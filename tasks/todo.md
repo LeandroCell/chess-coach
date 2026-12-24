@@ -6,8 +6,10 @@ Plan und Begründungen: [`plan.md`](plan.md). Größe: S = 1–2 Dateien, M = 3�
 
 ## Stand
 
-- Phase: Planung, wartet auf Freigabe. Nächste Aufgabe danach: 0.1.
-- Offen: keine Entscheidung nötig vor 0.1.
+- Plan freigegeben am 2026-12-24. Nächste Aufgabe: 0.1 (Tempo am Handy).
+- Zweig: `web-v1`, enthält Spec, Plan und Aufgaben. Versuche in eigenen Zweigen davon abzweigen.
+- Gemerkt: Der Login-Dienst wird erst nach 0.2 gewählt. Konten, Vercel-Projekt und Hochladen nur mit Leandros Zustimmung.
+- Offen: keine Entscheidung nötig vor 0.1. Für 0.1 öffnet Leandro eine Testseite auf seinem Handy.
 
 ## Phase 0 – Drei Versuche (Wegwerf-Code, kommt nicht in die App)
 
