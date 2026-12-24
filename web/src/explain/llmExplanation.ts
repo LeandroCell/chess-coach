@@ -1,5 +1,5 @@
 /**
- * Move explanations by a language model (Claude or local Ollama), from the
+ * Move explanations by a language model (Claude), from the
  * backend: `POST /api/games/{gameId}/moves/{ply}/explanation`. The backend
  * gives the model only Stockfish facts and checks every move it names; we
  * only show the text. Without a model (503) the own text blocks stay.
@@ -68,6 +68,6 @@ export function useLlmExplanation(gameId: string, ply: number, enabled: boolean)
   return state?.key === key ? state.value : { kind: 'loading' }
 }
 
-/** Short source line under an explanation, e.g. "KI (Ollama · gemma3:4b)". */
+/** Short source line under an explanation, e.g. "KI (Claude · claude-haiku-5-5)". */
 export const modelLabel = (r: Extract<LlmResult, { kind: 'ok' }>) =>
-  `KI (${r.provider === 'claude' ? 'Claude' : 'Ollama'} · ${r.model})`
+  `KI (Claude · ${r.model})`

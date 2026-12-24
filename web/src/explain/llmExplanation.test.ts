@@ -24,8 +24,8 @@ describe('toResult', () => {
 
 describe('modelLabel', () => {
   it('names provider and model', () => {
-    expect(modelLabel({ kind: 'ok', text: 'x', provider: 'ollama', model: 'gemma3:4b' })).toBe(
-      'KI (Ollama · gemma3:4b)',
+    expect(modelLabel({ kind: 'ok', text: 'x', provider: 'claude', model: 'claude-haiku-5-5' })).toBe(
+      'KI (Claude · claude-haiku-5-5)',
     )
   })
 })
