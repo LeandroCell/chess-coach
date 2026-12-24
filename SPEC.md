@@ -75,7 +75,7 @@ Vor dem Umbau, jeweils als Wegwerf-Code. Scheitert einer, wird diese Spec angepa
 - Analysiert wird, solange die Seite offen ist. Nach einer Unterbrechung geht es bei der letzten gespeicherten Stellung weiter.
 - Eine fertige Analyse ist auf allen Geräten da und wird nicht erneut gerechnet. Gespeichert wird, mit welcher Tiefe sie entstand.
 - Das Backend nimmt nur abgeschlossene, importierte Partien an und prüft Form, Größe und Regelkonformität der gelieferten Züge. Die Bewertungen selbst muss es dem Browser glauben; ein Schwindler verfälscht damit nur sein eigenes Profil.
-- Beim Import bleiben die Regeln für die Chess.com-API bestehen (nacheinander, mit Pausen, abgeschlossene Monate nicht erneut laden).
+- Beim Import bleiben die Regeln für die Chess.com-API bestehen (nacheinander, bei Überlast warten, abgeschlossene Monate nicht erneut laden).
 
 ### Training und Bots
 - Puzzle-Rating, Versuche, Wiederholungen, Liga und Einstellungen gehören zum Konto.
